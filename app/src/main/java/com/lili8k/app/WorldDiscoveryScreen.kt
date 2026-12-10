@@ -186,6 +186,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var searched by remember { mutableStateOf(false) }
+    var resultFilter by remember { mutableStateOf("") }
     var searchRequestId by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -227,6 +228,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                                 activeCategory = category
                                 error = ""
                                 results = emptyList()
+                                resultFilter = ""
                                 searched = false
                                 query = ""
                             }
@@ -260,6 +262,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                                 error = ""
                                 searched = true
                                 results = emptyList()
+                                resultFilter = ""
                                 val requestedQuery = query.trim()
                                 val filmSearch = activeCategory == "FILMS"
                                 val requestId = searchRequestId + 1
@@ -297,8 +300,37 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                         Text(error, color = WorldText.copy(alpha = .8f), fontSize = 13.sp)
                     }
                 } else if (results.isNotEmpty()) {
-                    LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(results, key = { it.id }) { item ->
+                    val filteredResults = results.filter { item ->
+                        val filter = resultFilter.trim()
+                        filter.isBlank() ||
+                            item.title.contains(filter, ignoreCase = true) ||
+                            item.details.contains(filter, ignoreCase = true) ||
+                            item.summary.contains(filter, ignoreCase = true)
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = resultFilter,
+                            onValueChange = { resultFilter = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text("Filtrer par titre, année ou genre", color = WorldText.copy(alpha = .7f)) },
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = WorldText, unfocusedTextColor = WorldText,
+                                focusedBorderColor = WorldAccent, unfocusedBorderColor = WorldText.copy(alpha = .35f),
+                                cursorColor = WorldAccent
+                            )
+                        )
+                        Text(
+                            "${filteredResults.size} / ${results.size} résultat(s)",
+                            color = WorldAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold
+                        )
+                        if (filteredResults.isEmpty()) {
+                            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                                Text("Aucun résultat ne correspond à ce filtre.", color = WorldText.copy(alpha = .75f), fontSize = 13.sp)
+                            }
+                        } else {
+                            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                items(filteredResults, key = { it.id }) { item ->
                             Row(
                                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                                     .background(Color.White.copy(alpha = .055f))
@@ -328,6 +360,8 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                                         color = WorldAccent, fontSize = 10.sp
                                     )
                                 }
+                            }
+                        }
                             }
                         }
                     }
