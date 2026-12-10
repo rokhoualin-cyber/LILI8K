@@ -24,6 +24,19 @@ class SubscriptionValidationTest {
     }
 
     @Test
+    fun validatesStalkerPortalAsAnHttpUrlWithoutEmbeddedCredentials() {
+        assertNull(validateStalkerAccount(StalkerAccount("https://portal.example.com", "00:1A:79:12:34:56")))
+        assertEquals(
+            "Adresse du serveur invalide. Vérifiez le nom d'hôte.",
+            validateStalkerAccount(StalkerAccount("https://user:pass@portal.example.com", "00:1A:79:12:34:56"))
+        )
+        assertEquals(
+            "Adresse invalide. Vérifiez le lien du serveur.",
+            validateStalkerAccount(StalkerAccount("https://", "00:1A:79:12:34:56"))
+        )
+    }
+
+    @Test
     fun validatesXtreamCredentialsAndStalkerMac() {
         assertEquals(
             "Saisissez le mot de passe Xtream.",
