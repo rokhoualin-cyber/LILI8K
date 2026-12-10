@@ -59,7 +59,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var parentalPin by remember { mutableStateOf("") }
     var parentalEnabled by remember { mutableStateOf(context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).getBoolean("adult_block", false)) }
     var parentalMessage by remember { mutableStateOf("") }\n    var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }\n    var qrServer by remember { mutableStateOf<QrTransferServer?>(null) }\n    var qrMessage by remember { mutableStateOf("Le transfert QR fonctionne sur le même réseau Wi-Fi.") }
-    val scope = rememberCoroutineScope()\n    DisposableEffect(Unit) { onDispose { qrServer?.stop() } }
+    val scope = rememberCoroutineScope()\n    DisposableEffect(qrServer) { onDispose { qrServer?.stop() } }
 
     Column(
         Modifier.fillMaxSize().background(Color(0xFF090914)).padding(22.dp),
