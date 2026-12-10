@@ -60,9 +60,10 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                         "XTREAM" -> XtreamImporter.load(
                             XtreamAccount(source.server, source.username, source.password), section
                         )
-                        "STALKER" -> {
-                            if (section != "LIVE TV" && section != "LIVE") emptyList()
-                            else StalkerImporter.loadChannels(StalkerAccount(source.server, source.mac))
+                        "STALKER" -> when (section) {
+                            "LIVE TV", "LIVE" -> StalkerImporter.loadChannels(StalkerAccount(source.server, source.mac))
+                            "FILMS" -> StalkerImporter.loadVodMovies(StalkerAccount(source.server, source.mac))
+                            else -> emptyList()
                         }
                         else -> throw IllegalStateException("Type de source non pris en charge.")
                     }
@@ -71,8 +72,8 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                     .getBoolean("adult_block", false)
                 if (blockAdult) channels = channels.filterNot { isAdultContent(it) }
                 status = when {
-                    source.type == "STALKER" && section != "LIVE TV" && section != "LIVE" ->
-                        "Stalker connecté. Les catégories VOD et séries seront ajoutées ensuite."
+                    source.type == "STALKER" && section == "SERIES" ->
+                        "Les séries Stalker seront ajoutées dans une prochaine étape."
                     channels.isEmpty() -> "Aucun élément dans cette catégorie."
                     else -> "${channels.size} éléments disponibles"
                 }
@@ -178,6 +179,30 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                             }
                                         }
                                     }
+                                } else if (channel.streamUrl.startsWith("stalker-vod://")) {
+                                    val source = latestBrowserSubscription(context)
+                                    if (source?.type != "STALKER") {
+                                        status = "Compte Stalker introuvable."
+                                    } else {
+                                        scope.launch {
+                                            loading = true
+                                            try {
+                                                val stream = withContext(Dispatchers.IO) {
+                                                    StalkerImporter.resolveVodStream(
+                                                        StalkerAccount(source.server, source.mac),
+                                                        channel.streamUrl.removePrefix("stalker-vod://")
+                                                    )
+                                                }
+                                                selectedIndex = index
+                                                player.setMediaItem(MediaItem.fromUri(stream))
+                                                player.prepare()
+                                                player.play()
+                                            } catch (e: Exception) {
+                                                status = "Lecture du film impossible : ${e.message ?: "erreur inconnue"}"
+                                            } finally {
+                                                loading = false
+                                            }
+                                        }
                                 } else if (channel.streamUrl.startsWith("stalker-channel://")) {
                                     val source = latestBrowserSubscription(context)
                                     if (source?.type != "STALKER") {
