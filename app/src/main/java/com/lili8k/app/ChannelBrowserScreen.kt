@@ -39,6 +39,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     var favorites by remember { mutableStateOf(loadFavoriteUrls(context)) }
     var showFavorites by remember { mutableStateOf(false) }
     var selectedGroup by remember { mutableStateOf<String?>(null) }
+    var sortAlphabetically by remember { mutableStateOf(false) }
     var epgPrograms by remember { mutableStateOf<List<EpgProgram>>(emptyList()) }
     var epgStatus by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Chargement de la playlist…") }
@@ -132,12 +133,13 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     }
 
     val groups = remember(channels) { channels.map { it.group }.filter { it.isNotBlank() }.distinct().sorted() }
-    val visibleChannels = remember(channels, query, favorites, showFavorites, selectedGroup) {
-        channels.filter { channel ->
+    val visibleChannels = remember(channels, query, favorites, showFavorites, selectedGroup, sortAlphabetically) {
+        val filtered = channels.filter { channel ->
             (selectedGroup == null || channel.group == selectedGroup) &&
                 (!showFavorites || favorites.contains(channel.streamUrl)) &&
                 (query.isBlank() || channel.name.contains(query, ignoreCase = true) || channel.group.contains(query, ignoreCase = true))
         }
+        if (sortAlphabetically) filtered.sortedBy { it.name.lowercase() } else filtered
     }
 
     Column(Modifier.fillMaxSize().background(BrowserBg).padding(16.dp)) {
@@ -216,6 +218,11 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
             FilterChip(selected = !showFavorites, onClick = { showFavorites = false }, label = { Text("TOUS") })
             FilterChip(selected = showFavorites, onClick = { showFavorites = true }, label = { Text("FAVORIS") })
+            FilterChip(
+                selected = sortAlphabetically,
+                onClick = { sortAlphabetically = !sortAlphabetically },
+                label = { Text(if (sortAlphabetically) "TRI A-Z" else "ORDRE SOURCE") }
+            )
         }
         if (groups.isNotEmpty()) {
             androidx.compose.foundation.lazy.LazyRow(
