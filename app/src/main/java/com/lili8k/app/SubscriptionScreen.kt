@@ -339,6 +339,14 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         if (parentalMessage.isNotBlank()) Text(parentalMessage, color = SettingsGreen, fontSize = 11.sp)
         Text("MES ABONNEMENTS (${subscriptions.size})", color = SettingsWhite, fontSize = 15.sp)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+            if (subscriptions.isEmpty()) {
+                item {
+                    Column(Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(10.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("AUCUN ABONNEMENT ENREGISTRÉ", color = SettingsWhite, fontSize = 13.sp)
+                        Text("Ajoutez une source M3U, Xtream ou Stalker avec le formulaire ci-dessus. Elle apparaîtra ici après son enregistrement.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+                    }
+                }
+            }
             items(subscriptions) { item ->
                 Row(Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(10.dp)).padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween) {
