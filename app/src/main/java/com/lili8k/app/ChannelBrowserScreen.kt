@@ -20,6 +20,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +43,16 @@ import java.security.MessageDigest
 private val BrowserBg = Color(0xFF090914)
 private val BrowserText = Color(0xFFF4F1FF)
 private val BrowserAccent = Color(0xFF45E0A2)
+
+private fun sectionBackground(section: String): List<Color> = when (section.uppercase()) {
+    "LIVE TV", "LIVE" -> listOf(Color(0xFF071B2B), Color(0xFF102F46), Color(0xFF090914))
+    "FILMS" -> listOf(Color(0xFF24101C), Color(0xFF4A1D31), Color(0xFF090914))
+    "SERIES" -> listOf(Color(0xFF17132F), Color(0xFF30245B), Color(0xFF090914))
+    "KIDS" -> listOf(Color(0xFF102A2A), Color(0xFF1E5147), Color(0xFF090914))
+    "SPORT" -> listOf(Color(0xFF182B18), Color(0xFF31512B), Color(0xFF090914))
+    "REPLAY" -> listOf(Color(0xFF252014), Color(0xFF514126), Color(0xFF090914))
+    else -> listOf(BrowserBg, Color(0xFF17132F), BrowserBg)
+}
 
 @Composable
 fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
@@ -277,7 +288,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
 
     Column(
         Modifier.fillMaxSize()
-            .background(BrowserBg)
+            .background(Brush.verticalGradient(sectionBackground(section)))
             .padding(16.dp)
             .focusRequester(browserFocusRequester)
             .onPreviewKeyEvent { event ->
