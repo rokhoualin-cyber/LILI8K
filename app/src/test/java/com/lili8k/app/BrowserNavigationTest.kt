@@ -30,4 +30,14 @@ class BrowserNavigationTest {
         org.junit.Assert.assertTrue(first.startsWith("position_v2_"))
     }
 
+    @Test
+    fun favoriteKeysStoreOnlyStableSha256Fingerprints() {
+        val url = "https://provider.example/live/user/password/123"
+        val key = favoriteKey(url)
+        assertEquals(64, key.length)
+        org.junit.Assert.assertTrue(key.matches(Regex("[0-9a-f]{64}")))
+        assertEquals(key, favoriteKey(url))
+        org.junit.Assert.assertNotEquals(key, favoriteKey(url + "/other"))
+    }
+
 }
