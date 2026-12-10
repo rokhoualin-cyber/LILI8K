@@ -513,13 +513,17 @@ internal fun isNetworkConnected(context: android.content.Context): Boolean {
     val capabilities = manager.getNetworkCapabilities(network) ?: return false
     return isSupportedNetworkConnected(
         hasWifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
-        hasEthernet = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        hasEthernet = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
+        hasMobileData = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
     )
 }
 
 
-internal fun isSupportedNetworkConnected(hasWifi: Boolean, hasEthernet: Boolean): Boolean =
-    hasWifi || hasEthernet
+internal fun isSupportedNetworkConnected(
+    hasWifi: Boolean,
+    hasEthernet: Boolean,
+    hasMobileData: Boolean = false
+): Boolean = hasWifi || hasEthernet || hasMobileData
 
 
 /** Free-to-use Unsplash photo URLs; existing palettes remain as the offline fallback. */
