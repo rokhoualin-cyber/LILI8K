@@ -23,7 +23,7 @@ class QrTransferServer(
 
 
     private fun secureResponse(status: Response.IStatus, mimeType: String, body: String): Response =
-        secureResponse(status, mimeType, body).apply {
+        newFixedLengthResponse(status, mimeType, body).apply {
             addHeader("Cache-Control", "no-store, no-cache, must-revalidate")
             addHeader("Pragma", "no-cache")
             addHeader("X-Content-Type-Options", "nosniff")
@@ -42,7 +42,7 @@ class QrTransferServer(
         if (session.method == Method.GET && session.uri == "/") {
             val queryToken = session.parameters["token"]?.firstOrNull().orEmpty()
             if (!validToken(queryToken) || tokenUsed.get() || !isQrTokenWithinLifetime(createdAtMillis, System.currentTimeMillis())) {
-                return newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Code de jumelage invalide ou déjà utilisé.")
+                return secureResponse(Response.Status.FORBIDDEN, "text/plain", "Code de jumelage invalide ou déjà utilisé.")
             }
             val html = """
                 <!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -61,16 +61,16 @@ class QrTransferServer(
                 <style>input,select,button{box-sizing:border-box;width:100%;padding:12px;margin:7px 0 15px;border-radius:8px;border:0}
                 button{background:#45e0a2;font-weight:bold}label{display:block;color:#c9c5d8}</style></body></html>
             """.trimIndent()
-            return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html)
+            return secureResponse(Response.Status.OK, "text/html; charset=utf-8", html)
         }
         if (session.method == Method.POST && session.uri == "/add") {
             val queryToken = session.parameters["token"]?.firstOrNull().orEmpty()
             if (!validToken(queryToken) || tokenUsed.get() || !isQrTokenWithinLifetime(createdAtMillis, System.currentTimeMillis())) {
-                return newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Code de jumelage invalide ou déjà utilisé.")
+                return secureResponse(Response.Status.FORBIDDEN, "text/plain", "Code de jumelage invalide ou déjà utilisé.")
             }
             val contentLength = session.headers["content-length"]?.toLongOrNull() ?: 0L
             if (!isQrPayloadSizeAllowed(contentLength)) {
-                return newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Formulaire trop volumineux ou taille invalide.")
+                return secureResponse(Response.Status.BAD_REQUEST, "text/plain", "Formulaire trop volumineux ou taille invalide.")
             }
             return try {
                 val body = HashMap<String, String>()
@@ -90,19 +90,19 @@ class QrTransferServer(
                     validateSubscriptionFields(incoming.type, incoming.name, incoming.server,
                         incoming.username, incoming.password, incoming.mac) == null
                 if (!validFields) {
-                    newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Informations invalides ou champs obligatoires manquants.")
+                    secureResponse(Response.Status.BAD_REQUEST, "text/plain", "Informations invalides ou champs obligatoires manquants.")
                 } else if (!consumeQrToken(tokenUsed)) {
-                    newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Ce QR a déjà été utilisé.")
+                    secureResponse(Response.Status.FORBIDDEN, "text/plain", "Ce QR a déjà été utilisé.")
                 } else {
                     onReceived(incoming)
-                    newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8",
+                    secureResponse(Response.Status.OK, "text/html; charset=utf-8",
                         "<h2>Abonnement envoyé à LILI8K.</h2><p>Ce QR est maintenant désactivé. Vous pouvez fermer cette page.</p>")
                 }
             } catch (e: Exception) {
-                newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Échec de réception : ${e.message ?: "erreur"}")
+                secureResponse(Response.Status.BAD_REQUEST, "text/plain", "Échec de réception : ${e.message ?: "erreur"}")
             }
         } else {
-            return newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "Introuvable")
+            return secureResponse(Response.Status.NOT_FOUND, "text/plain", "Introuvable")
         }
     }
 }
