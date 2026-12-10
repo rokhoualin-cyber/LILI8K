@@ -19,4 +19,15 @@ class BrowserNavigationTest {
         assertEquals(4, moveBrowserSelection(-1, -1, 5))
         assertEquals(0, moveBrowserSelection(99, 1, 5))
     }
+    @Test
+    fun playbackHistoryKeysAreStableAndCollisionResistant() {
+        val first = playbackPositionStorageKey("https://provider.example/movie/1")
+        assertEquals(first, playbackPositionStorageKey("https://provider.example/movie/1"))
+        org.junit.Assert.assertNotEquals(
+            first,
+            playbackPositionStorageKey("https://provider.example/movie/2")
+        )
+        org.junit.Assert.assertTrue(first.startsWith("position_v2_"))
+    }
+
 }
