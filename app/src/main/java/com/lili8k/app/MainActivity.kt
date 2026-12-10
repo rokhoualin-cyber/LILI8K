@@ -147,7 +147,9 @@ private fun LiliHome() {
             WorldDiscoveryScreen(onBack = { selected = "HOME" })
         } else if (selected == "SETTINGS") {
             SubscriptionScreen(onBack = { selected = "HOME" })
-        } else if (selected in listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY")) {
+        } else if (selected == "SPORT") {
+            SportCenterScreen(onBack = { selected = "HOME" })
+        } else if (selected in listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "REPLAY")) {
             ChannelBrowserScreen(section = selected, onBack = { selected = "HOME" })
         } else {
             Box(Modifier.fillMaxSize()) {
