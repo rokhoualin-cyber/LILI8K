@@ -20,6 +20,17 @@ data class EpgProgram(
 )
 
 object XtreamImporter {
+    fun testConnection(account: XtreamAccount) {
+        require(account.server.startsWith("http://") || account.server.startsWith("https://")) {
+            "L'adresse du serveur doit commencer par http:// ou https://."
+        }
+        require(account.username.isNotBlank() && account.password.isNotBlank()) {
+            "Identifiants Xtream manquants."
+        }
+        // Fetching categories exercises both authentication and the player API.
+        requestArray(account, "get_live_categories")
+    }
+
     fun load(account: XtreamAccount, section: String): List<M3uChannel> {
         require(account.server.startsWith("http://") || account.server.startsWith("https://")) {
             "L'adresse du serveur doit commencer par http:// ou https://."
