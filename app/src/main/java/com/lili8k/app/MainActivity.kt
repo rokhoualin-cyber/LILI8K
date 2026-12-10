@@ -12,6 +12,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
@@ -227,7 +228,7 @@ private fun LiliHome() {
                                     "crunchyroll" to "com.crunchyroll.crunchyroid",
                                     "YouTube" to "com.google.android.youtube.tv"
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     platforms.forEach { (name, packageName) ->
                                         Box(
                                             Modifier.width(112.dp).height(54.dp)
