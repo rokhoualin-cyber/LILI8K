@@ -638,12 +638,13 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                             if (channel.group.isNotBlank()) Text(channel.group, color = BrowserText.copy(alpha = .55f), fontSize = 10.sp)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            val key = favoriteKey(channel.streamUrl)
                             Text(
-                                if (favorites.contains(channel.streamUrl)) "★" else "☆",
+                                if (favorites.contains(key)) "★" else "☆",
                                 color = BrowserAccent,
                                 modifier = Modifier.clickable {
-                                    favorites = if (favorites.contains(channel.streamUrl)) favorites - favoriteKey(channel.streamUrl)
-                                    else favorites + favoriteKey(channel.streamUrl)
+                                    favorites = if (favorites.contains(key)) favorites - key
+                                    else favorites + key
                                     saveFavoriteUrls(context, favorites)
                                 }
                             )
