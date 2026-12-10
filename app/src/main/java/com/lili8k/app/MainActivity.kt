@@ -294,7 +294,7 @@ private fun LiliHome() {
     }
 }
 
-private fun streamingBrandColor(name: String): Color = when (name.uppercase()) {
+internal fun streamingBrandColor(name: String): Color = when (name.uppercase()) {
     "NETFLIX" -> Color(0xFFE50914)
     "PRIME VIDEO" -> Color(0xFF39A8FF)
     "DISNEY+" -> Color(0xFF65AFFF)
