@@ -613,6 +613,12 @@ private fun restoreLiliBackup(context: Context, raw: String): List<SavedSubscrip
         "Le fichier contient un abonnement invalide."
     }
     saveSubscriptions(context, restored)
+    val active = restored.lastOrNull()
+    val subscriptionPrefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+    subscriptionPrefs.edit()
+        .putString("active_server", active?.server.orEmpty())
+        .putString("active_subscription_key", active?.let { subscriptionKey(it) }.orEmpty())
+        .apply()
     val settings = root.optJSONObject("settings") ?: JSONObject()
     context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).edit().putInt("background_index", settings.optInt("background_index", 0).coerceIn(0, 59)).apply()
     context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).edit().putString("language", settings.optString("language", "fr").takeIf { it in listOf("fr", "ar", "en") } ?: "fr").apply()
