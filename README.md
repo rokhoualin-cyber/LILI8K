@@ -31,3 +31,9 @@ Le workflow GitHub Actions construit un APK debug Android. Une construction réu
 
 ## Dépôt
 https://github.com/rokhoualin-cyber/LILI8K
+
+
+### Historique de lecture
+- La position de lecture des films et épisodes est enregistrée automatiquement toutes les 5 secondes.
+- Lorsqu'un même film ou épisode est relancé, la lecture reprend à la dernière position enregistrée.
+- La progression est conservée localement sur l'appareil ; elle n'est pas synchronisée entre appareils.
