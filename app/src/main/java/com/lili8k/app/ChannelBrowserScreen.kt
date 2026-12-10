@@ -40,17 +40,30 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
 
     LaunchedEffect(section) {
         try {
-            val url = latestM3uUrl(context)
-            if (url == null) {
-                status = "Aucun abonnement M3U importé. Ajoutez d'abord une playlist dans les paramètres."
+            val source = latestBrowserSubscription(context)
+            if (source == null) {
+                status = "Aucun abonnement enregistré. Ajoutez une source dans les paramètres."
             } else {
-                val parsed = withContext(Dispatchers.IO) { M3uImporter.downloadAndParse(url) }
-                channels = when (section) {
-                    "FILMS" -> parsed.channels.filter { isFilm(it) }
-                    "SERIES" -> parsed.channels.filter { isSeries(it) }
-                    else -> parsed.channels.filterNot { isFilm(it) || isSeries(it) }
+                channels = withContext(Dispatchers.IO) {
+                    when (source.type) {
+                        "M3U" -> {
+                            val parsed = M3uImporter.downloadAndParse(source.server)
+                            when (section) {
+                                "FILMS" -> parsed.channels.filter { isFilm(it) }
+                                "SERIES" -> parsed.channels.filter { isSeries(it) }
+                                else -> parsed.channels.filterNot { isFilm(it) || isSeries(it) }
+                            }
+                        }
+                        "XTREAM" -> XtreamImporter.load(
+                            XtreamAccount(source.server, source.username, source.password), section
+                        )
+                        else -> throw IllegalStateException("Le connecteur Stalker sera ajouté dans la prochaine étape.")
+                    }
                 }
                 status = if (channels.isEmpty()) "Aucun élément dans cette catégorie." else "${channels.size} éléments disponibles"
+                if (source.type == "XTREAM" && section == "SERIES" && channels.isNotEmpty()) {
+                    status += " — sélection des épisodes à venir"
+                }
             }
         } catch (e: Exception) {
             status = "Impossible de charger la playlist : ${e.message ?: "erreur inconnue"}"
@@ -112,10 +125,14 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                         Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(8.dp))
                             .clickable {
                                 val index = channels.indexOf(channel)
-                                selectedIndex = index
-                                player.setMediaItem(MediaItem.fromUri(channel.streamUrl))
-                                player.prepare()
-                                player.play()
+                                if (channel.streamUrl.isBlank()) {
+                                    status = "Cette série est listée. La sélection de ses épisodes sera activée dans la prochaine étape."
+                                } else {
+                                    selectedIndex = index
+                                    player.setMediaItem(MediaItem.fromUri(channel.streamUrl))
+                                    player.prepare()
+                                    player.play()
+                                }
                             }.padding(12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -131,14 +148,22 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     }
 }
 
-private fun latestM3uUrl(context: Context): String? {
+private data class BrowserSubscription(
+    val type: String, val server: String, val username: String, val password: String
+)
+
+private fun latestBrowserSubscription(context: Context): BrowserSubscription? {
     val raw = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
         .getString("items", "[]") ?: "[]"
     return try {
         val array = JSONArray(raw)
         (array.length() - 1 downTo 0).firstNotNullOfOrNull { index ->
             val item = array.getJSONObject(index)
-            item.optString("server").takeIf { item.optString("type") == "M3U" && it.isNotBlank() }
+            val type = item.optString("type")
+            val server = item.optString("server")
+            if (type in listOf("M3U", "XTREAM") && server.isNotBlank()) {
+                BrowserSubscription(type, server, item.optString("username"), item.optString("password"))
+            } else null
         }
     } catch (_: Exception) { null }
 }
