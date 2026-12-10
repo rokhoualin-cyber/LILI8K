@@ -203,6 +203,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                                 loading = false
                                             }
                                         }
+                                    }
                                 } else if (channel.streamUrl.startsWith("stalker-channel://")) {
                                     val source = latestBrowserSubscription(context)
                                     if (source?.type != "STALKER") {
