@@ -67,7 +67,7 @@ object M3uImporter {
             val line = raw.trim()
             when {
                 line.startsWith("#EXTINF", ignoreCase = true) -> {
-                    name = line.substringAfterLast(',', "").trim().ifBlank { "Chaîne sans nom" }
+                    name = line.substringAfter(',', "").trim().ifBlank { attribute(line, "tvg-name").ifBlank { "Chaîne sans nom" } }
                     group = attribute(line, "group-title")
                     logo = attribute(line, "tvg-logo")
                 }
