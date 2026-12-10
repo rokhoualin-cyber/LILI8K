@@ -44,10 +44,50 @@ object XtreamImporter {
                     val extension = item.optString("container_extension").ifBlank { "mp4" }
                     "${account.server.trimEnd('/')}/movie/${encode(account.username)}/${encode(account.password)}/$id.$extension"
                 }
-                "SERIES" -> ""
+                "SERIES" -> "xtream-series://$id"
                 else -> "${account.server.trimEnd('/')}/live/${encode(account.username)}/${encode(account.password)}/$id.ts"
             }
             M3uChannel(name, stream, category, logo)
+        }
+    }
+
+
+    fun loadEpisodes(account: XtreamAccount, seriesId: String): List<M3uChannel> {
+        require(seriesId.isNotBlank()) { "Identifiant de série manquant." }
+        val base = account.server.trimEnd('/') + "/player_api.php"
+        val url = base + "?username=\${encode(account.username)}&password=\${encode(account.password)}" +
+            "&action=get_series_info&series_id=\${encode(seriesId)}"
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 25000
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "LILI8K/0.3 Android")
+        }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("Serveur Xtream : HTTP $code")
+            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val root = org.json.JSONObject(body)
+            val episodes = root.optJSONObject("episodes")
+                ?: throw IllegalStateException("Aucun épisode retourné pour cette série.")
+            val result = mutableListOf<M3uChannel>()
+            val seasons = episodes.keys()
+            while (seasons.hasNext()) {
+                val seasonKey = seasons.next()
+                val seasonItems = episodes.optJSONArray(seasonKey) ?: JSONArray()
+                for (i in 0 until seasonItems.length()) {
+                    val item = seasonItems.optJSONObject(i) ?: continue
+                    val id = item.optString("id")
+                    if (id.isBlank()) continue
+                    val title = item.optString("title").ifBlank { item.optString("name").ifBlank { "Épisode \${i + 1}" } }
+                    val extension = item.optString("container_extension").ifBlank { "mp4" }
+                    val stream = "\${account.server.trimEnd('/')}/series/\${encode(account.username)}/\${encode(account.password)}/$id.$extension"
+                    result += M3uChannel(title, stream, "Saison $seasonKey", "")
+                }
+            }
+            return result
+        } finally {
+            connection.disconnect()
         }
     }
 
