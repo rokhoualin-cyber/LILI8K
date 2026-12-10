@@ -444,7 +444,22 @@ internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
     "https://images.unsplash.com/photo-1600712221598-c643d85dff3b?auto=format&fit=crop&fm=jpg&q=60&w=2400",
     "https://images.unsplash.com/photo-1714273709859-fb5613b0aaa7?auto=format&fit=crop&fm=jpg&q=60&w=2400",
     "https://images.unsplash.com/photo-1506452305024-9d3f02d1c9b5?auto=format&fit=crop&fm=jpg&q=60&w=2400",
-    "https://images.unsplash.com/photo-1562060416-bdddc2165dd2?auto=format&fit=crop&fm=jpg&q=60&w=2400"
+    "https://images.unsplash.com/photo-1562060416-bdddc2165dd2?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1493540447904-49763eecf55f?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1655188940017-fd501b48ee12?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1594886801338-b81548345f77?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1643653186431-1e7b4c6ef7b5?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1696825387433-b0885473b519?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1544900961-5d1924f3b3aa?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1722219471633-29dd73e84019?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1792152015624-b1e594143c46?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1521534282958-93bd18297354?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1444678800462-d8f669c4d5bf?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1512778595306-cd1a150f561c?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1778663424947-04829a7d5a1f?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1778704904143-23ee6279096a?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1768409233425-c5b6efec4eaf?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1547981585-dabe84fa6282?auto=format&fit=crop&fm=jpg&q=60&w=2400"
 )
 
 /** Color palettes are a visual fallback only; they are not counted as photographic wallpapers. */
