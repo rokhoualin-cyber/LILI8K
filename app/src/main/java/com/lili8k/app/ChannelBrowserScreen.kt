@@ -103,7 +103,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                 }
                 val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
                     .getBoolean("adult_block", false)
-                if (blockAdult) channels = channels.filterNot { isAdultContent(it) }
+                channels = filterAdultContent(channels, blockAdult)
                 status = when {
                     channels.isEmpty() && section == "REPLAY" && source.type != "XTREAM" -> "Le Replay nécessite un abonnement Xtream compatible."
                     channels.isEmpty() && section == "REPLAY" -> "Aucune chaîne avec Replay activé sur ce serveur."
@@ -415,7 +415,9 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                                     )
                                                 }
                                                 parentChannels = channels
-                                                channels = episodes
+                                                val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
+                                                    .getBoolean("adult_block", false)
+                                                channels = filterAdultContent(episodes, blockAdult)
                                                 selectedIndex = -1
                                                 status = "${episodes.size} épisodes disponibles — ${channel.name}"
                                             } catch (e: Exception) {
@@ -596,6 +598,9 @@ private fun isFilm(channel: M3uChannel) =
 
 private fun isSeries(channel: M3uChannel) =
     (channel.group + " " + channel.name).contains(Regex("series|serie|tv show|saison|episode", RegexOption.IGNORE_CASE))
+
+internal fun filterAdultContent(channels: List<M3uChannel>, blockAdult: Boolean): List<M3uChannel> =
+    if (blockAdult) channels.filterNot { isAdultContent(it) } else channels
 
 internal fun isAdultContent(channel: M3uChannel): Boolean {
     // Filtrage basé sur les libellés fournis par la playlist uniquement.
