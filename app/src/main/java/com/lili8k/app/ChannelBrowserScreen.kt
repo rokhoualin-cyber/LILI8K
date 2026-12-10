@@ -67,6 +67,9 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                         else -> throw IllegalStateException("Type de source non pris en charge.")
                     }
                 }
+                val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
+                    .getBoolean("adult_block", false)
+                if (blockAdult) channels = channels.filterNot { isAdultContent(it) }
                 status = when {
                     source.type == "STALKER" && section != "LIVE TV" && section != "LIVE" ->
                         "Stalker connecté. Les catégories VOD et séries seront ajoutées ensuite."
@@ -275,3 +278,9 @@ private fun isFilm(channel: M3uChannel) =
 
 private fun isSeries(channel: M3uChannel) =
     (channel.group + " " + channel.name).contains(Regex("series|serie|tv show|saison|episode", RegexOption.IGNORE_CASE))
+
+private fun isAdultContent(channel: M3uChannel): Boolean {
+    val label = (channel.name + " " + channel.group).lowercase()
+    val terms = listOf("adult", "18+", "xxx", "porn", "erotic", "erotique", "sex", "hot girls")
+    return terms.any { term -> label.contains(term) }
+}
