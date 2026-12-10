@@ -851,6 +851,7 @@ internal suspend fun loadHomeCatalog(context: Context, section: String): List<M3
             when (section.uppercase()) {
                 "FILMS" -> parsed.channels.filter { isFilm(it) }
                 "SERIES" -> parsed.channels.filter { isSeries(it) }
+                "LIVE TV", "LIVE" -> parsed.channels.filterNot { isFilm(it) || isSeries(it) }
                 else -> emptyList()
             }
         }
@@ -860,6 +861,7 @@ internal suspend fun loadHomeCatalog(context: Context, section: String): List<M3
         "STALKER" -> when (section.uppercase()) {
             "FILMS" -> StalkerImporter.loadVodMovies(StalkerAccount(source.server, source.mac))
             "SERIES" -> StalkerImporter.loadSeries(StalkerAccount(source.server, source.mac))
+            "LIVE TV", "LIVE" -> StalkerImporter.loadChannels(StalkerAccount(source.server, source.mac))
             else -> emptyList()
         }
         else -> emptyList()
