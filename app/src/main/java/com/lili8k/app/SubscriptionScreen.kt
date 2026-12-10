@@ -67,6 +67,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var parentalNewPin by remember { mutableStateOf("") }
     var parentalEnabled by remember { mutableStateOf(context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).getBoolean("adult_block", false)) }
     var parentalMessage by remember { mutableStateOf("") }
+    var selectedBackground by remember { mutableIntStateOf(context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, 2)) }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var qrServer by remember { mutableStateOf<QrTransferServer?>(null) }
     var qrMessage by remember { mutableStateOf("Le transfert QR fonctionne sur le même réseau Wi-Fi.") }
@@ -227,6 +228,35 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 Text("${result.channels.size} flux au total", color = SettingsGreen, fontSize = 12.sp)
                 Text("Live : ${result.liveCount}  •  Films : ${result.movieCount}  •  Séries : ${result.seriesCount}", color = SettingsWhite, fontSize = 11.sp)
                 Text("Les catégories sont estimées à partir des noms et groupes M3U.", color = SettingsWhite.copy(alpha = .55f), fontSize = 10.sp)
+            }
+        }
+        HorizontalDivider(color = Color.White.copy(alpha = .15f))
+        Text("APPARENCE DE L'ACCUEIL", color = SettingsWhite, fontSize = 15.sp)
+        Text("Choisissez l'ambiance de départ. Le fond continue de changer automatiquement chaque minute.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf("VIOLET", "ÉMERAUDE", "BLEU NUIT").forEachIndexed { index, label ->
+                val colors = listOf(
+                    listOf(Color(0xFF201044), Color(0xFF081D25)),
+                    listOf(Color(0xFF30134A), Color(0xFF102B24)),
+                    listOf(Color(0xFF171B48), Color(0xFF2B1534))
+                )[index]
+                Surface(
+                    color = if (selectedBackground == index) SettingsPurple else Color(0xFF202033),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.weight(1f).clickable {
+                        selectedBackground = index
+                        context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
+                            .edit().putInt("background_index", index).apply()
+                    }
+                ) {
+                    Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.fillMaxWidth().height(28.dp).background(
+                            androidx.compose.ui.graphics.Brush.linearGradient(colors), RoundedCornerShape(6.dp)
+                        ))
+                        Text(label, color = SettingsWhite, fontSize = 9.sp)
+                        if (selectedBackground == index) Text("SÉLECTIONNÉ", color = SettingsGreen, fontSize = 8.sp)
+                    }
+                }
             }
         }
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
