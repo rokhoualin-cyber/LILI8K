@@ -125,7 +125,15 @@ private fun settingsCopy(language: String, french: String): String {
         "EFFACER L'HISTORIQUE ?" to ("مسح سجل المشاهدة؟" to "CLEAR HISTORY?"),
         "CONFIRMER LA SUPPRESSION ?" to ("تأكيد الحذف؟" to "CONFIRM DELETION?"),
         "EFFACER" to ("مسح" to "CLEAR"),
-        "RÉINITIALISER" to ("إعادة ضبط" to "RESET")
+        "RÉINITIALISER" to ("إعادة ضبط" to "RESET"),
+        "MASQUER" to ("إخفاء" to "HIDE"),
+        "AFFICHER" to ("إظهار" to "SHOW"),
+        "ENREGISTRER LES MODIFICATIONS" to ("حفظ التعديلات" to "SAVE CHANGES"),
+        "Fichier illisible." to ("تعذرت قراءة الملف." to "The file could not be read."),
+        "Abonnement enregistré sur cet appareil." to ("تم حفظ الاشتراك على هذا الجهاز." to "Subscription saved on this device."),
+        "Modification annulée." to ("تم إلغاء التعديل." to "Edit cancelled."),
+        "Ajoutez une source M3U, Xtream ou Stalker avec le formulaire ci-dessus. Elle apparaîtra ici après son enregistrement." to ("أضف مصدر M3U أو Xtream أو Stalker من النموذج أعلاه. سيظهر هنا بعد حفظه." to "Add an M3U, Xtream or Stalker source using the form above. It will appear here after saving."),
+        "La langue sélectionnée est appliquée à l'interface. Certaines chaînes et données externes peuvent conserver leur langue d'origine." to ("يُطبّق اختيار اللغة على الواجهة. قد تبقى بعض أسماء القنوات والبيانات الخارجية بلغتها الأصلية." to "The selected language is applied to the interface. Some channel names and external data may remain in their original language.")
     )
     val translated = translations[french] ?: return french
     return when (language) {
@@ -451,7 +459,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }, label = { Text(label) })
             }
         }
-        Text(settingsCopy(language, "Préférence enregistrée. La traduction complète et le RTL nécessitent encore l'intégration des ressources multilingues."), color = SettingsWhite.copy(alpha = .5f), fontSize = 10.sp)
+        Text(settingsCopy(language, "La langue sélectionnée est appliquée à l'interface. Certaines chaînes et données externes peuvent conserver leur langue d'origine."), color = SettingsWhite.copy(alpha = .5f), fontSize = 10.sp)
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text(settingsCopy(language, "PARAMÈTRES DU LECTEUR"), color = SettingsWhite, fontSize = 15.sp)
         Text("Vitesse : ${"%.2f".format(java.util.Locale.US, playbackSpeed)}×", color = SettingsWhite.copy(alpha = .75f), fontSize = 12.sp)
