@@ -110,6 +110,8 @@ object XtreamImporter {
             readTimeout = 18000
             requestMethod = "GET"
             setRequestProperty("User-Agent", "LILI8K/0.4 Android")
+            // Xtream credentials are in the query string; never follow redirects.
+            instanceFollowRedirects = false
         }
         try {
             val code = connection.responseCode
@@ -145,6 +147,8 @@ object XtreamImporter {
             readTimeout = 25000
             requestMethod = "GET"
             setRequestProperty("User-Agent", "LILI8K/0.3 Android")
+            // Xtream credentials are in the query string; never follow redirects.
+            instanceFollowRedirects = false
         }
         try {
             val code = connection.responseCode
@@ -183,6 +187,8 @@ object XtreamImporter {
             readTimeout = 25000
             requestMethod = "GET"
             setRequestProperty("User-Agent", "LILI8K/0.3 Android")
+            // Xtream credentials are in the query string; never follow redirects.
+            instanceFollowRedirects = false
             instanceFollowRedirects = true
         }
         try {
