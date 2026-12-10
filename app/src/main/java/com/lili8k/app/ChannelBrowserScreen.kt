@@ -3,6 +3,7 @@ package com.lili8k.app
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
@@ -350,9 +351,31 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
             }
             .focusable()
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(section.replace("_", " "), color = BrowserText, fontSize = 21.sp)
-            Text("RETOUR", color = BrowserAccent, modifier = Modifier.clickable { onBack() }.padding(6.dp))
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(42.dp).clip(CircleShape)
+                        .background(Color(0x553A5360))
+                        .border(1.dp, Color(0x6688BFB0), CircleShape)
+                        .clickable { onBack() },
+                    contentAlignment = androidx.compose.ui.Alignment.Center
+                ) { Text("‹", color = BrowserText, fontSize = 30.sp) }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(section.replace("_", " ").uppercase(), color = BrowserText, fontSize = 22.sp)
+                    Text("VOTRE ESPACE", color = BrowserAccent, fontSize = 9.sp, letterSpacing = 2.sp)
+                }
+            }
+            Box(
+                Modifier.size(38.dp).clip(CircleShape)
+                    .background(Color(0x553A5360))
+                    .border(1.dp, Color(0x6688BFB0), CircleShape),
+                contentAlignment = androidx.compose.ui.Alignment.Center
+            ) { Text("✦", color = BrowserAccent, fontSize = 17.sp) }
         }
         parentChannels?.let { previous ->
             Text("← RETOUR AUX SÉRIES", color = BrowserAccent,
@@ -401,7 +424,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
             }
             Text(channels[selectedIndex].name, color = BrowserText, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
             if (playbackError.isNotBlank()) {
-                Column(Modifier.fillMaxWidth().background(Color(0xFF351C25), RoundedCornerShape(8.dp)).padding(10.dp)) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Text(playbackError, color = Color(0xFFFFC4C4), fontSize = 12.sp)
                     TextButton(onClick = {
                         if (lastStreamUrl.isNotBlank()) playSelectedStream(lastStreamUrl, lastHistoryKey)
@@ -453,7 +476,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
             }
             if (epgStatus.isNotBlank()) Text(epgStatus, color = BrowserText.copy(alpha = .75f), fontSize = 11.sp)
             epgPrograms.forEach { program ->
-                Column(Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(6.dp)).padding(8.dp)) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Text(program.title, color = BrowserText, fontSize = 12.sp)
                     Text("${program.start} – ${program.end}", color = BrowserAccent, fontSize = 10.sp)
                     if (program.description.isNotBlank()) Text(program.description, color = BrowserText.copy(alpha = .65f), fontSize = 10.sp, maxLines = 2)
@@ -493,6 +516,16 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
         OutlinedTextField(
             value = query, onValueChange = { query = it },
             label = { Text("Rechercher") }, singleLine = true,
+            shape = RoundedCornerShape(50),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = BrowserAccent,
+                unfocusedBorderColor = Color(0x557F8B9A),
+                focusedLabelColor = BrowserAccent,
+                unfocusedLabelColor = BrowserText.copy(alpha = .65f),
+                cursorColor = BrowserAccent,
+                focusedTextColor = BrowserText,
+                unfocusedTextColor = BrowserText
+            ),
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
         )
         if (loading) {
@@ -526,6 +559,11 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                 if (channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl)
                                     Color(0x3345E0A2) else Color.Transparent,
                                 CircleShape
+                            )
+                            .then(
+                                if (channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl)
+                                    Modifier.border(1.dp, BrowserAccent.copy(alpha = .8f), CircleShape)
+                                else Modifier
                             )
                             .clickable {
                                 val index = channels.indexOf(channel)
@@ -659,7 +697,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                     selectedIndex = index
                                     playSelectedStream(channel.streamUrl)
                                 }
-                            }.padding(horizontal = 10.dp, vertical = 8.dp),
+                            }.padding(horizontal = 12.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
