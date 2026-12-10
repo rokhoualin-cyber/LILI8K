@@ -54,6 +54,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                         "M3U" -> {
                             val parsed = M3uImporter.downloadAndParse(source.server)
                             when (section) {
+                                "REPLAY" -> emptyList()
                                 "FILMS" -> parsed.channels.filter { isFilm(it) }
                                 "SERIES" -> parsed.channels.filter { isSeries(it) }
                                 else -> parsed.channels.filterNot { isFilm(it) || isSeries(it) }
@@ -84,6 +85,8 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                     .getBoolean("adult_block", false)
                 if (blockAdult) channels = channels.filterNot { isAdultContent(it) }
                 status = when {
+                    channels.isEmpty() && section == "REPLAY" && source.type != "XTREAM" -> "Le Replay nécessite un abonnement Xtream compatible."
+                    channels.isEmpty() && section == "REPLAY" -> "Aucune chaîne avec Replay activé sur ce serveur."
                     channels.isEmpty() -> "Aucun élément dans cette catégorie."
                     else -> "${channels.size} éléments disponibles"
                 }
