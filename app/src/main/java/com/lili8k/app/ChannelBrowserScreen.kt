@@ -214,14 +214,14 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                                     XtreamImporter.buildReplayUrl(
                                                         XtreamAccount(source.server, source.username, source.password),
                                                         channel.streamUrl.removePrefix("xtream-replay://"),
-                                                        2
+                                                        minOf(2, channel.archiveHours.takeIf { it > 0 } ?: 2)
                                                     )
                                                 }
                                                 selectedIndex = index
                                                 player.setMediaItem(MediaItem.fromUri(stream))
                                                 player.prepare()
                                                 player.play()
-                                                status = "Lecture Replay : retour de 2 heures (si disponible sur le serveur)."
+                                                status = "Replay lancé : retour de ${minOf(2, channel.archiveHours.takeIf { it > 0 } ?: 2)} h, selon l'archive du fournisseur."
                                             } catch (e: Exception) {
                                                 status = "Replay indisponible : ${e.message ?: "erreur inconnue"}"
                                             } finally {
