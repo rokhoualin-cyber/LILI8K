@@ -80,7 +80,7 @@ private fun sportDate(value:String)=runCatching {
 }.getOrDefault(value)
 
 @Composable
-fun SportCenterScreen(onBack:()->Unit) {
+fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}) {
     val context= LocalContext.current
     val scope= rememberCoroutineScope()
     val leagues=listOf("eng.1" to "ANGLETERRE","esp.1" to "ESPAGNE","fra.1" to "FRANCE","ger.1" to "ALLEMAGNE","ita.1" to "ITALIE","uefa.champions" to "LIGUE DES CHAMPIONS")
@@ -116,6 +116,8 @@ fun SportCenterScreen(onBack:()->Unit) {
             Spacer(Modifier.width(18.dp))
             Text("CENTRE SPORTIF",color=SportText,fontSize=20.sp,fontWeight=FontWeight.Black)
             Spacer(Modifier.weight(1f))
+            Text("DOC. SPORT",color=SportAccent,fontSize=9.sp,fontWeight=FontWeight.Bold,
+                modifier=Modifier.clickable{onOpenSportDocs()}.padding(7.dp))
             Text("↻",color=SportAccent,fontSize=24.sp,modifier=Modifier.clickable{refresh()}.padding(8.dp))
         }
         Text("Scores, calendrier et actualités du football",color=SportText.copy(alpha=.65f),fontSize=12.sp)
