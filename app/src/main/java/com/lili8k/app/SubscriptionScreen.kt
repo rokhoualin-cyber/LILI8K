@@ -55,6 +55,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var message by remember { mutableStateOf("") }
     var subscriptions by remember { mutableStateOf(loadSubscriptions(context)) }
     var activeServer by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_server", "").orEmpty()) }
+    var activeSubscriptionKey by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_subscription_key", "").orEmpty()) }
     var isImporting by remember { mutableStateOf(false) }
     var importSummary by remember { mutableStateOf<M3uImportResult?>(null) }
     var parentalPin by remember { mutableStateOf("") }
@@ -104,7 +105,9 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             subscriptions = existing + SavedSubscription(entryName, "M3U", server.trim(), "", "", "")
                             saveSubscriptions(context, subscriptions)
                             activeServer = server.trim()
-                            context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit().putString("active_server", activeServer).apply()
+                            activeSubscriptionKey = subscriptionKey(subscriptions.last())
+                            context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
+                                .putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
                             message = "Import réussi : ${result.channels.size} flux analysés."
                         } catch (error: Exception) {
                             message = "Échec de l'import : ${error.message ?: "erreur inconnue"}"
@@ -122,10 +125,13 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 (type == "STALKER" && mac.isBlank())) {
                 message = "Veuillez remplir les champs obligatoires."
             } else {
-                subscriptions = subscriptions + SavedSubscription(name.trim(), type, server.trim(), username.trim(), password, mac.trim())
+                val newItem = SavedSubscription(name.trim(), type, server.trim(), username.trim(), password, mac.trim())
+                subscriptions = subscriptions.filterNot { subscriptionKey(it) == subscriptionKey(newItem) } + newItem
                 saveSubscriptions(context, subscriptions)
                 activeServer = server.trim()
-                context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit().putString("active_server", activeServer).apply()
+                activeSubscriptionKey = subscriptionKey(newItem)
+                context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
+                    .putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
                 name = ""; server = ""; username = ""; password = ""; mac = ""
                 message = "Abonnement enregistré sur cet appareil."
             }
@@ -157,10 +163,12 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         Handler(Looper.getMainLooper()).post {
                             val item = SavedSubscription(incoming.name, incoming.type, incoming.server,
                                 incoming.username, incoming.password, incoming.mac)
-                            subscriptions = subscriptions.filterNot { it.server == item.server } + item
+                            subscriptions = subscriptions.filterNot { subscriptionKey(it) == subscriptionKey(item) } + item
                             saveSubscriptions(context, subscriptions)
                             activeServer = item.server
-                            context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit().putString("active_server", activeServer).apply()
+                            activeSubscriptionKey = subscriptionKey(item)
+                            context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
+                                .putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
                             qrMessage = "Abonnement reçu : ${item.name}"
                         }
                     }
@@ -244,21 +252,25 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         Text(item.type + " • " + item.server, color = SettingsWhite.copy(alpha = .65f), fontSize = 10.sp, maxLines = 1)
                     }
                     Column {
-                        Text(if (activeServer == item.server) "ACTIF" else "UTILISER",
-                            color = if (activeServer == item.server) SettingsGreen else SettingsWhite,
+                        Text(if (activeSubscriptionKey == subscriptionKey(item) || (activeSubscriptionKey.isBlank() && activeServer == item.server)) "ACTIF" else "UTILISER",
+                            color = if (activeSubscriptionKey == subscriptionKey(item) || (activeSubscriptionKey.isBlank() && activeServer == item.server)) SettingsGreen else SettingsWhite,
                             fontSize = 10.sp, modifier = Modifier.clickable {
                                 activeServer = item.server
+                                activeSubscriptionKey = subscriptionKey(item)
                                 context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
-                                    .edit().putString("active_server", activeServer).apply()
+                                    .edit().putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
                             }.padding(6.dp))
                         Text("SUPPRIMER", color = Color(0xFFFF8A8A), fontSize = 10.sp,
                             modifier = Modifier.clickable {
+                                val wasActive = activeSubscriptionKey == subscriptionKey(item) || (activeSubscriptionKey.isBlank() && activeServer == item.server)
                                 subscriptions = subscriptions.filterNot { it == item }
                                 saveSubscriptions(context, subscriptions)
-                                if (activeServer == item.server) {
-                                    activeServer = subscriptions.lastOrNull()?.server.orEmpty()
+                                if (wasActive) {
+                                    val fallback = subscriptions.lastOrNull()
+                                    activeServer = fallback?.server.orEmpty()
+                                    activeSubscriptionKey = fallback?.let { subscriptionKey(it) }.orEmpty()
                                     context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
-                                        .edit().putString("active_server", activeServer).apply()
+                                        .edit().putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
                                 }
                             }.padding(6.dp))
                     }
@@ -305,3 +317,8 @@ private fun localWifiAddress(): String? {
             ?.hostAddress
     } catch (_: Exception) { null }
 }
+
+private fun subscriptionKey(item: SavedSubscription): String = listOf(
+    item.type.uppercase(), item.server.trim().trimEnd('/').lowercase(),
+    item.username.trim(), item.mac.trim().uppercase()
+).joinToString("|")
