@@ -135,8 +135,33 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                         Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(8.dp))
                             .clickable {
                                 val index = channels.indexOf(channel)
-                                if (channel.streamUrl.isBlank()) {
-                                    status = "Cette série est listée. La sélection de ses épisodes sera activée dans la prochaine étape."
+                                if (channel.streamUrl.startsWith("xtream-series://")) {
+                                    val seriesId = channel.streamUrl.removePrefix("xtream-series://")
+                                    val source = latestBrowserSubscription(context)
+                                    if (source?.type != "XTREAM") {
+                                        status = "Compte Xtream introuvable."
+                                    } else {
+                                        scope.launch {
+                                            loading = true
+                                            try {
+                                                val episodes = withContext(Dispatchers.IO) {
+                                                    XtreamImporter.loadEpisodes(
+                                                        XtreamAccount(source.server, source.username, source.password), seriesId
+                                                    )
+                                                }
+                                                parentChannels = channels
+                                                channels = episodes
+                                                selectedIndex = -1
+                                                status = "${episodes.size} épisodes disponibles — ${channel.name}"
+                                            } catch (e: Exception) {
+                                                status = "Impossible de charger les épisodes : ${e.message ?: "erreur inconnue"}"
+                                            } finally {
+                                                loading = false
+                                            }
+                                        }
+                                    }
+                                } else if (channel.streamUrl.isBlank()) {
+                                    status = "Flux vidéo indisponible pour cet élément."
                                 } else {
                                     selectedIndex = index
                                     player.setMediaItem(MediaItem.fromUri(channel.streamUrl))
