@@ -252,6 +252,26 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
         )
         if (loading) {
             CircularProgressIndicator(color = BrowserAccent)
+        } else if (visibleChannels.isEmpty()) {
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = 28.dp),
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+            ) {
+                Text(
+                    if (channels.isEmpty()) "Aucun contenu disponible."
+                    else "Aucun résultat pour ces filtres.",
+                    color = BrowserText,
+                    fontSize = 14.sp
+                )
+                TextButton(onClick = {
+                    query = ""
+                    selectedGroup = null
+                    showFavorites = false
+                    sortAlphabetically = false
+                }) {
+                    Text("EFFACER LES FILTRES", color = BrowserAccent)
+                }
+            }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(visibleChannels) { channel ->
