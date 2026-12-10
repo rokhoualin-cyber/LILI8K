@@ -89,6 +89,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var showClearFavoritesConfirm by remember { mutableStateOf(false) }
     var showResetSettingsConfirm by remember { mutableStateOf(false) }
     var backupMessage by remember { mutableStateOf("") }
+    var diagnosticsText by remember { mutableStateOf(readLiliDiagnostics(context)) }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var qrServer by remember { mutableStateOf<QrTransferServer?>(null) }
     var qrMessage by remember { mutableStateOf("Le transfert QR fonctionne sur le même réseau Wi-Fi.") }
@@ -567,6 +568,12 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         }
         if (backupMessage.isNotBlank()) Text(backupMessage, color = SettingsGreen, fontSize = 11.sp)
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
+        HorizontalDivider(color = Color.White.copy(alpha = .15f))
+        Text("ÉTAT DE L'APPAREIL", color = SettingsWhite, fontSize = 15.sp)
+        Text(diagnosticsText, color = SettingsWhite.copy(alpha = .72f), fontSize = 11.sp, lineHeight = 17.sp)
+        OutlinedButton(onClick = { diagnosticsText = readLiliDiagnostics(context) }, modifier = Modifier.fillMaxWidth()) {
+            Text("ACTUALISER LE DIAGNOSTIC")
+        }
         Text("INFORMATIONS DE L'APPLICATION", color = SettingsWhite, fontSize = 15.sp)
         Text("LILI8K • Version ${BuildConfig.VERSION_NAME} (code ${BuildConfig.VERSION_CODE})", color = SettingsWhite, fontSize = 12.sp)
         Text("Android API ${Build.VERSION.SDK_INT} • ${context.packageName}", color = SettingsWhite.copy(alpha = .6f), fontSize = 10.sp)
@@ -576,6 +583,32 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         OutlinedButton(onClick = { showResetSettingsConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text("RÉINITIALISER LES PARAMÈTRES") }
         TextButton(onClick = onBack) { Text("RETOUR À L'ACCUEIL", color = SettingsGreen) }
     }
+}
+
+
+private fun readLiliDiagnostics(context: Context): String {
+    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    val network = manager?.activeNetwork
+    val capabilities = if (network != null) manager.getNetworkCapabilities(network) else null
+    val connection = when {
+        capabilities == null -> "Hors ligne"
+        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi connecté"
+        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet connecté"
+        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Réseau mobile connecté"
+        else -> "Réseau connecté"
+    }
+    val stats = android.os.StatFs(context.filesDir.absolutePath)
+    val totalBytes = stats.totalBytes.coerceAtLeast(1L)
+    val freeBytes = stats.availableBytes.coerceAtLeast(0L)
+    val usedMb = (totalBytes - freeBytes) / (1024L * 1024L)
+    val totalMb = totalBytes / (1024L * 1024L)
+    val subscriptionCount = loadSubscriptions(context).size
+    val favoriteCount = runCatching {
+        JSONArray(context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE).getString("urls", "[]")).length()
+    }.getOrDefault(0)
+    val historyCount = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
+        .all.keys.count { it.startsWith("position_") }
+    return "Connexion : $connection\\nAbonnements enregistrés : $subscriptionCount\\nFavoris : $favoriteCount\\nReprises de lecture : $historyCount\\nEspace de stockage utilisé : $usedMb Mo / $totalMb Mo"
 }
 
 private fun createLiliBackup(context: Context, subscriptions: List<SavedSubscription>): String {
