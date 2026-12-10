@@ -33,7 +33,20 @@ Application IPTV Android et Android TV, interface utilisateur en français.
 
 ## Construction
 
-GitHub Actions exécute les tests unitaires puis construit un APK debug Android. Les APK sont publiés comme artefacts du workflow.
+GitHub Actions exécute les tests unitaires puis construit un APK debug Android. Lorsqu'une clé de signature permanente est configurée, le workflow construit également un APK release signé et publie les deux artefacts.
+
+### Mise à jour par-dessus la version installée
+
+L'identifiant Android reste `com.lili8k.app`. Pour garantir les mises à jour sans désinstallation, toutes les versions distribuées doivent être signées avec **la même clé privée permanente** et utiliser un `versionCode` croissant.
+
+Configurer les quatre secrets suivants dans **Settings → Secrets and variables → Actions → New repository secret** :
+
+- `LILI8K_KEYSTORE_BASE64` : contenu Base64 du fichier keystore permanent.
+- `LILI8K_KEYSTORE_PASSWORD` : mot de passe du keystore.
+- `LILI8K_KEY_ALIAS` : alias de la clé.
+- `LILI8K_KEY_PASSWORD` : mot de passe de la clé.
+
+Ne jamais committer le keystore ni communiquer ces mots de passe dans une conversation. Sans ces quatre secrets, le workflow continue à produire uniquement l'APK debug ; il ne garantit pas la compatibilité de signature avec une version installée. Le passage initial vers une clé permanente peut nécessiter une seule réinstallation si le certificat de l'ancienne APK est différent.
 
 ## Dépôt
 
