@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +39,19 @@ import kotlin.math.sin
 
 @Composable
 fun IntroCinemaScreen() {
+    val context = LocalContext.current
+    val language = context.getSharedPreferences("lili8k_ui", android.content.Context.MODE_PRIVATE)
+        .getString("language", "fr").orEmpty()
+    val welcomeLine = when (language.lowercase()) {
+        "ar", "العربية" -> "عالمك السينمائي"
+        "en", "english" -> "YOUR CINEMA WORLD"
+        else -> "VOTRE UNIVERS CINÉMA"
+    }
+    val startLine = when (language.lowercase()) {
+        "ar", "العربية" -> "العرض على وشك أن يبدأ"
+        "en", "english" -> "YOUR SHOW IS ABOUT TO BEGIN"
+        else -> "LA SÉANCE VA COMMENCER"
+    }
     val motion = rememberInfiniteTransition(label = "cinema-intro")
     val orbit by motion.animateFloat(
         initialValue = 0f,
@@ -195,7 +209,7 @@ fun IntroCinemaScreen() {
             )
             Spacer(Modifier.height(9.dp))
             Text(
-                "VOTRE UNIVERS CINÉMA",
+                welcomeLine,
                 color = Color(0xFFE8D8B5),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -203,7 +217,7 @@ fun IntroCinemaScreen() {
             )
             Spacer(Modifier.height(7.dp))
             Text(
-                "LA SÉANCE VA COMMENCER",
+                startLine,
                 color = Color(0xFFBDA9E8),
                 fontSize = 9.sp,
                 letterSpacing = 2.2.sp
