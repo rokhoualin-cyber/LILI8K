@@ -8,6 +8,7 @@ Application IPTV Android et Android TV — interface principale en français.
 - Connexion Stalker Portal : chaînes Live, catalogue VOD et premiers essais de séries (selon middleware).
 - Lecteur vidéo Media3 avec commandes de lecture et navigation précédent/suivant.
 - Guide électronique des programmes (EPG) Xtream pour les chaînes Live, lorsque le serveur fournit les données.
+- Section Replay Xtream : repérage des chaînes dont l'archive est activée et tentative de lecture avec un retour de deux heures ; disponibilité et durée dépendent du fournisseur.
 - Recherche dans les listes et favoris locaux.
 - Gestion locale de plusieurs abonnements, suppression et sélection de l'abonnement actif.
 - Contrôle parental local par PIN et filtre de mots-clés pour contenus adultes.
@@ -16,6 +17,7 @@ Application IPTV Android et Android TV — interface principale en français.
 
 ## Limites et travaux de validation
 - Le transfert QR actuel est local au réseau Wi-Fi ; le transfert à distance par Internet n'est pas encore intégré.
+- Le Replay est actuellement implémenté pour les serveurs Xtream qui exposent l'archive ; le format timeshift et la fenêtre disponible varient selon le fournisseur.
 - Le filtre adulte repose sur des mots-clés et ne garantit pas une détection complète.
 - Les portails Stalker varient : VOD, séries et lecture doivent être testés avec plusieurs middleware réels.
 - Les catégories M3U sont estimées à partir des noms et groupes fournis par la playlist.
