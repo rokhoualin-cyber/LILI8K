@@ -480,7 +480,7 @@ private fun isAdultContent(channel: M3uChannel): Boolean {
         "للكبار", "للبالغين", "اباحي", "إباحي"
     )
     if (markers.any { marker -> label.contains(marker) }) return true
-    return Regex("""(^|\\s)(x{2,}|18\\s*\\+|xxx)(\\s|$)""", RegexOption.IGNORE_CASE)
+    return Regex("""(^|\s)(x{2,}|18\s*\+|xxx)(\s|$)""", RegexOption.IGNORE_CASE)
         .containsMatchIn(label)
 }
 
