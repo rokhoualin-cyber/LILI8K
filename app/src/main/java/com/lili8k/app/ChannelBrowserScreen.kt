@@ -579,7 +579,7 @@ private fun isFilm(channel: M3uChannel) =
 private fun isSeries(channel: M3uChannel) =
     (channel.group + " " + channel.name).contains(Regex("series|serie|tv show|saison|episode", RegexOption.IGNORE_CASE))
 
-private fun isAdultContent(channel: M3uChannel): Boolean {
+internal fun isAdultContent(channel: M3uChannel): Boolean {
     // Filtrage basé sur les libellés fournis par la playlist uniquement.
     val label = (channel.name + " " + channel.group).lowercase()
         .replace('_', ' ')
