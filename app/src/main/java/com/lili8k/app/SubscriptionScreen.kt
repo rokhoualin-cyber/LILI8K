@@ -17,6 +17,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val SettingsWhite = Color(0xFFF4F1FF)
 private val SettingsGreen = Color(0xFF45E0A2)
@@ -38,6 +42,9 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var mac by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var subscriptions by remember { mutableStateOf(loadSubscriptions(context)) }
+    var isImporting by remember { mutableStateOf(false) }
+    var importSummary by remember { mutableStateOf<M3uImportResult?>(null) }
+    val scope = rememberCoroutineScope()
 
     Column(
         Modifier.fillMaxSize().background(Color(0xFF090914)).padding(22.dp),
@@ -62,6 +69,31 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         if (type == "STALKER") {
             OutlinedTextField(value = mac, onValueChange = { mac = it }, label = { Text("Adresse MAC de l'appareil") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         }
+        if (type == "M3U") {
+            Button(
+                enabled = !isImporting && server.isNotBlank(),
+                onClick = {
+                    isImporting = true
+                    message = ""
+                    scope.launch {
+                        try {
+                            val result = withContext(Dispatchers.IO) { M3uImporter.downloadAndParse(server.trim()) }
+                            importSummary = result
+                            val entryName = name.trim().ifBlank { "Playlist M3U" }
+                            val existing = subscriptions.filterNot { it.server == server.trim() }
+                            subscriptions = existing + SavedSubscription(entryName, "M3U", server.trim(), "", "", "")
+                            saveSubscriptions(context, subscriptions)
+                            message = "Import réussi : ${result.channels.size} flux analysés."
+                        } catch (error: Exception) {
+                            message = "Échec de l'import : ${error.message ?: "erreur inconnue"}"
+                        } finally {
+                            isImporting = false
+                        }
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = SettingsPurple, contentColor = SettingsWhite)
+            ) { Text(if (isImporting) "ANALYSE EN COURS…" else "TÉLÉCHARGER ET ANALYSER M3U") }
+        }
         Button(onClick = {
             if (name.isBlank() || server.isBlank() ||
                 (type == "XTREAM" && (username.isBlank() || password.isBlank())) ||
@@ -76,7 +108,15 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         }, colors = ButtonDefaults.buttonColors(containerColor = SettingsGreen, contentColor = Color(0xFF090914))) {
             Text("ENREGISTRER")
         }
-        if (message.isNotBlank()) Text(message, color = SettingsGreen, fontSize = 12.sp)
+        if (message.isNotBlank()) Text(message, color = if (message.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsGreen, fontSize = 12.sp)
+        importSummary?.let { result ->
+            Column(Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(10.dp)).padding(12.dp)) {
+                Text("PLAYLIST ANALYSÉE", color = SettingsWhite, fontSize = 13.sp)
+                Text("${result.channels.size} flux au total", color = SettingsGreen, fontSize = 12.sp)
+                Text("Live : ${result.liveCount}  •  Films : ${result.movieCount}  •  Séries : ${result.seriesCount}", color = SettingsWhite, fontSize = 11.sp)
+                Text("Les catégories sont estimées à partir des noms et groupes M3U.", color = SettingsWhite.copy(alpha = .55f), fontSize = 10.sp)
+            }
+        }
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text("MES ABONNEMENTS (${subscriptions.size})", color = SettingsWhite, fontSize = 15.sp)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
