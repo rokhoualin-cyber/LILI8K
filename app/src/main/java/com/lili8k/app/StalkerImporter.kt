@@ -196,12 +196,8 @@ object StalkerImporter {
     }
 
     private fun validate(account: StalkerAccount) {
-        require(account.portal.startsWith("http://", ignoreCase = true) || account.portal.startsWith("https://", ignoreCase = true)) {
-            "L'adresse du portail doit commencer par http:// ou https://."
-        }
-        require(Regex("(?i)^([0-9a-f]{2}:){5}[0-9a-f]{2}$").matches(account.mac.trim())) {
-            "Adresse MAC invalide. Format attendu : 00:1A:79:XX:XX:XX."
-        }
+        val error = validateStalkerAccount(account)
+        require(error == null) { error ?: "Compte Stalker invalide." }
     }
 
     private fun encode(value: String): String = URLEncoder.encode(value, Charsets.UTF_8.name())
@@ -212,3 +208,7 @@ internal fun stalkerPageIdentity(identifiers: List<String>): String = identifier
 
 internal fun isRepeatedStalkerPage(page: Int, identity: String, seenPages: Set<String>): Boolean =
     page > 1 && identity.isNotBlank() && identity in seenPages
+
+
+internal fun validateStalkerAccount(account: StalkerAccount): String? =
+    validateSubscriptionFields("STALKER", "Portail", account.portal, "", "", account.mac)
