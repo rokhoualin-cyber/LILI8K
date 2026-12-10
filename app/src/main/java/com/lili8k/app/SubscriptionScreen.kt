@@ -306,7 +306,10 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             activeSubscriptionKey = subscriptionKey(item)
                             context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
                                 .putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
-                            qrMessage = "Abonnement reçu : ${item.name}"
+                            qrServer?.stop()
+                            qrServer = null
+                            qrBitmap = null
+                            qrMessage = "Abonnement reçu : ${item.name}. Réception arrêtée automatiquement."
                         }
                     }
                     serverInstance.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
