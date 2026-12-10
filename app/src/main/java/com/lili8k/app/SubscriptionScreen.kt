@@ -104,7 +104,7 @@ private fun settingsCopy(language: String, french: String): String {
         "PIN incorrect." to ("رمز PIN غير صحيح." to "Incorrect PIN."),
         "PIN enregistré." to ("تم حفظ رمز PIN." to "PIN saved."),
         "Vitesse de lecture" to ("سرعة التشغيل" to "Playback speed"),
-        "Auto" to ("تلقائي" to "Auto")
+        "Auto" to ("تلقائي" to "Auto"),
         "Ajoutez une source IPTV que vous êtes autorisé à utiliser." to ("أضف مصدر IPTV تملك حق استخدامه." to "Add an IPTV source you are authorized to use."),
         "PLAYLIST ANALYSÉE" to ("تم تحليل قائمة التشغيل" to "PLAYLIST ANALYZED"),
         "Les catégories sont estimées à partir des noms et groupes M3U." to ("يتم تقدير الفئات من الأسماء ومجموعات M3U." to "Categories are estimated from M3U names and groups."),
