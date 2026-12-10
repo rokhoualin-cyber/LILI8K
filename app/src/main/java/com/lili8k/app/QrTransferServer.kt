@@ -19,6 +19,7 @@ class QrTransferServer(
     private val onReceived: (QrIncomingSubscription) -> Unit
 ) : NanoHTTPD(port) {
     private val tokenUsed = AtomicBoolean(false)
+    private val createdAtMillis = System.currentTimeMillis()
 
     private fun validToken(candidate: String): Boolean = MessageDigest.isEqual(
         token.toByteArray(Charsets.UTF_8), candidate.toByteArray(Charsets.UTF_8)
@@ -27,7 +28,7 @@ class QrTransferServer(
     override fun serve(session: IHTTPSession): Response {
         if (session.method == Method.GET && session.uri == "/") {
             val queryToken = session.parameters["token"]?.firstOrNull().orEmpty()
-            if (!validToken(queryToken) || tokenUsed.get()) {
+            if (!validToken(queryToken) || tokenUsed.get() || !isQrTokenWithinLifetime(createdAtMillis, System.currentTimeMillis())) {
                 return newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Code de jumelage invalide ou déjà utilisé.")
             }
             val html = """
@@ -51,7 +52,7 @@ class QrTransferServer(
         }
         if (session.method == Method.POST && session.uri == "/add") {
             val queryToken = session.parameters["token"]?.firstOrNull().orEmpty()
-            if (!validToken(queryToken) || tokenUsed.get()) {
+            if (!validToken(queryToken) || tokenUsed.get() || !isQrTokenWithinLifetime(createdAtMillis, System.currentTimeMillis())) {
                 return newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Code de jumelage invalide ou déjà utilisé.")
             }
             val contentLength = session.headers["content-length"]?.toLongOrNull() ?: 0L
@@ -96,3 +97,9 @@ class QrTransferServer(
 
 internal fun isQrPayloadSizeAllowed(contentLength: Long): Boolean =
     contentLength in 1L..16_384L
+
+
+internal const val QR_TOKEN_LIFETIME_MILLIS = 5 * 60 * 1000L
+
+internal fun isQrTokenWithinLifetime(createdAtMillis: Long, nowMillis: Long): Boolean =
+    nowMillis >= createdAtMillis && nowMillis - createdAtMillis < QR_TOKEN_LIFETIME_MILLIS
