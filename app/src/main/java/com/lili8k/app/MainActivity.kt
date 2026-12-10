@@ -19,6 +19,16 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.ChildCare
+import androidx.compose.material.icons.filled.SportsSoccer
+import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -151,60 +161,105 @@ private fun LiliHome() {
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                     0f to Color(0x66090914), 0.42f to Color.Transparent, 1f to Color(0xE6090914)
                 )))
-                Column(Modifier.fillMaxSize().padding(start = 42.dp, end = 42.dp, top = 30.dp, bottom = 30.dp)) {
+                Column(Modifier.fillMaxSize().padding(horizontal = 38.dp, vertical = 28.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Image(painter = painterResource(id = R.drawable.lili8k_logo_mark), contentDescription = "LILI8K", modifier = Modifier.size(48.dp))
-                        Spacer(Modifier.width(13.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("LILI8K", color = SoftWhite, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
-                            Text("CINÉMA  •  LIVE  •  SÉRIES", color = Green, fontSize = 8.sp, letterSpacing = 2.1.sp)
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.background(Color.Black.copy(alpha = .28f), RoundedCornerShape(30.dp))
-                                .border(1.dp, SoftWhite.copy(alpha = .18f), RoundedCornerShape(30.dp))
-                                .padding(horizontal = 17.dp, vertical = 10.dp)
+                        Image(
+                            painter = painterResource(id = R.drawable.lili8k_logo_mark),
+                            contentDescription = "LILI8K",
+                            modifier = Modifier.size(44.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            "LILI8K",
+                            color = SoftWhite,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 4.sp
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            if (networkConnected) "●" else "○",
+                            color = if (networkConnected) Green else SoftWhite.copy(alpha = .55f),
+                            fontSize = 10.sp
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            currentTime,
+                            color = SoftWhite,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.2.sp
+                        )
+                        Spacer(Modifier.width(16.dp))
+                        Box(
+                            Modifier.size(42.dp)
+                                .background(Color.Black.copy(alpha = .28f), CircleShape)
+                                .border(1.dp, SoftWhite.copy(alpha = .3f), CircleShape)
+                                .clickable { selected = "SETTINGS" },
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(if (networkConnected) "●" else "○", color = if (networkConnected) Green else SoftWhite.copy(alpha = .65f), fontSize = 9.sp)
-                            Spacer(Modifier.width(10.dp))
-                            Text(currentTime, color = SoftWhite, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+                            Icon(Icons.Filled.Settings, contentDescription = "Réglages", tint = SoftWhite, modifier = Modifier.size(20.dp))
                         }
                     }
+
                     Spacer(Modifier.weight(1f))
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                        Column(Modifier.weight(1f).padding(bottom = 12.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.width(34.dp).height(2.dp).background(Green))
-                                Spacer(Modifier.width(10.dp))
-                                Text("VOTRE UNIVERS DE DIVERTISSEMENT", color = Green, fontSize = 9.sp, letterSpacing = 2.5.sp)
+
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY").forEach { item ->
+                            val active = selected == item
+                            val icon = when (item) {
+                                "LIVE TV" -> Icons.Filled.LiveTv
+                                "FILMS" -> Icons.Filled.Movie
+                                "SERIES" -> Icons.Filled.Tv
+                                "KIDS" -> Icons.Filled.ChildCare
+                                "SPORT" -> Icons.Filled.SportsSoccer
+                                else -> Icons.Filled.Replay
                             }
-                            Spacer(Modifier.height(15.dp))
-                            Text("LE GRAND\nSPECTACLE.", color = SoftWhite, fontSize = 42.sp, lineHeight = 45.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
-                            Spacer(Modifier.height(10.dp))
-                            Text("Tout ce que vous aimez. Au même endroit.", color = SoftWhite.copy(alpha = .78f), fontSize = 12.sp)
-                            Spacer(Modifier.height(24.dp))
-                            Text("DÉCOUVRIR  →", color = Green, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp,
-                                modifier = Modifier.clickable { selected = "LIVE TV" }.border(1.dp, Green.copy(alpha = .65f), RoundedCornerShape(30.dp)).padding(horizontal = 19.dp, vertical = 12.dp))
-                        }
-                        Column(Modifier.width(190.dp).padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY").forEachIndexed { index, item ->
-                                val active = selected == item
-                                Row(
-                                    Modifier.fillMaxWidth()
-                                        .then(if (active) Modifier.background(Color.White.copy(alpha = .13f), RoundedCornerShape(10.dp))
-                                            .border(1.dp, Green.copy(alpha = .8f), RoundedCornerShape(10.dp)) else Modifier)
-                                        .clickable { selected = item }.padding(horizontal = 14.dp, vertical = 11.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { selected = item }
+                                    .padding(horizontal = 5.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(9.dp)
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(if (active) 68.dp else 60.dp)
+                                        .background(
+                                            if (active) Green.copy(alpha = .2f) else Color.Black.copy(alpha = .34f),
+                                            CircleShape
+                                        )
+                                        .border(
+                                            width = if (active) 2.dp else 1.dp,
+                                            color = if (active) Green else SoftWhite.copy(alpha = .28f),
+                                            shape = CircleShape
+                                        ),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text("0" + (index + 1).toString(), color = if (active) Green else SoftWhite.copy(alpha = .38f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                    Spacer(Modifier.width(12.dp))
-                                    Text(item, color = if (active) SoftWhite else SoftWhite.copy(alpha = .82f), fontSize = 11.sp,
-                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, letterSpacing = 1.2.sp)
-                                    if (active) { Spacer(Modifier.weight(1f)); Text("›", color = Green, fontSize = 18.sp) }
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = item,
+                                        tint = if (active) Green else SoftWhite,
+                                        modifier = Modifier.size(if (active) 29.dp else 25.dp)
+                                    )
                                 }
+                                Text(
+                                    when (item) {
+                                        "LIVE TV" -> "LIVE"
+                                        "SERIES" -> "SÉRIES"
+                                        else -> item
+                                    },
+                                    color = if (active) Green else SoftWhite.copy(alpha = .86f),
+                                    fontSize = 9.sp,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    letterSpacing = 1.1.sp
+                                )
                             }
-                            Text("RÉGLAGES", color = SoftWhite.copy(alpha = .58f), fontSize = 9.sp, letterSpacing = 1.5.sp,
-                                modifier = Modifier.align(Alignment.End).clickable { selected = "SETTINGS" }.padding(top = 8.dp, end = 12.dp))
                         }
                     }
                 }
