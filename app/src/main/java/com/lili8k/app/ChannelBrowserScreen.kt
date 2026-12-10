@@ -45,9 +45,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.security.MessageDigest
 
-private val BrowserBg = Color(0xFF090914)
-private val BrowserText = Color(0xFFF4F1FF)
-private val BrowserAccent = Color(0xFF45E0A2)
+private val BrowserBg = Color(0xFF07101F)
+private val BrowserText = Color(0xFFF1F5FA)
+private val BrowserAccent = Color(0xFF4B8DFF)
 
 private fun sectionPhoto(section: String): String = when (section.uppercase()) {
     "LIVE TV", "LIVE" -> "https://images.unsplash.com/photo-1769755031467-1553dd467c9e?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
@@ -60,12 +60,12 @@ private fun sectionPhoto(section: String): String = when (section.uppercase()) {
 }
 
 private fun sectionBackground(section: String): List<Color> = when (section.uppercase()) {
-    "LIVE TV", "LIVE" -> listOf(Color(0xFF071B2B), Color(0xFF102F46), Color(0xFF090914))
-    "FILMS" -> listOf(Color(0xFF24101C), Color(0xFF4A1D31), Color(0xFF090914))
-    "SERIES" -> listOf(Color(0xFF17132F), Color(0xFF30245B), Color(0xFF090914))
-    "KIDS" -> listOf(Color(0xFF102A2A), Color(0xFF1E5147), Color(0xFF090914))
-    "SPORT" -> listOf(Color(0xFF182B18), Color(0xFF31512B), Color(0xFF090914))
-    "REPLAY" -> listOf(Color(0xFF252014), Color(0xFF514126), Color(0xFF090914))
+    "LIVE TV", "LIVE" -> listOf(Color(0xFF071B2B), Color(0xFF102F46), Color(0xFF07101F))
+    "FILMS" -> listOf(Color(0xFF24101C), Color(0xFF4A1D31), Color(0xFF07101F))
+    "SERIES" -> listOf(Color(0xFF17132F), Color(0xFF30245B), Color(0xFF07101F))
+    "KIDS" -> listOf(Color(0xFF102A2A), Color(0xFF1E5147), Color(0xFF07101F))
+    "SPORT" -> listOf(Color(0xFF182B18), Color(0xFF31512B), Color(0xFF07101F))
+    "REPLAY" -> listOf(Color(0xFF252014), Color(0xFF514126), Color(0xFF07101F))
     else -> listOf(BrowserBg, Color(0xFF17132F), BrowserBg)
 }
 
@@ -596,7 +596,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                         Modifier.fillMaxWidth()
                             .background(
                                 if (channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl)
-                                    Color(0x3345E0A2) else Color.Transparent,
+                                    Color(0x334B8DFF) else Color.Transparent,
                                 CircleShape
                             )
                             .then(

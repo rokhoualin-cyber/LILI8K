@@ -47,9 +47,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val SettingsWhite = Color(0xFFF4F1FF)
-private val SettingsGreen = Color(0xFF45E0A2)
-private val SettingsPurple = Color(0xFF8B5CF6)
+private val SettingsWhite = Color(0xFFF1F5FA)
+private val SettingsBlue = Color(0xFF4B8DFF)
+private val SettingsRoyalBlue = Color(0xFF2864D8)
 
 private fun settingsCopy(language: String, french: String): String {
     val translations = mapOf(
@@ -398,14 +398,14 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     }
     CompositionLocalProvider(LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Column(
-        Modifier.fillMaxSize().background(Color(0xFF090914)).verticalScroll(rememberScrollState()).padding(22.dp),
+        Modifier.fillMaxSize().background(Color(0xFF07101F)).verticalScroll(rememberScrollState()).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(settingsCopy(language, "GESTION DES ABONNEMENTS"), color = SettingsWhite, fontSize = 22.sp)
         Text(settingsCopy(language, "Ajoutez une source IPTV que vous êtes autorisé à utiliser."), color = SettingsWhite.copy(alpha = .7f), fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("M3U", "XTREAM", "STALKER").forEach { option ->
-                Surface(color = if (type == option) SettingsPurple else Color(0xFF202033),
+                Surface(color = if (type == option) SettingsRoyalBlue else Color(0xFF202033),
                     shape = RoundedCornerShape(20.dp), modifier = Modifier.clickable { type = option }) {
                     Text(option, color = SettingsWhite, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp), fontSize = 12.sp)
                 }
@@ -448,7 +448,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         }
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = SettingsPurple, contentColor = SettingsWhite)
+                colors = ButtonDefaults.buttonColors(containerColor = SettingsRoyalBlue, contentColor = SettingsWhite)
             ) { Text(if (isImporting) "ANALYSE EN COURS…" else "TÉLÉCHARGER ET ANALYSER M3U") }
         }
         Button(
@@ -485,7 +485,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF30304A), contentColor = SettingsWhite)
         ) { Text(if (isTestingConnection) "TEST EN COURS…" else "TESTER LA CONNEXION") }
         if (connectionMessage.isNotBlank()) {
-            Text(connectionMessage, color = if (connectionMessage.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsGreen, fontSize = 11.sp)
+            Text(connectionMessage, color = if (connectionMessage.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsBlue, fontSize = 11.sp)
         }
         Button(onClick = {
             val validation = validateSubscriptionFields(type, name, server, username, password, mac)
@@ -503,7 +503,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 editingSubscriptionKey = null
                 message = "Abonnement enregistré sur cet appareil."
             }
-        }, colors = ButtonDefaults.buttonColors(containerColor = SettingsGreen, contentColor = Color(0xFF090914))) {
+        }, colors = ButtonDefaults.buttonColors(containerColor = SettingsBlue, contentColor = Color(0xFF07101F))) {
             Text(if (editingSubscriptionKey == null) "ENREGISTRER" else "ENREGISTRER LES MODIFICATIONS")
         }
         if (editingSubscriptionKey != null) {
@@ -514,11 +514,11 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 message = "Modification annulée."
             }) { Text(settingsCopy(language, "ANNULER LA MODIFICATION"), color = Color(0xFFFF8A8A)) }
         }
-        if (message.isNotBlank()) Text(message, color = if (message.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsGreen, fontSize = 12.sp)
+        if (message.isNotBlank()) Text(message, color = if (message.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsBlue, fontSize = 12.sp)
         importSummary?.let { result ->
             Column(Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(10.dp)).padding(12.dp)) {
                 Text(settingsCopy(language, "PLAYLIST ANALYSÉE"), color = SettingsWhite, fontSize = 13.sp)
-                Text("${result.channels.size} flux au total", color = SettingsGreen, fontSize = 12.sp)
+                Text("${result.channels.size} flux au total", color = SettingsBlue, fontSize = 12.sp)
                 Text("Live : ${result.liveCount}  •  Films : ${result.movieCount}  •  Séries : ${result.seriesCount}", color = SettingsWhite, fontSize = 11.sp)
                 Text(settingsCopy(language, "Les catégories sont estimées à partir des noms et groupes M3U."), color = SettingsWhite.copy(alpha = .55f), fontSize = 10.sp)
             }
@@ -544,12 +544,12 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             .clip(RoundedCornerShape(8.dp))
                             .border(
                                 if (selectedBackground == index) 2.dp else 1.dp,
-                                if (selectedBackground == index) SettingsGreen else Color.White.copy(alpha = .2f),
+                                if (selectedBackground == index) SettingsBlue else Color.White.copy(alpha = .2f),
                                 RoundedCornerShape(8.dp)
                             )
                     )
                     Text("PHOTO ${index + 1}", color = SettingsWhite, fontSize = 9.sp)
-                    if (selectedBackground == index) Text(settingsCopy(language, "SÉLECTIONNÉ"), color = SettingsGreen, fontSize = 8.sp)
+                    if (selectedBackground == index) Text(settingsCopy(language, "SÉLECTIONNÉ"), color = SettingsBlue, fontSize = 8.sp)
                 }
             }
         }
@@ -639,7 +639,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 qrMessage = "Impossible de démarrer : ${e.message ?: "erreur"}"
                 qrBitmap = null
             }
-        }, colors = ButtonDefaults.buttonColors(containerColor = SettingsPurple, contentColor = SettingsWhite)) {
+        }, colors = ButtonDefaults.buttonColors(containerColor = SettingsRoyalBlue, contentColor = SettingsWhite)) {
             Text(settingsCopy(language, "AFFICHER LE QR DE RÉCEPTION"))
         }
         qrBitmap?.let { bitmap ->
@@ -652,7 +652,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 qrMessage = "Transfert arrêté."
             }) { Text(settingsCopy(language, "ARRÊTER LE TRANSFERT"), color = Color(0xFFFF8A8A)) }
         }
-        if (qrMessage.isNotBlank()) Text(qrMessage, color = SettingsGreen, fontSize = 10.sp)
+        if (qrMessage.isNotBlank()) Text(qrMessage, color = SettingsBlue, fontSize = 10.sp)
 
         Text(settingsCopy(language, "CONTRÔLE PARENTAL"), color = SettingsWhite, fontSize = 15.sp)
         Text(settingsCopy(language, "Bloquez les chaînes identifiées comme contenu adulte."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
@@ -709,7 +709,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 Text(settingsCopy(language, "Bloquer adulte"), color = SettingsWhite, fontSize = 11.sp)
             }
         }
-        if (parentalMessage.isNotBlank()) Text(parentalMessage, color = SettingsGreen, fontSize = 11.sp)
+        if (parentalMessage.isNotBlank()) Text(parentalMessage, color = SettingsBlue, fontSize = 11.sp)
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text(settingsCopy(language, "FAVORIS ET HISTORIQUE"), color = SettingsWhite, fontSize = 15.sp)
         Text("$favoritesCount favori(s) enregistré(s).", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
@@ -737,7 +737,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         Text(item.type + " • " + item.server, color = SettingsWhite.copy(alpha = .65f), fontSize = 10.sp, maxLines = 1)
                     }
                     Column {
-                        Text(settingsCopy(language, "MODIFIER"), color = SettingsPurple, fontSize = 10.sp,
+                        Text(settingsCopy(language, "MODIFIER"), color = SettingsRoyalBlue, fontSize = 10.sp,
                             modifier = Modifier.clickable {
                                 editingSubscriptionKey = subscriptionKey(item)
                                 name = item.name
@@ -752,7 +752,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                 importSummary = null
                             }.padding(6.dp))
                         Text(if (activeSubscriptionKey == subscriptionKey(item) || (activeSubscriptionKey.isBlank() && activeServer == item.server)) "ACTIF" else "UTILISER",
-                            color = if (activeSubscriptionKey == subscriptionKey(item) || (activeSubscriptionKey.isBlank() && activeServer == item.server)) SettingsGreen else SettingsWhite,
+                            color = if (activeSubscriptionKey == subscriptionKey(item) || (activeSubscriptionKey.isBlank() && activeServer == item.server)) SettingsBlue else SettingsWhite,
                             fontSize = 10.sp, modifier = Modifier.clickable {
                                 activeServer = item.server
                                 activeSubscriptionKey = subscriptionKey(item)
@@ -772,7 +772,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             Button(onClick = { backupPassword = ""; showBackupPasswordDialog = true }, modifier = Modifier.weight(1f)) { Text(settingsCopy(language, "SAUVEGARDER")) }
             OutlinedButton(onClick = { restoreLauncher.launch(arrayOf("application/json", "text/json")) }, modifier = Modifier.weight(1f)) { Text(settingsCopy(language, "RESTAURER")) }
         }
-        if (backupMessage.isNotBlank()) Text(backupMessage, color = if (backupMessage.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsGreen, fontSize = 11.sp)
+        if (backupMessage.isNotBlank()) Text(backupMessage, color = if (backupMessage.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsBlue, fontSize = 11.sp)
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text(settingsCopy(language, "ÉTAT DE L'APPAREIL"), color = SettingsWhite, fontSize = 15.sp)
         Text(diagnosticsText, color = SettingsWhite.copy(alpha = .72f), fontSize = 11.sp, lineHeight = 17.sp)
@@ -786,7 +786,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         Text(settingsCopy(language, "RÉINITIALISATION DES PARAMÈTRES"), color = SettingsWhite, fontSize = 15.sp)
         Text(settingsCopy(language, "Réinitialise les préférences sans supprimer abonnements, favoris ou historique."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedButton(onClick = { showResetSettingsConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text(settingsCopy(language, "RÉINITIALISER LES PARAMÈTRES")) }
-        TextButton(onClick = onBack) { Text(settingsCopy(language, "RETOUR À L'ACCUEIL"), color = SettingsGreen) }
+        TextButton(onClick = onBack) { Text(settingsCopy(language, "RETOUR À L'ACCUEIL"), color = SettingsBlue) }
         }
     }
 }

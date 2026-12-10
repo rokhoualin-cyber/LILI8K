@@ -53,10 +53,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val Night = Color(0xFF090914)
-private val Purple = Color(0xFF8B5CF6)
-private val Green = Color(0xFF45E0A2)
-private val SoftWhite = Color(0xFFF4F1FF)
+private val Night = Color(0xFF07101F)
+private val RoyalBlue = Color(0xFF2864D8)
+private val BlueGlow = Color(0xFF4B8DFF)
+private val Silver = Color(0xFFC7D0DC)
+private val SoftWhite = Color(0xFFF1F5FA)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -215,12 +216,12 @@ private fun LiliHome() {
                         }
                     }
 
-                    Row(
+                    Column(
                         Modifier.fillMaxWidth().weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Column(
-                            Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(22.dp)
                         ) {
                             Spacer(Modifier.height(24.dp))
@@ -300,11 +301,13 @@ private fun LiliHome() {
                             )
                             Spacer(Modifier.height(24.dp))
                         }
-                        Spacer(Modifier.width(18.dp))
-                        Column(
-                            Modifier.width(82.dp).fillMaxHeight(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                        Row(
+                            Modifier.fillMaxWidth().height(54.dp)
+                                .background(Color(0xAA07101F), RoundedCornerShape(18.dp))
+                                .border(1.dp, Silver.copy(alpha = .22f), RoundedCornerShape(18.dp))
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY").forEach { item ->
                                 val active = selected == item
@@ -317,28 +320,26 @@ private fun LiliHome() {
                                     else -> Icons.Filled.Replay
                                 }
                                 Column(
-                                    Modifier.fillMaxWidth().clickable { selected = item }.padding(vertical = 5.dp),
+                                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp))
+                                        .clickable { selected = item }.padding(vertical = 2.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    verticalArrangement = Arrangement.Center
                                 ) {
-                                    Box(
-                                        Modifier.size(if (active) 38.dp else 31.dp)
-                                            .background(if (active) Green.copy(alpha = .22f) else Color.Black.copy(alpha = .25f), CircleShape)
-                                            .border(if (active) 1.5.dp else 0.7.dp, if (active) Green else SoftWhite.copy(alpha = .25f), CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(icon, contentDescription = item, tint = if (active) Green else SoftWhite, modifier = Modifier.size(16.dp))
-                                    }
+                                    Icon(
+                                        icon, contentDescription = item,
+                                        tint = if (active) BlueGlow else Silver.copy(alpha = .86f),
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                     Text(
                                         when (item) { "LIVE TV" -> "LIVE"; "SERIES" -> "SÉRIES"; else -> item },
-                                        color = if (active) Green else SoftWhite.copy(alpha = .84f),
-                                        fontSize = 8.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (active) BlueGlow else Silver.copy(alpha = .82f),
+                                        fontSize = 8.sp,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                         maxLines = 1
                                     )
                                 }
                             }
                         }
-                    }
                 }
             }
         }
@@ -349,8 +350,8 @@ internal fun streamingBrandColor(name: String): Color = when (name.uppercase()) 
     "NETFLIX" -> Color(0xFFE50914)
     "PRIME VIDEO" -> Color(0xFF39A8FF)
     "DISNEY+" -> Color(0xFF65AFFF)
-    "MAX" -> Color(0xFFB78CFF)
-    "APPLE TV" -> Color(0xFFF4F1FF)
+    "MAX" -> Color(0xFF8CB7FF)
+    "APPLE TV" -> Color(0xFFF1F5FA)
     "PARAMOUNT+" -> Color(0xFF42A5F5)
     "HULU" -> Color(0xFF1CE783)
     "PEACOCK" -> Color(0xFFFFB44A)

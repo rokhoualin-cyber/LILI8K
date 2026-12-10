@@ -48,9 +48,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-private val WorldBackground = Color(0xFF090914)
-private val WorldAccent = Color(0xFF45E0A2)
-private val WorldText = Color(0xFFF4F1FF)
+private val WorldBackground = Color(0xFF07101F)
+private val WorldAccent = Color(0xFF4B8DFF)
+private val WorldText = Color(0xFFF1F5FA)
 
 private data class WorldResult(
     val id: String,

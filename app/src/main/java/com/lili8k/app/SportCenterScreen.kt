@@ -31,9 +31,9 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-private val SportBg = Color(0xFF090914)
-private val SportAccent = Color(0xFF45E0A2)
-private val SportText = Color(0xFFF4F1FF)
+private val SportBg = Color(0xFF07101F)
+private val SportAccent = Color(0xFF4B8DFF)
+private val SportText = Color(0xFFF1F5FA)
 private data class SportMatch(val id:String,val league:String,val home:String,val away:String,val hs:String,val ascore:String,val date:String,val status:String,val state:String)
 private data class SportNews(val title:String,val summary:String,val date:String,val url:String)
 
