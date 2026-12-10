@@ -198,3 +198,7 @@ internal fun isNetworkConnected(context: android.content.Context): Boolean {
         hasEthernet = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
     )
 }
+
+
+internal fun isSupportedNetworkConnected(hasWifi: Boolean, hasEthernet: Boolean): Boolean =
+    hasWifi || hasEthernet
