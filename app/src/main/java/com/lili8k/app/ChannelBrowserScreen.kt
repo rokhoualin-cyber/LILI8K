@@ -1,6 +1,7 @@
 package com.lili8k.app
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -64,6 +65,21 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     var lastHistoryKey by remember { mutableStateOf("") }
     val player = remember { ExoPlayer.Builder(context).build() }
     val browserFocusRequester = remember { FocusRequester() }
+
+    BackHandler {
+        when {
+            showFullScreenPlayer -> showFullScreenPlayer = false
+            parentChannels != null -> {
+                channels = parentChannels!!
+                parentChannels = null
+                selectedIndex = -1
+                query = ""
+                selectedGroup = null
+                showFavorites = false
+            }
+            else -> onBack()
+        }
+    }
 
     LaunchedEffect(Unit) { browserFocusRequester.requestFocus() }
 
