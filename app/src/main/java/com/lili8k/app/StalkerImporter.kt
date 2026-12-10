@@ -181,7 +181,9 @@ object StalkerImporter {
             setRequestProperty("X-User-Agent", "Model: MAG254; Link: Ethernet")
             setRequestProperty("Cookie", "mac=${account.mac}; stb_lang=en; timezone=GMT")
             if (token.isNotBlank()) setRequestProperty("Authorization", "Bearer $token")
-            instanceFollowRedirects = true
+            // Never forward the MAC cookie or bearer token to a redirected host.
+            // Stalker portals must answer directly; redirects are rejected below.
+            instanceFollowRedirects = false
         }
         try {
             val code = connection.responseCode
