@@ -64,9 +64,6 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                     }
                 }
                 status = if (channels.isEmpty()) "Aucun élément dans cette catégorie." else "${channels.size} éléments disponibles"
-                if (source.type == "XTREAM" && section == "SERIES" && channels.isNotEmpty()) {
-                    status += " — sélection des épisodes à venir"
-                }
             }
         } catch (e: Exception) {
             status = "Impossible de charger la playlist : ${e.message ?: "erreur inconnue"}"
