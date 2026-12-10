@@ -187,6 +187,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
     var error by remember { mutableStateOf("") }
     var searched by remember { mutableStateOf(false) }
     var resultFilter by remember { mutableStateOf("") }
+    var sortMode by remember { mutableStateOf("RELEVANCE") }
     var searchRequestId by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -229,6 +230,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                                 error = ""
                                 results = emptyList()
                                 resultFilter = ""
+                                sortMode = "RELEVANCE"
                                 searched = false
                                 query = ""
                             }
@@ -263,6 +265,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                                 searched = true
                                 results = emptyList()
                                 resultFilter = ""
+                                sortMode = "RELEVANCE"
                                 val requestedQuery = query.trim()
                                 val filmSearch = activeCategory == "FILMS"
                                 val requestId = searchRequestId + 1
@@ -307,6 +310,11 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                             item.details.contains(filter, ignoreCase = true) ||
                             item.summary.contains(filter, ignoreCase = true)
                     }
+                    val sortedResults = when (sortMode) {
+                        "TITLE" -> filteredResults.sortedBy { it.title.lowercase() }
+                        "YEAR" -> filteredResults.sortedByDescending { Regex("\\b(19|20)\\d{2}\\b").find(it.details)?.value?.toIntOrNull() ?: 0 }
+                        else -> filteredResults
+                    }
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = resultFilter,
@@ -320,17 +328,31 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                                 cursorColor = WorldAccent
                             )
                         )
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            listOf("RELEVANCE" to "PERTINENCE", "TITLE" to "TITRE A-Z", "YEAR" to "ANNEE ↓").forEach { (mode, label) ->
+                                val selected = sortMode == mode
+                                Box(
+                                    Modifier.clip(RoundedCornerShape(16.dp))
+                                        .background(if (selected) WorldAccent.copy(alpha = .16f) else Color.White.copy(alpha = .05f))
+                                        .border(1.dp, if (selected) WorldAccent else Color.White.copy(alpha = .16f), RoundedCornerShape(16.dp))
+                                        .clickable { sortMode = mode }
+                                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                                ) {
+                                    Text(label, color = if (selected) WorldAccent else WorldText.copy(alpha = .78f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
                         Text(
-                            "${filteredResults.size} / ${results.size} résultat(s)",
+                            "${sortedResults.size} / ${results.size} résultat(s)",
                             color = WorldAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold
                         )
-                        if (filteredResults.isEmpty()) {
+                        if (sortedResults.isEmpty()) {
                             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                                 Text("Aucun résultat ne correspond à ce filtre.", color = WorldText.copy(alpha = .75f), fontSize = 13.sp)
                             }
                         } else {
                             LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                items(filteredResults, key = { it.id }) { item ->
+                                items(sortedResults, key = { it.id }) { item ->
                             Row(
                                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                                     .background(Color.White.copy(alpha = .055f))
