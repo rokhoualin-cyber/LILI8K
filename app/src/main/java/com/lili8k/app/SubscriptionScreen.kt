@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.security.MessageDigest
 
 private val SettingsWhite = Color(0xFFF4F1FF)
 private val SettingsGreen = Color(0xFF45E0A2)
@@ -363,7 +362,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 val savedHash = prefs.getString("pin_hash", "").orEmpty()
                 when {
                     parentalNewPin.length < 4 -> parentalMessage = "Le nouveau PIN doit contenir au moins 4 chiffres."
-                    savedHash.isNotBlank() && (parentalPin.length < 4 || hashParentalPin(parentalPin) != savedHash) ->
+                    savedHash.isNotBlank() && (parentalPin.length < 4 || !verifyParentalPin(parentalPin, savedHash)) ->
                         parentalMessage = "Saisissez le PIN actuel correct avant de le modifier."
                     else -> {
                         prefs.edit().putString("pin_hash", hashParentalPin(parentalNewPin)).apply()
@@ -379,9 +378,12 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     val savedHash = prefs.getString("pin_hash", "").orEmpty()
                     if (savedHash.isBlank()) {
                         parentalMessage = "Enregistrez d'abord un code PIN."
-                    } else if (parentalPin.length < 4 || hashParentalPin(parentalPin) != savedHash) {
+                    } else if (parentalPin.length < 4 || !verifyParentalPin(parentalPin, savedHash)) {
                         parentalMessage = "Code PIN incorrect."
                     } else {
+                        if (!savedHash.startsWith("pbkdf2-sha1$")) {
+                            prefs.edit().putString("pin_hash", hashParentalPin(parentalPin)).apply()
+                        }
                         parentalEnabled = enabled
                         prefs.edit().putBoolean("adult_block", enabled).apply()
                         parentalMessage = if (enabled) "Blocage du contenu adulte activé." else "Blocage désactivé."
@@ -483,10 +485,7 @@ private fun saveSubscriptions(context: Context, items: List<SavedSubscription>) 
         .apply()
 }
 
-private fun hashParentalPin(pin: String): String = MessageDigest.getInstance("SHA-256")
-    .digest(pin.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
 
- 
 private fun localWifiAddress(): String? {
     return try {
         NetworkInterface.getNetworkInterfaces().toList().asSequence()
