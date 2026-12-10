@@ -381,7 +381,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     } else if (parentalPin.length < 4 || !verifyParentalPin(parentalPin, savedHash)) {
                         parentalMessage = "Code PIN incorrect."
                     } else {
-                        if (!savedHash.startsWith("pbkdf2-sha1$")) {
+                        if (!savedHash.startsWith("pbkdf2-sha1\\$")) {
                             prefs.edit().putString("pin_hash", hashParentalPin(parentalPin)).apply()
                         }
                         parentalEnabled = enabled
