@@ -34,3 +34,7 @@ La langue principale de l'interface prévue est le français.
 
 ## Important
 L'application ne fournit aucun contenu TV. L'utilisateur doit ajouter des sources auxquelles il est légalement autorisé à accéder.
+
+- [x] Connexion Stalker Portal et lecture des chaînes Live TV (selon compatibilité du middleware).
+- [x] Catalogue VOD Stalker et résolution des liens de lecture (compatibilité à vérifier selon le portail).
+- [x] Code PIN parental et filtre local des chaînes signalées comme contenu adulte.
