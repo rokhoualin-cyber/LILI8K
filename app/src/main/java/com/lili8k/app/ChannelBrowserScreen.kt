@@ -61,7 +61,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                             XtreamAccount(source.server, source.username, source.password), section
                         )
                         "STALKER" -> when (section) {
-                            "LIVE TV", "LIVE" -> StalkerImporter.loadChannels(StalkerAccount(source.server, source.mac))
+                            "LIVE TV", "LIVE", "KIDS", "SPORT" -> StalkerImporter.loadChannels(StalkerAccount(source.server, source.mac))
                             "FILMS" -> StalkerImporter.loadVodMovies(StalkerAccount(source.server, source.mac))
                             "SERIES" -> StalkerImporter.loadSeries(StalkerAccount(source.server, source.mac))
                             else -> emptyList()
