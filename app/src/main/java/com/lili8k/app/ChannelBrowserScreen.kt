@@ -426,6 +426,24 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                 .size(44.dp).background(Color(0xAA17202A), CircleShape)
                                 .border(1.dp, BrowserAccent.copy(alpha = .75f), CircleShape)
                         ) { Text("×", color = BrowserAccent, fontSize = 25.sp) }
+                        Row(
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                                .padding(bottom = 22.dp)
+                                .background(Color(0xAA10141C), RoundedCornerShape(28.dp))
+                                .border(1.dp, BrowserAccent.copy(alpha = .55f), RoundedCornerShape(28.dp))
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(18.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            IconButton(
+                                onClick = { if (selectedIndex > 0) playChannelAt(selectedIndex - 1) },
+                                enabled = selectedIndex > 0
+                            ) { Text("‹ PRÉCÉDENT", color = if (selectedIndex > 0) BrowserText else BrowserText.copy(alpha = .35f), fontSize = 12.sp) }
+                            IconButton(
+                                onClick = { if (selectedIndex < channels.lastIndex) playChannelAt(selectedIndex + 1) },
+                                enabled = selectedIndex < channels.lastIndex
+                            ) { Text("SUIVANT ›", color = if (selectedIndex < channels.lastIndex) BrowserAccent else BrowserText.copy(alpha = .35f), fontSize = 12.sp) }
+                        }
                     }
                 }
             }
