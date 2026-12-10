@@ -912,8 +912,16 @@ internal suspend fun loadHomeCatalog(context: Context, section: String): List<M3
     }
     val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
         .getBoolean("adult_block", false)
-    val safeCatalog = filterAdultContent(loaded, blockAdult)
-    when (section.uppercase()) {
+    filterHomeSection(loaded, section, blockAdult)
+}
+
+internal fun filterHomeSection(
+    channels: List<M3uChannel>,
+    section: String,
+    blockAdult: Boolean
+): List<M3uChannel> {
+    val safeCatalog = filterAdultContent(channels, blockAdult)
+    return when (section.uppercase()) {
         "SPORT" -> safeCatalog.filter { isSportContent(it) }
         "KIDS" -> safeCatalog.filter { isKidsContent(it) }
         else -> safeCatalog
