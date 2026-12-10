@@ -32,4 +32,18 @@ class NetworkResponseReaderTest {
             readLimitedUtf8(ByteArrayInputStream(byteArrayOf()), 0)
         }
     }
+    @Test
+    fun enforcesByteLimitForMultibyteUtf8Characters() {
+        val bytes = "ééé".toByteArray(Charsets.UTF_8)
+        assertEquals("éé", readLimitedUtf8(ByteArrayInputStream(bytes.copyOfRange(0, 4)), 4))
+        assertThrows(IllegalStateException::class.java) {
+            readLimitedUtf8(ByteArrayInputStream(bytes), 5)
+        }
+    }
+
+    @Test
+    fun readsAnEmptyResponseWhenLimitIsPositive() {
+        assertEquals("", readLimitedUtf8(ByteArrayInputStream(byteArrayOf()), 1))
+    }
+
 }
