@@ -1,7 +1,6 @@
 package com.lili8k.app
 
-import java.io.BufferedReader
-import java.io.InputStreamReader
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -36,18 +35,20 @@ object M3uImporter {
             if (contentType.contains("text/html", ignoreCase = true)) {
                 throw IllegalStateException("Le lien renvoie une page Web, pas une playlist M3U.")
             }
-            val text = BufferedReader(InputStreamReader(connection.inputStream, Charsets.UTF_8)).use { reader ->
-                val output = StringBuilder()
-                val buffer = CharArray(8192)
+            val text = connection.inputStream.use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
                 var total = 0
                 while (true) {
-                    val count = reader.read(buffer)
+                    val count = input.read(buffer)
                     if (count < 0) break
                     total += count
-                    if (total > 15 * 1024 * 1024) throw IllegalStateException("Playlist trop volumineuse (limite 15 Mo).")
-                    output.append(buffer, 0, count)
+                    if (total > 15 * 1024 * 1024) {
+                        throw IllegalStateException("Playlist trop volumineuse (limite 15 Mo).")
+                    }
+                    output.write(buffer, 0, count)
                 }
-                output.toString().removePrefix("\uFEFF")
+                output.toString(Charsets.UTF_8.name()).removePrefix("\uFEFF")
             }
             return parse(text)
         } finally {
