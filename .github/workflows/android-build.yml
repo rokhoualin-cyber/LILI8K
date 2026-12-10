@@ -9,9 +9,17 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      LILI8K_KEYSTORE_BASE64: ${{ secrets.LILI8K_KEYSTORE_BASE64 }}
+      LILI8K_KEYSTORE_PASSWORD: ${{ secrets.LILI8K_KEYSTORE_PASSWORD }}
+      LILI8K_KEY_ALIAS: ${{ secrets.LILI8K_KEY_ALIAS }}
+      LILI8K_KEY_PASSWORD: ${{ secrets.LILI8K_KEY_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,9 +36,22 @@ jobs:
         run: gradle testDebugUnitTest
       - name: Build debug APK
         run: gradle assembleDebug
-      - name: Upload APK
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: LILI8K-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Build signed release APK
+        if: ${{ env.LILI8K_KEYSTORE_BASE64 != '' && env.LILI8K_KEYSTORE_PASSWORD != '' && env.LILI8K_KEY_ALIAS != '' && env.LILI8K_KEY_PASSWORD != '' }}
+        run: gradle assembleRelease
+      - name: Upload signed release APK
+        if: ${{ env.LILI8K_KEYSTORE_BASE64 != '' && env.LILI8K_KEYSTORE_PASSWORD != '' && env.LILI8K_KEY_ALIAS != '' && env.LILI8K_KEY_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: LILI8K-release-signed
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+      - name: Explain release signing setup
+        if: ${{ env.LILI8K_KEYSTORE_BASE64 == '' || env.LILI8K_KEYSTORE_PASSWORD == '' || env.LILI8K_KEY_ALIAS == '' || env.LILI8K_KEY_PASSWORD == '' }}
+        run: echo "Release APK skipped. Configure the four LILI8K signing secrets to enable stable update-over-update installs."
