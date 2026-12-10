@@ -7,7 +7,7 @@ Application IPTV Android et Android TV, interface utilisateur en français.
 - Importation et analyse des playlists M3U / M3U8, avec contrôle de l'en-tête, limite stricte de 15 Mo, prise en charge du BOM UTF-8 et classification des films / séries avec libellés français, anglais et arabes.
 - Connexion Xtream Codes : Live TV, films, séries et épisodes.
 - Connexion Stalker Portal : chaînes Live, catalogues VOD et séries, pagination avec protection contre les portails qui répètent la même page.
-- Lecteur vidéo AndroidX Media3 avec lecture progressive, HLS et MPEG-DASH, commandes, navigation précédent/suivant et reprise de lecture des films et épisodes.
+- Lecteur vidéo AndroidX Media3 avec lecture progressive, HLS et MPEG-DASH, mode plein écran, commandes, navigation précédent/suivant et reprise de lecture des films et épisodes.
 - Guide EPG Xtream pour les chaînes Live lorsque le fournisseur expose les données.
 - Détection des chaînes Xtream disposant d'une archive et tentative de lecture Replay / timeshift, selon la compatibilité du fournisseur.
 - Recherche, filtrage par catégories, tri alphabétique et favoris locaux.
