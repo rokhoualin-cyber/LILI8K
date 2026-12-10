@@ -10,7 +10,8 @@ Application IPTV Android et Android TV — interface principale en français.
 - Guide électronique des programmes (EPG) Xtream pour les chaînes Live, lorsque le serveur fournit les données.
 - Section Replay Xtream : repérage des chaînes dont l'archive est activée et tentative de lecture avec un retour de deux heures ; disponibilité et durée dépendent du fournisseur.
 - Recherche dans les listes et favoris locaux.
-- Gestion locale de plusieurs abonnements, suppression et sélection de l'abonnement actif.
+- Gestion locale de plusieurs abonnements, suppression et sélection de l'abonnement actif par compte (type, serveur, utilisateur/MAC), y compris lorsque plusieurs comptes partagent la même URL de serveur.
+- Détection des attributs M3U `group-title` et `tvg-logo` pour classer les listes et afficher les logos lorsque la playlist les fournit.
 - Contrôle parental local par PIN et filtre de mots-clés pour contenus adultes.
 - Réception d'un abonnement par QR sur le même réseau Wi-Fi (M3U, Xtream, Stalker).
 - Interface Compose avec navigation Home, Live TV, Films, Séries, Kids, Sport et Replay.
