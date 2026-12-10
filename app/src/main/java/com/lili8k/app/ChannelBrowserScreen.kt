@@ -47,7 +47,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
             if (source == null) {
                 status = "Aucun abonnement enregistré. Ajoutez une source dans les paramètres."
             } else {
-                channels = withContext(Dispatchers.IO) {
+                val loadedChannels = withContext(Dispatchers.IO) {
                     when (source.type) {
                         "M3U" -> {
                             val parsed = M3uImporter.downloadAndParse(source.server)
@@ -68,6 +68,11 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                         }
                         else -> throw IllegalStateException("Type de source non pris en charge.")
                     }
+                }
+                channels = when (section) {
+                    "KIDS" -> loadedChannels.filter { isKidsContent(it) }
+                    "SPORT" -> loadedChannels.filter { isSportContent(it) }
+                    else -> loadedChannels
                 }
                 val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
                     .getBoolean("adult_block", false)
@@ -338,4 +343,17 @@ private fun isAdultContent(channel: M3uChannel): Boolean {
     val label = (channel.name + " " + channel.group).lowercase()
     val terms = listOf("adult", "18+", "xxx", "porn", "erotic", "erotique", "sex", "hot girls")
     return terms.any { term -> label.contains(term) }
+}
+
+ 
+private fun isKidsContent(channel: M3uChannel): Boolean {
+    val label = (channel.name + " " + channel.group).lowercase()
+    return listOf("kids", "kid", "children", "cartoon", "animation", "jeunesse", "enfant", "dessin animé")
+        .any { label.contains(it) }
+}
+
+private fun isSportContent(channel: M3uChannel): Boolean {
+    val label = (channel.name + " " + channel.group).lowercase()
+    return listOf("sport", "sports", "football", "soccer", "tennis", "basket", "rugby", "f1", "formula")
+        .any { label.contains(it) }
 }
