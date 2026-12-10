@@ -79,6 +79,8 @@ private fun LiliHome() {
                 Text("8K", color = Green, fontSize = 48.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
                 Text("YOUR CINEMA WORLD", color = SoftWhite.copy(alpha = .72f), fontSize = 11.sp, letterSpacing = 3.sp)
             }
+        } else if (selected == "SETTINGS") {
+            SubscriptionScreen(onBack = { selected = "HOME" })
         } else {
             Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
