@@ -29,7 +29,12 @@ class ParentalPinSecurityTest {
 
     @Test
     fun rejectsMalformedHashesAndInvalidPins() {
-        assertFalse(verifyParentalPin("1234", listOf("pbkdf2-sha1", "bad", "format").joinToString("$")))
+        assertFalse(verifyParentalPin("1234", listOf("pbkdf2-sha1", "bad", "format").joinToString('))
+        assertFalse(verifyParentalPin("12", hashParentalPin("1234")))
+        assertFalse(verifyParentalPin("12a4", hashParentalPin("1234")))
+    }
+}
+.toString())))
         assertFalse(verifyParentalPin("12", hashParentalPin("1234")))
         assertFalse(verifyParentalPin("12a4", hashParentalPin("1234")))
     }
