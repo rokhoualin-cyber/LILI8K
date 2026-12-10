@@ -1,0 +1,74 @@
+package com.lili8k.app
+
+import fi.iki.elonen.NanoHTTPD
+import java.net.URLDecoder
+
+data class QrIncomingSubscription(
+    val name: String,
+    val type: String,
+    val server: String,
+    val username: String,
+    val password: String,
+    val mac: String
+)
+
+class QrTransferServer(
+    port: Int,
+    private val token: String,
+    private val onReceived: (QrIncomingSubscription) -> Unit
+) : NanoHTTPD(port) {
+
+    override fun serve(session: IHTTPSession): Response {
+        if (session.method == Method.GET && session.uri == "/") {
+            val html = """
+                <!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1">
+                <title>LILI8K - Ajouter un abonnement</title>
+                <body style="font-family:Arial;background:#090914;color:#fff;padding:22px;max-width:560px;margin:auto">
+                <h2>LILI8K — Ajouter un abonnement</h2>
+                <p>Connectez votre téléphone au même réseau Wi-Fi que le téléviseur, puis remplissez ce formulaire.</p>
+                <form method="post" action="/add?token=$token">
+                <label>Nom</label><input name="name" required>
+                <label>Type</label><select name="type"><option>M3U</option><option>XTREAM</option><option>STALKER</option></select>
+                <label>URL serveur / playlist / portail</label><input name="server" required>
+                <label>Nom d'utilisateur (Xtream)</label><input name="username">
+                <label>Mot de passe (Xtream)</label><input name="password" type="password">
+                <label>Adresse MAC (Stalker)</label><input name="mac">
+                <button type="submit">Envoyer vers le téléviseur</button></form>
+                <style>input,select,button{box-sizing:border-box;width:100%;padding:12px;margin:7px 0 15px;border-radius:8px;border:0}
+                button{background:#45e0a2;font-weight:bold}label{display:block;color:#c9c5d8}</style></body></html>
+            """.trimIndent()
+            return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html)
+        }
+        if (session.method == Method.POST && session.uri == "/add") {
+            val queryToken = session.parameters["token"]?.firstOrNull().orEmpty()
+            if (queryToken != token) {
+                return newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Code de jumelage invalide.")
+            }
+            return try {
+                val body = HashMap<String, String>()
+                session.parseBody(body)
+                val p = session.parameters
+                val incoming = QrIncomingSubscription(
+                    name = p["name"]?.firstOrNull().orEmpty().trim(),
+                    type = p["type"]?.firstOrNull().orEmpty().uppercase(),
+                    server = p["server"]?.firstOrNull().orEmpty().trim(),
+                    username = p["username"]?.firstOrNull().orEmpty(),
+                    password = p["password"]?.firstOrNull().orEmpty(),
+                    mac = p["mac"]?.firstOrNull().orEmpty().trim()
+                )
+                if (incoming.name.isBlank() || incoming.server.isBlank() ||
+                    incoming.type !in setOf("M3U", "XTREAM", "STALKER")) {
+                    newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Informations invalides.")
+                } else {
+                    onReceived(incoming)
+                    newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8",
+                        "<h2>Abonnement envoyé à LILI8K.</h2><p>Vous pouvez fermer cette page.</p>")
+                }
+            } catch (e: Exception) {
+                newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Échec de réception : ${e.message ?: "erreur"}")
+            }
+        } else {
+            newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "Introuvable")
+        }
+    }
+}
