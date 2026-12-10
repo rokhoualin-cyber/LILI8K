@@ -63,6 +63,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                         "STALKER" -> when (section) {
                             "LIVE TV", "LIVE" -> StalkerImporter.loadChannels(StalkerAccount(source.server, source.mac))
                             "FILMS" -> StalkerImporter.loadVodMovies(StalkerAccount(source.server, source.mac))
+                            "SERIES" -> StalkerImporter.loadSeries(StalkerAccount(source.server, source.mac))
                             else -> emptyList()
                         }
                         else -> throw IllegalStateException("Type de source non pris en charge.")
@@ -72,8 +73,6 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                     .getBoolean("adult_block", false)
                 if (blockAdult) channels = channels.filterNot { isAdultContent(it) }
                 status = when {
-                    source.type == "STALKER" && section == "SERIES" ->
-                        "Les séries Stalker seront ajoutées dans une prochaine étape."
                     channels.isEmpty() -> "Aucun élément dans cette catégorie."
                     else -> "${channels.size} éléments disponibles"
                 }
@@ -174,6 +173,31 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                                 status = "${episodes.size} épisodes disponibles — ${channel.name}"
                                             } catch (e: Exception) {
                                                 status = "Impossible de charger les épisodes : ${e.message ?: "erreur inconnue"}"
+                                            } finally {
+                                                loading = false
+                                            }
+                                        }
+                                    }
+                                } else if (channel.streamUrl.startsWith("stalker-series://")) {
+                                    val source = latestBrowserSubscription(context)
+                                    if (source?.type != "STALKER") {
+                                        status = "Compte Stalker introuvable."
+                                    } else {
+                                        scope.launch {
+                                            loading = true
+                                            try {
+                                                val stream = withContext(Dispatchers.IO) {
+                                                    StalkerImporter.resolveSeriesStream(
+                                                        StalkerAccount(source.server, source.mac),
+                                                        channel.streamUrl.removePrefix("stalker-series://")
+                                                    )
+                                                }
+                                                selectedIndex = index
+                                                player.setMediaItem(MediaItem.fromUri(stream))
+                                                player.prepare()
+                                                player.play()
+                                            } catch (e: Exception) {
+                                                status = "Lecture de la série impossible : " + (e.message ?: "erreur inconnue")
                                             } finally {
                                                 loading = false
                                             }
