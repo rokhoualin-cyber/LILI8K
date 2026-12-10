@@ -237,6 +237,9 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                     channels = previous
                     parentChannels = null
                     selectedIndex = -1
+                    query = ""
+                    selectedGroup = null
+                    showFavorites = false
                     status = "${channels.size} séries disponibles"
                 }.padding(vertical = 8.dp))
         }
@@ -419,6 +422,9 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                                     .getBoolean("adult_block", false)
                                                 channels = filterAdultContent(episodes, blockAdult)
                                                 selectedIndex = -1
+                                                query = ""
+                                                selectedGroup = null
+                                                showFavorites = false
                                                 status = "${channels.size} épisodes disponibles — ${channel.name}"
                                             } catch (e: Exception) {
                                                 status = "Impossible de charger les épisodes : ${e.message ?: "erreur inconnue"}"
