@@ -22,7 +22,7 @@ class StalkerPaginationTest {
     @Test
     fun buildsStableIdentityFromChannelIdentifiers() {
         val identifiers = listOf("12", "ffmpeg http://stream", "Fallback")
-        assertTrue(stalkerPageIdentity(identifiers) == "12|ffmpeg http://stream|Fallback")
+        assertTrue(stalkerPageIdentity(identifiers) == "2:12;20:ffmpeg http://stream;8:Fallback;")
     }
     @Test
     fun pageIdentityDoesNotCollideWhenIdentifiersContainSeparators() {
