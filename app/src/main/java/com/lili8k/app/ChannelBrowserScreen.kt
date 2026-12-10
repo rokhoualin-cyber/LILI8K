@@ -35,6 +35,8 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     var parentChannels by remember { mutableStateOf<List<M3uChannel>?>(null) }
     var selectedIndex by remember { mutableIntStateOf(-1) }
     var query by remember { mutableStateOf("") }
+    var favorites by remember { mutableStateOf(loadFavoriteUrls(context)) }
+    var showFavorites by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Chargement de la playlist…") }
     var loading by remember { mutableStateOf(true) }
     val player = remember { ExoPlayer.Builder(context).build() }
@@ -77,8 +79,11 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
         onDispose { player.release() }
     }
 
-    val visibleChannels = remember(channels, query) {
-        if (query.isBlank()) channels else channels.filter { it.name.contains(query, ignoreCase = true) || it.group.contains(query, ignoreCase = true) }
+    val visibleChannels = remember(channels, query, favorites, showFavorites) {
+        channels.filter { channel ->
+            (!showFavorites || favorites.contains(channel.streamUrl)) &&
+                (query.isBlank() || channel.name.contains(query, ignoreCase = true) || channel.group.contains(query, ignoreCase = true))
+        }
     }
 
     Column(Modifier.fillMaxSize().background(BrowserBg).padding(16.dp)) {
@@ -120,6 +125,10 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                 }, enabled = selectedIndex < channels.lastIndex) { Text("SUIVANT") }
                 TextButton(onClick = { player.pause(); selectedIndex = -1 }) { Text("FERMER", color = BrowserAccent) }
             }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+            FilterChip(selected = !showFavorites, onClick = { showFavorites = false }, label = { Text("TOUS") })
+            FilterChip(selected = showFavorites, onClick = { showFavorites = true }, label = { Text("FAVORIS") })
         }
         OutlinedTextField(
             value = query, onValueChange = { query = it },
