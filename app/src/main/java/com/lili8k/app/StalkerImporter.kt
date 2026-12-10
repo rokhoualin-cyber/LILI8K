@@ -162,7 +162,7 @@ object StalkerImporter {
     }
 
     private fun validate(account: StalkerAccount) {
-        require(account.portal.startsWith("http://") || account.portal.startsWith("https://")) {
+        require(account.portal.startsWith("http://", ignoreCase = true) || account.portal.startsWith("https://", ignoreCase = true)) {
             "L'adresse du portail doit commencer par http:// ou https://."
         }
         require(Regex("(?i)^([0-9a-f]{2}:){5}[0-9a-f]{2}$").matches(account.mac.trim())) {
