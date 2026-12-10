@@ -18,7 +18,7 @@ class SubscriptionValidationTest {
             validateSubscriptionFields("M3U", "Playlist", "file:///tmp/list.m3u", "", "", "")
         )
         assertEquals(
-            "Adresse du serveur invalide. Vérifiez le nom d'hôte.",
+            "Adresse du serveur invalide. Vérifiez le nom d'hôte et le port.",
             validateSubscriptionFields("M3U", "Playlist", "https://user:pass@example.com/list.m3u", "", "", "")
         )
     }
@@ -40,7 +40,7 @@ class SubscriptionValidationTest {
     fun validatesStalkerPortalAsAnHttpUrlWithoutEmbeddedCredentials() {
         assertNull(validateStalkerAccount(StalkerAccount("https://portal.example.com", "00:1A:79:12:34:56")))
         assertEquals(
-            "Adresse du serveur invalide. Vérifiez le nom d'hôte.",
+            "Adresse du serveur invalide. Vérifiez le nom d'hôte et le port.",
             validateStalkerAccount(StalkerAccount("https://user:pass@portal.example.com", "00:1A:79:12:34:56"))
         )
         assertEquals(
