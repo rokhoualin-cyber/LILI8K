@@ -59,7 +59,12 @@ object StalkerImporter {
     }
 
     private fun requestJson(account: StalkerAccount, token: String, query: String): JSONObject {
-        val base = account.portal.trimEnd('/')
+        val portal = account.portal.trim().trimEnd('/')
+        val base = when {
+            portal.endsWith("/load.php", ignoreCase = true) -> portal
+            portal.endsWith("/c", ignoreCase = true) -> portal.removeSuffix("/c") + "/server/load.php"
+            else -> portal + "/server/load.php"
+        }
         val separator = if (base.contains("?")) "&" else "?"
         val url = "${base}${separator}${query}&JsHttpRequest=1-xml"
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
