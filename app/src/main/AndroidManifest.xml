@@ -3,6 +3,7 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <application
         android:allowBackup="false"
+        android:usesCleartextTraffic="true"
         android:label="LILI8K"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:supportsRtl="true">
