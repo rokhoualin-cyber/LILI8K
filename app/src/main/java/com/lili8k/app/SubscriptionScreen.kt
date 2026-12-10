@@ -18,8 +18,8 @@ import fi.iki.elonen.NanoHTTPD
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -130,7 +130,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         )
     }
     Column(
-        Modifier.fillMaxSize().background(Color(0xFF090914)).padding(22.dp),
+        Modifier.fillMaxSize().background(Color(0xFF090914)).verticalScroll(rememberScrollState()).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("GESTION DES ABONNEMENTS", color = SettingsWhite, fontSize = 22.sp)
@@ -400,16 +400,14 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth()
         ) { Text("EFFACER L'HISTORIQUE DE LECTURE") }
         Text("MES ABONNEMENTS (${subscriptions.size})", color = SettingsWhite, fontSize = 15.sp)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (subscriptions.isEmpty()) {
-                item {
-                    Column(Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(10.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("AUCUN ABONNEMENT ENREGISTRÉ", color = SettingsWhite, fontSize = 13.sp)
-                        Text("Ajoutez une source M3U, Xtream ou Stalker avec le formulaire ci-dessus. Elle apparaîtra ici après son enregistrement.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
-                    }
+                Column(Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(10.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("AUCUN ABONNEMENT ENREGISTRÉ", color = SettingsWhite, fontSize = 13.sp)
+                    Text("Ajoutez une source M3U, Xtream ou Stalker avec le formulaire ci-dessus. Elle apparaîtra ici après son enregistrement.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
                 }
             }
-            items(subscriptions) { item ->
+            subscriptions.forEach { item ->
                 Row(Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(10.dp)).padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
