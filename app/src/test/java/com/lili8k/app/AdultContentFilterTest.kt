@@ -18,7 +18,6 @@ class AdultContentFilterTest {
         assertFalse(isAdultContent(M3uChannel("France Info", "https://example.com/news", "Actualités", "")))
         assertFalse(isAdultContent(M3uChannel("Sports 1", "https://example.com/sport", "Football", "")))
     }
-}
 
     @Test
     fun parentalSettingFiltersAdultEntriesFromAnyCatalogIncludingEpisodes() {
