@@ -518,12 +518,24 @@ internal fun isNetworkConnected(context: android.content.Context): Boolean {
     val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
     val network = manager.activeNetwork ?: return false
     val capabilities = manager.getNetworkCapabilities(network) ?: return false
-    return isSupportedNetworkConnected(
+    return isUsableInternetConnection(
+        hasInternetCapability = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
+        isValidated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
         hasWifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
         hasEthernet = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
         hasMobileData = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
     )
 }
+
+
+internal fun isUsableInternetConnection(
+    hasInternetCapability: Boolean,
+    isValidated: Boolean,
+    hasWifi: Boolean,
+    hasEthernet: Boolean,
+    hasMobileData: Boolean = false
+): Boolean = hasInternetCapability && isValidated &&
+    isSupportedNetworkConnected(hasWifi, hasEthernet, hasMobileData)
 
 
 internal fun isSupportedNetworkConnected(
