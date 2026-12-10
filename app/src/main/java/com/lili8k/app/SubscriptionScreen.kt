@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.security.MessageDigest
 
 private val SettingsWhite = Color(0xFFF4F1FF)
 private val SettingsGreen = Color(0xFF45E0A2)
@@ -43,6 +44,9 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var subscriptions by remember { mutableStateOf(loadSubscriptions(context)) }
     var isImporting by remember { mutableStateOf(false) }
     var importSummary by remember { mutableStateOf<M3uImportResult?>(null) }
+    var parentalPin by remember { mutableStateOf("") }
+    var parentalEnabled by remember { mutableStateOf(context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).getBoolean("adult_block", false)) }
+    var parentalMessage by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
     Column(
@@ -117,6 +121,47 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             }
         }
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
+        HorizontalDivider(color = Color.White.copy(alpha = .15f))
+        Text("CONTRÔLE PARENTAL", color = SettingsWhite, fontSize = 15.sp)
+        Text("Bloquez les chaînes identifiées comme contenu adulte.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        OutlinedTextField(
+            value = parentalPin,
+            onValueChange = { parentalPin = it.filter(Char::isDigit).take(8) },
+            label = { Text("Code PIN (4 à 8 chiffres)") },
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = {
+                if (parentalPin.length < 4) {
+                    parentalMessage = "Le code PIN doit contenir au moins 4 chiffres."
+                } else {
+                    context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
+                        .edit().putString("pin_hash", hashParentalPin(parentalPin)).apply()
+                    parentalMessage = "Code PIN enregistré."
+                    parentalPin = ""
+                }
+            }) { Text("ENREGISTRER LE PIN") }
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Switch(checked = parentalEnabled, onCheckedChange = { enabled ->
+                    val prefs = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
+                    val savedHash = prefs.getString("pin_hash", "").orEmpty()
+                    if (savedHash.isBlank()) {
+                        parentalMessage = "Enregistrez d'abord un code PIN."
+                    } else if (parentalPin.length < 4 || hashParentalPin(parentalPin) != savedHash) {
+                        parentalMessage = "Code PIN incorrect."
+                    } else {
+                        parentalEnabled = enabled
+                        prefs.edit().putBoolean("adult_block", enabled).apply()
+                        parentalMessage = if (enabled) "Blocage du contenu adulte activé." else "Blocage désactivé."
+                        parentalPin = ""
+                    }
+                })
+                Text("Bloquer adulte", color = SettingsWhite, fontSize = 11.sp)
+            }
+        }
+        if (parentalMessage.isNotBlank()) Text(parentalMessage, color = SettingsGreen, fontSize = 11.sp)
         Text("MES ABONNEMENTS (${subscriptions.size})", color = SettingsWhite, fontSize = 15.sp)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
             items(subscriptions) { item ->
@@ -160,3 +205,6 @@ private fun saveSubscriptions(context: Context, items: List<SavedSubscription>) 
     }
     context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit().putString("items", array.toString()).apply()
 }
+
+private fun hashParentalPin(pin: String): String = MessageDigest.getInstance("SHA-256")
+    .digest(pin.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
