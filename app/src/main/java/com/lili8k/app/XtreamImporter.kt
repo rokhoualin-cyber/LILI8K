@@ -55,8 +55,8 @@ object XtreamImporter {
     fun loadEpisodes(account: XtreamAccount, seriesId: String): List<M3uChannel> {
         require(seriesId.isNotBlank()) { "Identifiant de série manquant." }
         val base = account.server.trimEnd('/') + "/player_api.php"
-        val url = base + "?username=\${encode(account.username)}&password=\${encode(account.password)}" +
-            "&action=get_series_info&series_id=\${encode(seriesId)}"
+        val url = base + "?username=${encode(account.username)}&password=${encode(account.password)}" +
+            "&action=get_series_info&series_id=${encode(seriesId)}"
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15000
             readTimeout = 25000
@@ -79,9 +79,9 @@ object XtreamImporter {
                     val item = seasonItems.optJSONObject(i) ?: continue
                     val id = item.optString("id")
                     if (id.isBlank()) continue
-                    val title = item.optString("title").ifBlank { item.optString("name").ifBlank { "Épisode \${i + 1}" } }
+                    val title = item.optString("title").ifBlank { item.optString("name").ifBlank { "Épisode ${i + 1}" } }
                     val extension = item.optString("container_extension").ifBlank { "mp4" }
-                    val stream = "\${account.server.trimEnd('/')}/series/\${encode(account.username)}/\${encode(account.password)}/$id.$extension"
+                    val stream = "${account.server.trimEnd('/')}/series/${encode(account.username)}/${encode(account.password)}/$id.$extension"
                     result += M3uChannel(title, stream, "Saison $seasonKey", "")
                 }
             }
