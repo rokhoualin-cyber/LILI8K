@@ -202,69 +202,121 @@ private fun LiliHome() {
                         }
                     }
 
-                    Spacer(Modifier.weight(1f))
-
                     Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
+                        Modifier.fillMaxWidth().weight(1f),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY").forEach { item ->
-                            val active = selected == item
-                            val icon = when (item) {
-                                "LIVE TV" -> Icons.Filled.LiveTv
-                                "FILMS" -> Icons.Filled.Movie
-                                "SERIES" -> Icons.Filled.Tv
-                                "KIDS" -> Icons.Filled.ChildCare
-                                "SPORT" -> Icons.Filled.SportsSoccer
-                                else -> Icons.Filled.Replay
+                        Column(
+                            Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(22.dp)
+                        ) {
+                            Spacer(Modifier.height(24.dp))
+                            Text("VOTRE UNIVERS CINÉMA", color = SoftWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                            Text("Retrouvez vos plateformes et vos contenus au même endroit.", color = SoftWhite.copy(alpha = .78f), fontSize = 13.sp)
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("STREAMING", color = SoftWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                                val platforms = listOf(
+                                    "NETFLIX" to "com.netflix.mediaclient",
+                                    "prime video" to "com.amazon.avod.thirdpartyclient",
+                                    "Disney+" to "com.disney.disneyplus",
+                                    "MAX" to "com.wbd.stream",
+                                    "Apple TV" to "com.apple.atve.androidtv.appletv",
+                                    "PARAMOUNT+" to "com.cbs.app",
+                                    "hulu" to "com.hulu.plus",
+                                    "peacock" to "com.peacocktv.peacockandroid",
+                                    "crunchyroll" to "com.crunchyroll.crunchyroid",
+                                    "YouTube" to "com.google.android.youtube.tv"
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    platforms.forEach { (name, packageName) ->
+                                        Box(
+                                            Modifier.width(112.dp).height(54.dp)
+                                                .background(Color.Black.copy(alpha = .48f), RoundedCornerShape(13.dp))
+                                                .border(1.dp, SoftWhite.copy(alpha = .16f), RoundedCornerShape(13.dp))
+                                                .clickable { launchStreamingApp(context, packageName) },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(name, color = SoftWhite, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                        }
+                                    }
+                                }
                             }
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { selected = item }
-                                    .padding(horizontal = 5.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(9.dp)
-                            ) {
-                                Box(
-                                    Modifier
-                                        .size(if (active) 68.dp else 60.dp)
-                                        .background(
-                                            if (active) Green.copy(alpha = .2f) else Color.Black.copy(alpha = .34f),
-                                            CircleShape
-                                        )
-                                        .border(
-                                            width = if (active) 2.dp else 1.dp,
-                                            color = if (active) Green else SoftWhite.copy(alpha = .28f),
-                                            shape = CircleShape
-                                        ),
-                                    contentAlignment = Alignment.Center
+                            HomeContentRow(title = "NOUVEAUX FILMS", subtitle = "Les nouveautés de votre catalogue")
+                            HomeContentRow(title = "NOUVELLES SÉRIES", subtitle = "Les derniers épisodes et séries disponibles")
+                            HomeContentRow(title = "POPULAIRES", subtitle = "Vos contenus populaires")
+                            HomeContentRow(title = "TENDANCES", subtitle = "Les contenus à découvrir")
+                            Spacer(Modifier.height(24.dp))
+                        }
+                        Spacer(Modifier.width(18.dp))
+                        Column(
+                            Modifier.width(94.dp).fillMaxHeight(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY").forEach { item ->
+                                val active = selected == item
+                                val icon = when (item) {
+                                    "LIVE TV" -> Icons.Filled.LiveTv
+                                    "FILMS" -> Icons.Filled.Movie
+                                    "SERIES" -> Icons.Filled.Tv
+                                    "KIDS" -> Icons.Filled.ChildCare
+                                    "SPORT" -> Icons.Filled.SportsSoccer
+                                    else -> Icons.Filled.Replay
+                                }
+                                Column(
+                                    Modifier.fillMaxWidth().clickable { selected = item }.padding(vertical = 7.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = item,
-                                        tint = if (active) Green else SoftWhite,
-                                        modifier = Modifier.size(if (active) 29.dp else 25.dp)
+                                    Box(
+                                        Modifier.size(if (active) 42.dp else 36.dp)
+                                            .background(if (active) Green.copy(alpha = .22f) else Color.Black.copy(alpha = .25f), CircleShape)
+                                            .border(if (active) 1.5.dp else 0.7.dp, if (active) Green else SoftWhite.copy(alpha = .25f), CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(icon, contentDescription = item, tint = if (active) Green else SoftWhite, modifier = Modifier.size(18.dp))
+                                    }
+                                    Text(
+                                        when (item) { "LIVE TV" -> "LIVE"; "SERIES" -> "SÉRIES"; else -> item },
+                                        color = if (active) Green else SoftWhite.copy(alpha = .84f),
+                                        fontSize = 8.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1
                                     )
                                 }
-                                Text(
-                                    when (item) {
-                                        "LIVE TV" -> "LIVE"
-                                        "SERIES" -> "SÉRIES"
-                                        else -> item
-                                    },
-                                    color = if (active) Green else SoftWhite.copy(alpha = .86f),
-                                    fontSize = 9.sp,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                    letterSpacing = 1.1.sp
-                                )
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HomeContentRow(title: String, subtitle: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, color = SoftWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        Row(
+            Modifier.fillMaxWidth().height(112.dp)
+                .background(Color.Black.copy(alpha = .28f), RoundedCornerShape(14.dp))
+                .border(1.dp, SoftWhite.copy(alpha = .12f), RoundedCornerShape(14.dp))
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(subtitle, color = SoftWhite.copy(alpha = .8f), fontSize = 12.sp)
+                Text("Ajoutez ou actualisez votre abonnement pour afficher les contenus.", color = SoftWhite.copy(alpha = .55f), fontSize = 10.sp)
+            }
+        }
+    }
+}
+
+private fun launchStreamingApp(context: Context, packageName: String) {
+    val intent = context.packageManager.getLaunchIntentForPackage(packageName)
+    if (intent != null) {
+        context.startActivity(intent)
+    } else {
+        android.widget.Toast.makeText(context, "Cette application n’est pas installée sur cet appareil.", android.widget.Toast.LENGTH_SHORT).show()
     }
 }
 
