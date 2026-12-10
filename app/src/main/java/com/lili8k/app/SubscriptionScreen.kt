@@ -112,8 +112,7 @@ private fun settingsCopy(language: String, french: String): String {
         "EFFACER L'HISTORIQUE ?" to ("مسح سجل المشاهدة؟" to "CLEAR HISTORY?"),
         "CONFIRMER LA SUPPRESSION ?" to ("تأكيد الحذف؟" to "CONFIRM DELETION?"),
         "EFFACER" to ("مسح" to "CLEAR"),
-        "RÉINITIALISER" to ("إعادة ضبط" to "RESET"),
-        "SÉLECTIONNÉ" to ("محدد" to "SELECTED")
+        "RÉINITIALISER" to ("إعادة ضبط" to "RESET")
     )
     val translated = translations[french] ?: return french
     return when (language) {
