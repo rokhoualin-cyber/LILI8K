@@ -1,5 +1,6 @@
 package com.lili8k.app
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,6 +36,44 @@ class ContentCategoryFilterTest {
         assertTrue(isPlatformCatalogMatch(disney, "DISNEY+"))
         assertFalse(isPlatformCatalogMatch(ordinary, "NETFLIX"))
         assertFalse(isPlatformCatalogMatch(ordinary, "DISNEY+"))
+    }
+
+    @Test
+    fun homeSportRowContainsOnlySportChannels() {
+        val channels = listOf(
+            M3uChannel("beIN Sports", "https://example.com/sport", "Football", ""),
+            M3uChannel("Cartoon Network", "https://example.com/kids", "Kids", ""),
+            M3uChannel("France Info", "https://example.com/news", "Actualités", "")
+        )
+        assertEquals(
+            listOf("beIN Sports"),
+            filterHomeSection(channels, "SPORT", false).map { it.name }
+        )
+    }
+
+    @Test
+    fun homeKidsRowContainsOnlyKidsChannels() {
+        val channels = listOf(
+            M3uChannel("beIN Sports", "https://example.com/sport", "Football", ""),
+            M3uChannel("Cartoon Network", "https://example.com/kids", "Kids", ""),
+            M3uChannel("France Info", "https://example.com/news", "Actualités", "")
+        )
+        assertEquals(
+            listOf("Cartoon Network"),
+            filterHomeSection(channels, "KIDS", false).map { it.name }
+        )
+    }
+
+    @Test
+    fun homeSectionFilteringStillHonorsAdultBlock() {
+        val channels = listOf(
+            M3uChannel("XXX Sport", "https://example.com/adult", "Sport 18+", ""),
+            M3uChannel("beIN Sports", "https://example.com/sport", "Football", "")
+        )
+        assertEquals(
+            listOf("beIN Sports"),
+            filterHomeSection(channels, "SPORT", true).map { it.name }
+        )
     }
 
 }
