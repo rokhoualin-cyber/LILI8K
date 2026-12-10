@@ -70,7 +70,7 @@ private fun sectionBackground(section: String): List<Color> = when (section.uppe
 }
 
 @Composable
-fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
+fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: String? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var channels by remember { mutableStateOf<List<M3uChannel>>(emptyList()) }
@@ -365,7 +365,14 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                     contentAlignment = androidx.compose.ui.Alignment.Center
                 ) { Text("‹", color = BrowserText, fontSize = 30.sp) }
                 Spacer(Modifier.width(12.dp))
-                Text(section.replace("_", " ").uppercase(), color = BrowserText, fontSize = 22.sp)
+                if (platformBrand != null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(platformBrand, color = streamingBrandColor(platformBrand), fontSize = 25.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black, letterSpacing = 1.2.sp)
+                        Text("FILMS DISPONIBLES DANS VOTRE ABONNEMENT", color = BrowserText.copy(alpha = .72f), fontSize = 9.sp, letterSpacing = 1.sp)
+                    }
+                } else {
+                    Text(section.replace("_", " ").uppercase(), color = BrowserText, fontSize = 22.sp)
+                }
             }
         }
         parentChannels?.let { previous ->
