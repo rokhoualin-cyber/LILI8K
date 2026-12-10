@@ -422,9 +422,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                                     )
                                                 }
                                                 selectedIndex = index
-                                                player.setMediaItem(MediaItem.fromUri(stream))
-                                                player.prepare()
-                                                player.play()
+                                                playSelectedStream(stream, channel.streamUrl)
                                             } catch (e: Exception) {
                                                 status = "Lecture Stalker impossible : ${e.message ?: "erreur inconnue"}"
                                             } finally {
