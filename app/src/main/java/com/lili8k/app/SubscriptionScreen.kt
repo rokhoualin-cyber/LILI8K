@@ -188,6 +188,11 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var showClearFavoritesConfirm by remember { mutableStateOf(false) }
     var showResetSettingsConfirm by remember { mutableStateOf(false) }
     var backupMessage by remember { mutableStateOf("") }
+    var showBackupPasswordDialog by remember { mutableStateOf(false) }
+    var backupPassword by remember { mutableStateOf("") }
+    var showRestorePasswordDialog by remember { mutableStateOf(false) }
+    var restorePassword by remember { mutableStateOf("") }
+    var pendingEncryptedRestore by remember { mutableStateOf<String?>(null) }
     var diagnosticsText by remember { mutableStateOf(readLiliDiagnostics(context)) }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var qrServer by remember { mutableStateOf<QrTransferServer?>(null) }
@@ -196,10 +201,10 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     DisposableEffect(qrServer) { onDispose { qrServer?.stop() } }
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri != null) backupMessage = runCatching {
-            context.contentResolver.openOutputStream(uri)?.use { it.write(createLiliBackup(context, subscriptions).toByteArray(Charsets.UTF_8)) }
+            context.contentResolver.openOutputStream(uri)?.use { it.write(BackupCrypto.encrypt(createLiliBackup(context, subscriptions), backupPassword.toCharArray()).toByteArray(Charsets.UTF_8)) }
                 ?: error("Impossible d'écrire le fichier.")
-            "Sauvegarde créée. ATTENTION : ce fichier n’est pas chiffré et contient les identifiants des abonnements. Ne le partagez pas et conservez-le dans un emplacement sécurisé."
-        }.getOrElse { "Échec de la sauvegarde : ${it.message ?: "erreur"}" }
+            "Sauvegarde chiffrée créée. Conservez votre mot de passe : il sera nécessaire pour restaurer le fichier."
+        }.getOrElse { "Échec de la sauvegarde : ${it.message ?: "erreur"}" }.also { backupPassword = "" }
     }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) backupMessage = runCatching {
@@ -217,16 +222,92 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 require(total > 0) { "Fichier de sauvegarde vide." }
                 output.toString(Charsets.UTF_8.name())
             } ?: error("Fichier illisible.")
-            subscriptions = restoreLiliBackup(context, raw)
-            selectedBackground = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, 59)
-            language = context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty()
-            playbackSpeed = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getFloat("speed", 1f).coerceIn(0.5f, 2f)
-            audioLanguage = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getString("audio_language", "").orEmpty()
-            subtitleLanguage = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getString("subtitle_language", "").orEmpty()
-            subtitlesEnabled = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getBoolean("subtitles_enabled", true)
-            favoritesCount = runCatching { JSONArray(context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE).getString("urls", "[]")).length() }.getOrDefault(0)
-            "Restauration terminée."
+            if (raw.startsWith("LILI8K_ENCRYPTED_V1:")) {
+                pendingEncryptedRestore = raw
+                showRestorePasswordDialog = true
+                "Sauvegarde chiffrée détectée. Saisissez son mot de passe pour continuer."
+            } else {
+                subscriptions = restoreLiliBackup(context, raw)
+                selectedBackground = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, 59)
+                language = context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty()
+                playbackSpeed = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getFloat("speed", 1f).coerceIn(0.5f, 2f)
+                audioLanguage = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getString("audio_language", "").orEmpty()
+                subtitleLanguage = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getString("subtitle_language", "").orEmpty()
+                subtitlesEnabled = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getBoolean("subtitles_enabled", true)
+                favoritesCount = runCatching { JSONArray(context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE).getString("urls", "[]")).length() }.getOrDefault(0)
+                "Ancienne sauvegarde non chiffrée restaurée. Créez désormais des sauvegardes protégées par mot de passe."
+            }
         }.getOrElse { "Échec de la restauration : ${it.message ?: "fichier invalide"}" }
+    }
+
+    if (showBackupPasswordDialog) {
+        AlertDialog(
+            onDismissRequest = { showBackupPasswordDialog = false; backupPassword = "" },
+            title = { Text("Protéger la sauvegarde") },
+            text = {
+                Column {
+                    Text("Créez un mot de passe d'au moins 10 caractères. Il ne sera pas enregistré dans l'application.")
+                    OutlinedTextField(
+                        value = backupPassword,
+                        onValueChange = { backupPassword = it },
+                        label = { Text("Mot de passe de sauvegarde") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (backupPassword.length >= 10) {
+                        showBackupPasswordDialog = false
+                        backupLauncher.launch("LILI8K-sauvegarde.lili8k")
+                    } else backupMessage = "Le mot de passe doit contenir au moins 10 caractères."
+                }) { Text("CHIFFRER ET ENREGISTRER") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBackupPasswordDialog = false; backupPassword = "" }) { Text("ANNULER") }
+            }
+        )
+    }
+    if (showRestorePasswordDialog) {
+        AlertDialog(
+            onDismissRequest = { showRestorePasswordDialog = false; restorePassword = ""; pendingEncryptedRestore = null },
+            title = { Text("Déverrouiller la sauvegarde") },
+            text = {
+                OutlinedTextField(
+                    value = restorePassword,
+                    onValueChange = { restorePassword = it },
+                    label = { Text("Mot de passe de sauvegarde") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    runCatching {
+                        val plain = BackupCrypto.decrypt(pendingEncryptedRestore ?: error("Fichier manquant."), restorePassword.toCharArray())
+                        subscriptions = restoreLiliBackup(context, plain)
+                        selectedBackground = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, 59)
+                        language = context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty()
+                        playbackSpeed = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getFloat("speed", 1f).coerceIn(0.5f, 2f)
+                        audioLanguage = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getString("audio_language", "").orEmpty()
+                        subtitleLanguage = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getString("subtitle_language", "").orEmpty()
+                        subtitlesEnabled = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getBoolean("subtitles_enabled", true)
+                        favoritesCount = runCatching { JSONArray(context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE).getString("urls", "[]")).length() }.getOrDefault(0)
+                    }.onSuccess {
+                        backupMessage = "Restauration chiffrée terminée."
+                        showRestorePasswordDialog = false
+                        restorePassword = ""
+                        pendingEncryptedRestore = null
+                    }.onFailure {
+                        backupMessage = "Échec du déverrouillage : ${it.message ?: "mot de passe incorrect"}"
+                    }
+                }) { Text("DÉCHIFFRER ET RESTAURER") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestorePasswordDialog = false; restorePassword = ""; pendingEncryptedRestore = null }) { Text("ANNULER") }
+            }
+        )
     }
 
     if (showClearFavoritesConfirm) {
@@ -674,9 +755,9 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         }
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text(settingsCopy(language, "SAUVEGARDE ET RESTAURATION"), color = SettingsWhite, fontSize = 15.sp)
-        Text(settingsCopy(language, "Exportez les abonnements et préférences dans un fichier JSON. ATTENTION : les identifiants sont inclus en clair, sans chiffrement. Ne partagez pas ce fichier et conservez-le en lieu sûr."), color = Color(0xFFFFC078), fontSize = 11.sp)
+        Text("Les sauvegardes sont chiffrées avec AES-GCM. Choisissez un mot de passe d’au moins 10 caractères et conservez-le séparément : il est indispensable pour restaurer le fichier. Les anciennes sauvegardes JSON non chiffrées restent lisibles.", color = SettingsWhite.copy(alpha = .75f), fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(onClick = { backupLauncher.launch("LILI8K-sauvegarde.json") }, modifier = Modifier.weight(1f)) { Text(settingsCopy(language, "SAUVEGARDER")) }
+            Button(onClick = { backupPassword = ""; showBackupPasswordDialog = true }, modifier = Modifier.weight(1f)) { Text(settingsCopy(language, "SAUVEGARDER")) }
             OutlinedButton(onClick = { restoreLauncher.launch(arrayOf("application/json", "text/json")) }, modifier = Modifier.weight(1f)) { Text(settingsCopy(language, "RESTAURER")) }
         }
         if (backupMessage.isNotBlank()) Text(backupMessage, color = if (backupMessage.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsGreen, fontSize = 11.sp)
