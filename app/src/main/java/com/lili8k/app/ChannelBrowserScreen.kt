@@ -789,26 +789,45 @@ internal fun isSportContent(channel: M3uChannel): Boolean {
 }
 
 
+internal fun playbackPositionStorageKey(streamKey: String): String =
+    "position_v2_" + MessageDigest.getInstance("SHA-256")
+        .digest(streamKey.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
+
+private fun legacyPlaybackPositionStorageKey(streamKey: String): String =
+    "position_${streamKey.hashCode()}"
+
 private fun loadPlaybackPosition(context: Context, streamKey: String): Long {
-    val key = "position_${streamKey.hashCode()}"
-    return context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
-        .getLong(key, 0L)
+    val prefs = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
+    val key = playbackPositionStorageKey(streamKey)
+    val saved = prefs.getLong(key, -1L)
+    if (saved >= 0L) return saved
+    val legacyKey = legacyPlaybackPositionStorageKey(streamKey)
+    val legacyPosition = prefs.getLong(legacyKey, 0L)
+    if (legacyPosition > 0L) {
+        prefs.edit().putLong(key, legacyPosition).remove(legacyKey).apply()
+    }
+    return legacyPosition
 }
 
 private fun savePlaybackPosition(context: Context, streamKey: String, position: Long, duration: Long) {
     val prefs = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
-    val key = "position_${streamKey.hashCode()}"
+    val key = playbackPositionStorageKey(streamKey)
+    val legacyKey = legacyPlaybackPositionStorageKey(streamKey)
+    val editor = prefs.edit().remove(legacyKey)
     if (duration > 0 && position >= duration - 10_000) {
-        prefs.edit().remove(key).apply()
+        editor.remove(key).apply()
     } else {
-        prefs.edit().putLong(key, position).apply()
+        editor.putLong(key, position).apply()
     }
 }
 
 private fun clearPlaybackPosition(context: Context, streamKey: String) {
-    val key = "position_${streamKey.hashCode()}"
-    context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
-        .edit().remove(key).apply()
+    val prefs = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
+    prefs.edit()
+        .remove(playbackPositionStorageKey(streamKey))
+        .remove(legacyPlaybackPositionStorageKey(streamKey))
+        .apply()
 }
 
 
