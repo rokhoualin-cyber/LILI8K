@@ -1,0 +1,28 @@
+package com.lili8k.app
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ContentCategoryFilterTest {
+    @Test
+    fun detectsKidsContentInFrenchAndArabic() {
+        assertTrue(isKidsContent(M3uChannel("Cartoon Network", "https://example.com/1", "Kids", "")))
+        assertTrue(isKidsContent(M3uChannel("قناة أطفال", "https://example.com/2", "أطفال", "")))
+        assertTrue(isKidsContent(M3uChannel("طيور الجنة", "https://example.com/3", "أناشيد", "")))
+    }
+
+    @Test
+    fun detectsSportContentInFrenchAndArabic() {
+        assertTrue(isSportContent(M3uChannel("beIN Sports", "https://example.com/4", "Football", "")))
+        assertTrue(isSportContent(M3uChannel("قناة الرياضة", "https://example.com/5", "كرة القدم", "")))
+        assertTrue(isSportContent(M3uChannel("تنس", "https://example.com/6", "رياضة", "")))
+    }
+
+    @Test
+    fun doesNotClassifyOrdinaryNewsAsKidsOrSport() {
+        val news = M3uChannel("France Info", "https://example.com/7", "Actualités", "")
+        assertFalse(isKidsContent(news))
+        assertFalse(isSportContent(news))
+    }
+}
