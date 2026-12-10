@@ -21,6 +21,19 @@ class QrTransferServer(
     private val tokenUsed = AtomicBoolean(false)
     private val createdAtMillis = System.currentTimeMillis()
 
+
+    private fun secureResponse(status: Response.IStatus, mimeType: String, body: String): Response =
+        secureResponse(status, mimeType, body).apply {
+            addHeader("Cache-Control", "no-store, no-cache, must-revalidate")
+            addHeader("Pragma", "no-cache")
+            addHeader("X-Content-Type-Options", "nosniff")
+            addHeader("Referrer-Policy", "no-referrer")
+            addHeader(
+                "Content-Security-Policy",
+                "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+            )
+        }
+
     private fun validToken(candidate: String): Boolean = MessageDigest.isEqual(
         token.toByteArray(Charsets.UTF_8), candidate.toByteArray(Charsets.UTF_8)
     )
