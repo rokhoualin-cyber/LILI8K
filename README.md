@@ -37,3 +37,12 @@ https://github.com/rokhoualin-cyber/LILI8K
 - La position de lecture des films et épisodes est enregistrée automatiquement toutes les 5 secondes.
 - Lorsqu'un même film ou épisode est relancé, la lecture reprend à la dernière position enregistrée.
 - La progression est conservée localement sur l'appareil ; elle n'est pas synchronisée entre appareils.
+
+## Validation des abonnements et compatibilité réseau
+
+- Les formulaires locaux et les transferts QR utilisent la même validation des champs.
+- Les adresses de serveur doivent être des URL HTTP ou HTTPS valides avec un nom d'hôte.
+- Les comptes Xtream exigent un nom d'utilisateur et un mot de passe.
+- Les portails Stalker exigent une adresse MAC au format `00:1A:79:XX:XX:XX`.
+- Les liens M3U peuvent inclure leurs paramètres de requête; ils ne sont pas tronqués lors de l'enregistrement.
+- Le manifeste Android autorise le trafic HTTP pour rester compatible avec les fournisseurs IPTV qui ne proposent pas HTTPS. HTTPS reste préférable lorsque le fournisseur le prend en charge.
