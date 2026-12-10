@@ -198,6 +198,15 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                     }) { Text("RÉESSAYER LA LECTURE", color = BrowserAccent) }
                 }
             }
+            if (section in listOf("FILMS", "SERIES")) {
+                TextButton(onClick = {
+                    channels.getOrNull(selectedIndex)?.let { item ->
+                        clearPlaybackPosition(context, item.streamUrl)
+                        player.seekTo(0)
+                        status = "Lecture reprise depuis le début."
+                    }
+                }) { Text("RECOMMENCER DEPUIS LE DÉBUT", color = BrowserAccent) }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = {
                     if (selectedIndex > 0) {
@@ -564,4 +573,10 @@ private fun savePlaybackPosition(context: Context, streamKey: String, position: 
     } else {
         prefs.edit().putLong(key, position).apply()
     }
+}
+
+private fun clearPlaybackPosition(context: Context, streamKey: String) {
+    val key = "position_${streamKey.hashCode()}"
+    context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
+        .edit().remove(key).apply()
 }
