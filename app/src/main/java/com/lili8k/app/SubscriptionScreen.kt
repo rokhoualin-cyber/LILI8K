@@ -53,6 +53,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var password by remember { mutableStateOf("") }
     var mac by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var editingSubscriptionKey by remember { mutableStateOf<String?>(null) }
     var subscriptions by remember { mutableStateOf(loadSubscriptions(context)) }
     var activeServer by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_server", "").orEmpty()) }
     var activeSubscriptionKey by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_subscription_key", "").orEmpty()) }
@@ -165,17 +166,26 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 message = validation
             } else {
                 val newItem = SavedSubscription(name.trim(), type, server.trim(), username.trim(), password, mac.trim().uppercase())
-                subscriptions = subscriptions.filterNot { subscriptionKey(it) == subscriptionKey(newItem) } + newItem
+                subscriptions = subscriptions.filterNot { subscriptionKey(it) == editingSubscriptionKey || subscriptionKey(it) == subscriptionKey(newItem) } + newItem
                 saveSubscriptions(context, subscriptions)
                 activeServer = server.trim()
                 activeSubscriptionKey = subscriptionKey(newItem)
                 context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
                     .putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
                 name = ""; server = ""; username = ""; password = ""; mac = ""
+                editingSubscriptionKey = null
                 message = "Abonnement enregistré sur cet appareil."
             }
         }, colors = ButtonDefaults.buttonColors(containerColor = SettingsGreen, contentColor = Color(0xFF090914))) {
-            Text("ENREGISTRER")
+            Text(if (editingSubscriptionKey == null) "ENREGISTRER" else "ENREGISTRER LES MODIFICATIONS")
+        }
+        if (editingSubscriptionKey != null) {
+            TextButton(onClick = {
+                name = ""; server = ""; username = ""; password = ""; mac = ""
+                type = "M3U"
+                editingSubscriptionKey = null
+                message = "Modification annulée."
+            }) { Text("ANNULER LA MODIFICATION", color = Color(0xFFFF8A8A)) }
         }
         if (message.isNotBlank()) Text(message, color = if (message.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsGreen, fontSize = 12.sp)
         importSummary?.let { result ->
@@ -304,6 +314,19 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         Text(item.type + " • " + item.server, color = SettingsWhite.copy(alpha = .65f), fontSize = 10.sp, maxLines = 1)
                     }
                     Column {
+                        Text("MODIFIER", color = SettingsPurple, fontSize = 10.sp,
+                            modifier = Modifier.clickable {
+                                editingSubscriptionKey = subscriptionKey(item)
+                                name = item.name
+                                type = item.type
+                                server = item.server
+                                username = item.username
+                                password = item.password
+                                mac = item.mac
+                                message = "Modification de : ${item.name}"
+                                connectionMessage = ""
+                                importSummary = null
+                            }.padding(6.dp))
                         Text(if (activeSubscriptionKey == subscriptionKey(item) || (activeSubscriptionKey.isBlank() && activeServer == item.server)) "ACTIF" else "UTILISER",
                             color = if (activeSubscriptionKey == subscriptionKey(item) || (activeSubscriptionKey.isBlank() && activeServer == item.server)) SettingsGreen else SettingsWhite,
                             fontSize = 10.sp, modifier = Modifier.clickable {
