@@ -24,6 +24,19 @@ class SubscriptionValidationTest {
     }
 
     @Test
+    fun rejectsInvalidPortsAndAcceptsValidExplicitPort() {
+        assertNull(validateSubscriptionFields("M3U", "Playlist", "https://example.com:65535/list.m3u", "", "", ""))
+        assertEquals(
+            "Adresse du serveur invalide. Vérifiez le nom d'hôte et le port.",
+            validateSubscriptionFields("M3U", "Playlist", "https://example.com:0/list.m3u", "", "", "")
+        )
+        assertEquals(
+            "Adresse du serveur invalide. Vérifiez le nom d'hôte et le port.",
+            validateSubscriptionFields("M3U", "Playlist", "https://example.com:65536/list.m3u", "", "", "")
+        )
+    }
+
+    @Test
     fun validatesStalkerPortalAsAnHttpUrlWithoutEmbeddedCredentials() {
         assertNull(validateStalkerAccount(StalkerAccount("https://portal.example.com", "00:1A:79:12:34:56")))
         assertEquals(
