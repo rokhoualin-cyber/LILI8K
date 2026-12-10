@@ -75,6 +75,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             .all.keys.count { it.startsWith("position_") })
     }
     var selectedBackground by remember { mutableIntStateOf(context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, 59)) }
+    val backgroundPalettes = remember { lili8kBackgroundPalettes() }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var qrServer by remember { mutableStateOf<QrTransferServer?>(null) }
     var qrMessage by remember { mutableStateOf("Le transfert QR fonctionne sur le même réseau Wi-Fi.") }
@@ -262,7 +263,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         Text("Choisissez l'ambiance de départ. Le fond continue de changer automatiquement chaque minute.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             items((0 until 60).toList()) { index ->
-                val palette = lili8kBackgroundPalettes()[index]
+                val palette = backgroundPalettes[index]
                 Surface(
                     color = if (selectedBackground == index) SettingsPurple else Color(0xFF202033),
                     shape = RoundedCornerShape(10.dp),
