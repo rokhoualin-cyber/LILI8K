@@ -106,13 +106,14 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             importSummary = result
                             val entryName = name.trim().ifBlank { "Playlist M3U" }
                             val m3uKey = listOf("M3U", server.trim().trimEnd('/').lowercase(), "", "").joinToString("|")
-                            val existing = subscriptions.filterNot { subscriptionKey(it) == m3uKey }
+                            val existing = subscriptions.filterNot { subscriptionKey(it) == m3uKey || subscriptionKey(it) == editingSubscriptionKey }
                             subscriptions = existing + SavedSubscription(entryName, "M3U", server.trim(), "", "", "")
                             saveSubscriptions(context, subscriptions)
                             activeServer = server.trim()
                             activeSubscriptionKey = subscriptionKey(subscriptions.last())
                             context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
                                 .putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
+                            editingSubscriptionKey = null
                             message = "Import réussi : ${result.channels.size} flux analysés."
                         } catch (error: Exception) {
                             message = "Échec de l'import : ${error.message ?: "erreur inconnue"}"
