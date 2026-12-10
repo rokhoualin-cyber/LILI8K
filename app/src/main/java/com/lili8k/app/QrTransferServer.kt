@@ -1,7 +1,8 @@
 package com.lili8k.app
 
 import fi.iki.elonen.NanoHTTPD
-import java.net.URLDecoder
+import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
 
 data class QrIncomingSubscription(
     val name: String,
@@ -17,9 +18,18 @@ class QrTransferServer(
     private val token: String,
     private val onReceived: (QrIncomingSubscription) -> Unit
 ) : NanoHTTPD(port) {
+    private val tokenUsed = AtomicBoolean(false)
+
+    private fun validToken(candidate: String): Boolean = MessageDigest.isEqual(
+        token.toByteArray(Charsets.UTF_8), candidate.toByteArray(Charsets.UTF_8)
+    )
 
     override fun serve(session: IHTTPSession): Response {
         if (session.method == Method.GET && session.uri == "/") {
+            val queryToken = session.parameters["token"]?.firstOrNull().orEmpty()
+            if (!validToken(queryToken) || tokenUsed.get()) {
+                return newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Code de jumelage invalide ou déjà utilisé.")
+            }
             val html = """
                 <!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1">
                 <title>LILI8K - Ajouter un abonnement</title>
@@ -41,8 +51,8 @@ class QrTransferServer(
         }
         if (session.method == Method.POST && session.uri == "/add") {
             val queryToken = session.parameters["token"]?.firstOrNull().orEmpty()
-            if (queryToken != token) {
-                return newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Code de jumelage invalide.")
+            if (!validToken(queryToken) || tokenUsed.get()) {
+                return newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Code de jumelage invalide ou déjà utilisé.")
             }
             return try {
                 val body = HashMap<String, String>()
@@ -54,15 +64,22 @@ class QrTransferServer(
                     server = p["server"]?.firstOrNull().orEmpty().trim(),
                     username = p["username"]?.firstOrNull().orEmpty(),
                     password = p["password"]?.firstOrNull().orEmpty(),
-                    mac = p["mac"]?.firstOrNull().orEmpty().trim()
+                    mac = p["mac"]?.firstOrNull().orEmpty().trim().uppercase()
                 )
-                if (incoming.name.isBlank() || incoming.server.isBlank() ||
-                    incoming.type !in setOf("M3U", "XTREAM", "STALKER")) {
-                    newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Informations invalides.")
+                val validFields = incoming.name.length <= 80 && incoming.server.length <= 2048 &&
+                    incoming.username.length <= 256 && incoming.password.length <= 256 &&
+                    incoming.mac.length <= 32 && incoming.name.isNotBlank() && incoming.server.isNotBlank() &&
+                    incoming.type in setOf("M3U", "XTREAM", "STALKER") &&
+                    (incoming.type != "XTREAM" || (incoming.username.isNotBlank() && incoming.password.isNotBlank())) &&
+                    (incoming.type != "STALKER" || incoming.mac.isNotBlank())
+                if (!validFields) {
+                    newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Informations invalides ou champs obligatoires manquants.")
+                } else if (!tokenUsed.compareAndSet(false, true)) {
+                    newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Ce QR a déjà été utilisé.")
                 } else {
                     onReceived(incoming)
                     newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8",
-                        "<h2>Abonnement envoyé à LILI8K.</h2><p>Vous pouvez fermer cette page.</p>")
+                        "<h2>Abonnement envoyé à LILI8K.</h2><p>Ce QR est maintenant désactivé. Vous pouvez fermer cette page.</p>")
                 }
             } catch (e: Exception) {
                 newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Échec de réception : ${e.message ?: "erreur"}")
