@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -293,7 +295,12 @@ private fun LiliHome() {
                                         contentAlignment = Alignment.Center
                                     ) {
                                         AsyncImage(
-                                            model = streamingLogoUrl(name),
+                                            model = ImageRequest.Builder(context)
+                                                .data(streamingLogoUrl(name))
+                                                .memoryCachePolicy(CachePolicy.ENABLED)
+                                                .diskCachePolicy(CachePolicy.ENABLED)
+                                                .crossfade(true)
+                                                .build(),
                                             contentDescription = "$name logo",
                                             contentScale = ContentScale.Fit,
                                             modifier = Modifier.size(width = 42.dp, height = 28.dp)
