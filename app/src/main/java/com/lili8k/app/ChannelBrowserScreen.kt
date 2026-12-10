@@ -67,7 +67,12 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                         else -> throw IllegalStateException("Type de source non pris en charge.")
                     }
                 }
-                status = if (channels.isEmpty()) "Aucun élément dans cette catégorie." else "${channels.size} éléments disponibles"
+                status = when {
+                    source.type == "STALKER" && section != "LIVE TV" && section != "LIVE" ->
+                        "Stalker connecté. Les catégories VOD et séries seront ajoutées ensuite."
+                    channels.isEmpty() -> "Aucun élément dans cette catégorie."
+                    else -> "${channels.size} éléments disponibles"
+                }
             }
         } catch (e: Exception) {
             status = "Impossible de charger la playlist : ${e.message ?: "erreur inconnue"}"
@@ -221,7 +226,7 @@ private fun saveFavoriteUrls(context: Context, urls: Set<String>) {
 }
 
 private data class BrowserSubscription(
-    val type: String, val server: String, val username: String, val password: String
+    val type: String, val server: String, val username: String, val password: String, val mac: String
 )
 
 private fun latestBrowserSubscription(context: Context): BrowserSubscription? {
@@ -233,8 +238,8 @@ private fun latestBrowserSubscription(context: Context): BrowserSubscription? {
             val item = array.getJSONObject(index)
             val type = item.optString("type")
             val server = item.optString("server")
-            if (type in listOf("M3U", "XTREAM") && server.isNotBlank()) {
-                BrowserSubscription(type, server, item.optString("username"), item.optString("password"))
+            if (type in listOf("M3U", "XTREAM", "STALKER") && server.isNotBlank()) {
+                BrowserSubscription(type, server, item.optString("username"), item.optString("password"), item.optString("mac"))
             } else null
         }
     } catch (_: Exception) { null }
