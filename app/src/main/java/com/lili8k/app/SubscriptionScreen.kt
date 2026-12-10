@@ -54,6 +54,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var mac by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var subscriptions by remember { mutableStateOf(loadSubscriptions(context)) }
+    var activeServer by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_server", "").orEmpty()) }
     var isImporting by remember { mutableStateOf(false) }
     var importSummary by remember { mutableStateOf<M3uImportResult?>(null) }
     var parentalPin by remember { mutableStateOf("") }
@@ -102,6 +103,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             val existing = subscriptions.filterNot { it.server == server.trim() }
                             subscriptions = existing + SavedSubscription(entryName, "M3U", server.trim(), "", "", "")
                             saveSubscriptions(context, subscriptions)
+                            activeServer = server.trim()
+                            context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit().putString("active_server", activeServer).apply()
                             message = "Import réussi : ${result.channels.size} flux analysés."
                         } catch (error: Exception) {
                             message = "Échec de l'import : ${error.message ?: "erreur inconnue"}"
@@ -121,6 +124,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             } else {
                 subscriptions = subscriptions + SavedSubscription(name.trim(), type, server.trim(), username.trim(), password, mac.trim())
                 saveSubscriptions(context, subscriptions)
+                activeServer = server.trim()
+                context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit().putString("active_server", activeServer).apply()
                 name = ""; server = ""; username = ""; password = ""; mac = ""
                 message = "Abonnement enregistré sur cet appareil."
             }
@@ -154,6 +159,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                 incoming.username, incoming.password, incoming.mac)
                             subscriptions = subscriptions.filterNot { it.server == item.server } + item
                             saveSubscriptions(context, subscriptions)
+                            activeServer = item.server
+                            context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit().putString("active_server", activeServer).apply()
                             qrMessage = "Abonnement reçu : ${item.name}"
                         }
                     }
@@ -236,11 +243,25 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         Text(item.name, color = SettingsWhite, fontSize = 14.sp)
                         Text(item.type + " • " + item.server, color = SettingsWhite.copy(alpha = .65f), fontSize = 10.sp, maxLines = 1)
                     }
-                    Text("SUPPRIMER", color = Color(0xFFFF8A8A), fontSize = 10.sp,
-                        modifier = Modifier.clickable {
-                            subscriptions = subscriptions.filterNot { it == item }
-                            saveSubscriptions(context, subscriptions)
-                        }.padding(8.dp))
+                    Column {
+                        Text(if (activeServer == item.server) "ACTIF" else "UTILISER",
+                            color = if (activeServer == item.server) SettingsGreen else SettingsWhite,
+                            fontSize = 10.sp, modifier = Modifier.clickable {
+                                activeServer = item.server
+                                context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+                                    .edit().putString("active_server", activeServer).apply()
+                            }.padding(6.dp))
+                        Text("SUPPRIMER", color = Color(0xFFFF8A8A), fontSize = 10.sp,
+                            modifier = Modifier.clickable {
+                                subscriptions = subscriptions.filterNot { it == item }
+                                saveSubscriptions(context, subscriptions)
+                                if (activeServer == item.server) {
+                                    activeServer = subscriptions.lastOrNull()?.server.orEmpty()
+                                    context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+                                        .edit().putString("active_server", activeServer).apply()
+                                }
+                            }.padding(6.dp))
+                    }
                 }
             }
         }
