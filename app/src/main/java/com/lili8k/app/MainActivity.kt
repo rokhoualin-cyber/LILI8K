@@ -1,6 +1,9 @@
 package com.lili8k.app
 
 import android.os.Bundle
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.app.Activity
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -61,10 +64,12 @@ private fun LiliHome() {
         if (selected != "HOME") selected = "HOME" else showExitConfirmation = true
     }
     var currentTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
+    var wifiConnected by remember { mutableStateOf(isWifiConnected(context)) }
     LaunchedEffect(Unit) {
         while (true) {
             currentTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-            delay(30_000)
+            wifiConnected = isWifiConnected(context)
+            delay(10_000)
         }
     }
     var backgroundIndex by remember { mutableIntStateOf(context.getSharedPreferences("lili8k_appearance", android.content.Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, 2)) }
@@ -129,7 +134,7 @@ private fun LiliHome() {
                         Text("LILI8K", color = SoftWhite, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
                         Text("CINEMA • LIVE • ENTERTAINMENT", color = Green, fontSize = 9.sp, letterSpacing = 1.5.sp)
                     }
-                    Text("●  Wi-Fi     $currentTime", color = SoftWhite.copy(alpha = .8f), fontSize = 12.sp)
+                    Text("${if (wifiConnected) "● Wi-Fi" else "○ Hors ligne"}     $currentTime", color = if (wifiConnected) Green else SoftWhite.copy(alpha = .65f), fontSize = 12.sp)
                 }
                 Spacer(Modifier.height(24.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -181,4 +186,12 @@ private fun LiliHome() {
             }
         }
     }
+}
+
+
+private fun isWifiConnected(context: android.content.Context): Boolean {
+    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+    val network = manager.activeNetwork ?: return false
+    val capabilities = manager.getNetworkCapabilities(network) ?: return false
+    return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
 }
