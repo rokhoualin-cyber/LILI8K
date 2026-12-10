@@ -186,6 +186,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var searched by remember { mutableStateOf(false) }
+    var searchRequestId by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val categories = listOf("FILMS", "SÉRIES", "CHAÎNES GRATUITES")
@@ -221,6 +222,8 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                             .background(if (selected) WorldAccent.copy(alpha = .16f) else Color.White.copy(alpha = .05f))
                             .border(1.dp, if (selected) WorldAccent else Color.White.copy(alpha = .18f), RoundedCornerShape(20.dp))
                             .clickable {
+                                searchRequestId++
+                                loading = false
                                 activeCategory = category
                                 error = ""
                                 results = emptyList()
@@ -257,18 +260,26 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                                 error = ""
                                 searched = true
                                 results = emptyList()
+                                val requestedQuery = query.trim()
                                 val filmSearch = activeCategory == "FILMS"
+                                val requestId = searchRequestId + 1
+                                searchRequestId = requestId
                                 scope.launch {
                                     try {
-                                        results = withContext(Dispatchers.IO) {
-                                            if (filmSearch) searchWikidataFilms(query.trim())
-                                            else searchTvMazeShows(query.trim())
+                                        val fetchedResults = withContext(Dispatchers.IO) {
+                                            if (filmSearch) searchWikidataFilms(requestedQuery)
+                                            else searchTvMazeShows(requestedQuery)
                                         }
-                                        if (results.isEmpty()) error = "Aucun résultat trouvé."
+                                        if (searchRequestId == requestId) {
+                                            results = fetchedResults
+                                            if (fetchedResults.isEmpty()) error = "Aucun résultat trouvé."
+                                        }
                                     } catch (exception: Exception) {
-                                        error = exception.message ?: "Impossible de contacter le catalogue."
+                                        if (searchRequestId == requestId) {
+                                            error = exception.message ?: "Impossible de contacter le catalogue."
+                                        }
                                     } finally {
-                                        loading = false
+                                        if (searchRequestId == requestId) loading = false
                                     }
                                 }
                             }
