@@ -105,6 +105,11 @@ private fun settingsCopy(language: String, french: String): String {
         "PIN enregistré." to ("تم حفظ رمز PIN." to "PIN saved."),
         "Vitesse de lecture" to ("سرعة التشغيل" to "Playback speed"),
         "Auto" to ("تلقائي" to "Auto"),
+        "Les favoris seront supprimés." to ("سيتم حذف العناصر من المفضلة." to "Favorites will be deleted."),
+        "RÉINITIALISER LES PARAMÈTRES ?" to ("إعادة ضبط الإعدادات؟" to "RESET SETTINGS?"),
+        "Les préférences de langue, apparence, lecteur et contrôle parental seront réinitialisées. Abonnements, favoris et historique seront conservés." to ("ستتم إعادة ضبط اللغة والمظهر والمشغل والحماية الأبوية. ستبقى الاشتراكات والمفضلة والسجل محفوظة." to "Language, appearance, player and parental settings will reset. Subscriptions, favorites and history will be kept."),
+        "Cette action est irréversible." to ("هذا الإجراء لا يمكن التراجع عنه." to "This action cannot be undone."),
+        "Voulez-vous vraiment supprimer " to ("هل تريد بالتأكيد حذف " to "Are you sure you want to delete ")
         "Ajoutez une source IPTV que vous êtes autorisé à utiliser." to ("أضف مصدر IPTV تملك حق استخدامه." to "Add an IPTV source you are authorized to use."),
         "PLAYLIST ANALYSÉE" to ("تم تحليل قائمة التشغيل" to "PLAYLIST ANALYZED"),
         "Les catégories sont estimées à partir des noms et groupes M3U." to ("يتم تقدير الفئات من الأسماء ومجموعات M3U." to "Categories are estimated from M3U names and groups."),
@@ -217,8 +222,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     }
     if (showResetSettingsConfirm) {
         AlertDialog(onDismissRequest = { showResetSettingsConfirm = false },
-            title = { Text("RÉINITIALISER LES PARAMÈTRES ?") },
-            text = { Text("Les préférences de langue, apparence, lecteur et contrôle parental seront réinitialisées. Abonnements, favoris et historique seront conservés.") },
+            title = { Text(settingsCopy(language, "RÉINITIALISER LES PARAMÈTRES ?")) },
+            text = { Text(settingsCopy(language, "Les préférences de langue, apparence, lecteur et contrôle parental seront réinitialisées. Abonnements, favoris et historique seront conservés.")) },
             confirmButton = { TextButton(onClick = {
                 context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).edit().clear().apply()
                 context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).edit().clear().apply()
@@ -236,7 +241,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { showClearHistoryConfirm = false },
             title = { Text(settingsCopy(language, "EFFACER L'HISTORIQUE ?")) },
-            text = { Text("Les positions de reprise de $playbackHistoryCount film(s) ou épisode(s) seront supprimées. Cette action est irréversible.") },
+            text = { Text("Les positions de reprise de $playbackHistoryCount film(s) ou épisode(s) seront supprimées. " + settingsCopy(language, "Cette action est irréversible.")) },
             confirmButton = {
                 TextButton(onClick = {
                     context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
@@ -256,7 +261,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { pendingDeleteSubscription = null },
             title = { Text(settingsCopy(language, "CONFIRMER LA SUPPRESSION ?")) },
-            text = { Text("Voulez-vous vraiment supprimer " + target.name + " ? Cette action ne peut pas être annulée.") },
+            text = { Text(settingsCopy(language, "Voulez-vous vraiment supprimer ") + target.name + " ? " + settingsCopy(language, "Cette action est irréversible.")) },
             confirmButton = {
                 TextButton(onClick = {
                     val wasActive = activeSubscriptionKey == subscriptionKey(target) ||
