@@ -602,18 +602,18 @@ private fun readLiliDiagnostics(context: Context): String {
         capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Réseau mobile connecté"
         else -> "Réseau connecté"
     }
-    val stats = android.os.StatFs(context.filesDir.absolutePath)
-    val totalBytes = stats.totalBytes.coerceAtLeast(1L)
-    val freeBytes = stats.availableBytes.coerceAtLeast(0L)
-    val usedMb = (totalBytes - freeBytes) / (1024L * 1024L)
-    val totalMb = totalBytes / (1024L * 1024L)
+    val appBytes = runCatching {
+        (context.filesDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }) +
+            (context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() })
+    }.getOrDefault(0L)
+    val appMb = appBytes / (1024L * 1024L)
     val subscriptionCount = loadSubscriptions(context).size
     val favoriteCount = runCatching {
         JSONArray(context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE).getString("urls", "[]")).length()
     }.getOrDefault(0)
     val historyCount = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
         .all.keys.count { it.startsWith("position_") }
-    return "Connexion : $connection\\nAbonnements enregistrés : $subscriptionCount\\nFavoris : $favoriteCount\\nReprises de lecture : $historyCount\\nEspace de stockage utilisé : $usedMb Mo / $totalMb Mo"
+    return "Connexion : $connection\\nAbonnements enregistrés : $subscriptionCount\\nFavoris : $favoriteCount\\nReprises de lecture : $historyCount\\nDonnées locales de l’application : $appMb Mo"
 }
 
 private fun createLiliBackup(context: Context, subscriptions: List<SavedSubscription>): String {
