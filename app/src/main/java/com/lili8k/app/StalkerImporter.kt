@@ -57,6 +57,40 @@ object StalkerImporter {
         }
     }
 
+    fun loadSeries(account: StalkerAccount): List<M3uChannel> {
+        validate(account)
+        val token = handshake(account)
+        val root = requestJson(
+            account, token,
+            "type=series&action=get_ordered_list&sortby=added&movie_id=0&category=*&p=1"
+        )
+        val js = root.optJSONObject("js") ?: root
+        val data = js.optJSONArray("data")
+            ?: throw IllegalStateException("Le portail Stalker n'a pas retourné de catalogue séries.")
+        return (0 until data.length()).mapNotNull { index ->
+            val item = data.optJSONObject(index) ?: return@mapNotNull null
+            val name = item.optString("name").ifBlank { item.optString("title") }
+            val command = item.optString("cmd")
+            if (name.isBlank() || command.isBlank()) return@mapNotNull null
+            val category = item.optString("category_name").ifBlank { item.optString("genre") }
+            val logo = item.optString("screenshot_uri").ifBlank { item.optString("logo") }
+            M3uChannel(name, "stalker-series://" + encode(command), category, logo)
+        }
+    }
+
+    fun resolveSeriesStream(account: StalkerAccount, encodedCommand: String): String {
+        validate(account)
+        val token = handshake(account)
+        val command = java.net.URLDecoder.decode(encodedCommand, Charsets.UTF_8.name())
+        val query = "type=series&action=create_link&cmd=${encode(command)}&forced_storage=undefined&disable_ad=0"
+        val root = requestJson(account, token, query)
+        val js = root.optJSONObject("js") ?: root
+        val raw = js.optString("cmd").ifBlank { js.optString("url") }
+        return raw.lineSequence().map { it.trim().removePrefix("ffmpeg ").trim() }
+            .firstOrNull { it.startsWith("http://", true) || it.startsWith("https://", true) }
+            ?: throw IllegalStateException("Le portail n'a pas fourni de lien série valide.")
+    }
+
     fun resolveVodStream(account: StalkerAccount, encodedCommand: String): String {
         validate(account)
         val token = handshake(account)
