@@ -74,7 +74,8 @@ object XtreamImporter {
                 name = name,
                 streamUrl = "xtream-replay://$id",
                 group = "Replay disponible",
-                logo = item.optString("stream_icon")
+                logo = item.optString("stream_icon"),
+                archiveHours = item.optInt("tv_archive_duration", 0)
             )
         }
     }
