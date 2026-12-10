@@ -459,7 +459,17 @@ internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
     "https://images.unsplash.com/photo-1778663424947-04829a7d5a1f?auto=format&fit=crop&fm=jpg&q=60&w=2400",
     "https://images.unsplash.com/photo-1778704904143-23ee6279096a?auto=format&fit=crop&fm=jpg&q=60&w=2400",
     "https://images.unsplash.com/photo-1768409233425-c5b6efec4eaf?auto=format&fit=crop&fm=jpg&q=60&w=2400",
-    "https://images.unsplash.com/photo-1547981585-dabe84fa6282?auto=format&fit=crop&fm=jpg&q=60&w=2400"
+    "https://images.unsplash.com/photo-1547981585-dabe84fa6282?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1747277832101-bdba36d527b0?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1756747646179-d5652667914e?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1771885124792-119a9daa556b?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1758220824544-08877c5a774b?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1604423477447-70dd36d47c61?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1774342814458-0d82cca937b9?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1757997900698-946eaaa84e4c?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1480585185531-5cd1470d9a95?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1769981510180-7af78bfa1b55?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1776663124744-3206a165692f?auto=format&fit=crop&fm=jpg&q=60&w=2400"
 )
 
 /** Color palettes are a visual fallback only; they are not counted as photographic wallpapers. */
