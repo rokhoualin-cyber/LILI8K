@@ -37,6 +37,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import java.security.MessageDigest
 
 private val BrowserBg = Color(0xFF090914)
 private val BrowserText = Color(0xFFF4F1FF)
@@ -252,7 +253,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     val visibleChannels = remember(channels, query, favorites, showFavorites, selectedGroup, sortAlphabetically) {
         val filtered = channels.filter { channel ->
             (selectedGroup == null || channel.group == selectedGroup) &&
-                (!showFavorites || favorites.contains(channel.streamUrl)) &&
+                (!showFavorites || favorites.contains(favoriteKey(channel.streamUrl))) &&
                 (query.isBlank() || channel.name.contains(query, ignoreCase = true) || channel.group.contains(query, ignoreCase = true))
         }
         if (sortAlphabetically) filtered.sortedBy { it.name.lowercase() } else filtered
@@ -641,8 +642,8 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                 if (favorites.contains(channel.streamUrl)) "★" else "☆",
                                 color = BrowserAccent,
                                 modifier = Modifier.clickable {
-                                    favorites = if (favorites.contains(channel.streamUrl)) favorites - channel.streamUrl
-                                    else favorites + channel.streamUrl
+                                    favorites = if (favorites.contains(channel.streamUrl)) favorites - favoriteKey(channel.streamUrl)
+                                    else favorites + favoriteKey(channel.streamUrl)
                                     saveFavoriteUrls(context, favorites)
                                 }
                             )
@@ -655,18 +656,37 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     }
 }
 
+private fun favoriteKey(streamUrl: String): String =
+    MessageDigest.getInstance("SHA-256")
+        .digest(streamUrl.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
+
 private fun loadFavoriteUrls(context: Context): Set<String> {
-    val raw = context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE)
-        .getString("urls", "[]") ?: "[]"
+    val prefs = context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE)
+    val raw = prefs.getString("urls", "[]") ?: "[]"
     return try {
         val array = JSONArray(raw)
-        (0 until array.length()).map { array.optString(it) }.filter { it.isNotBlank() }.toSet()
+        val stored = (0 until array.length())
+            .map { array.optString(it) }
+            .filter { it.isNotBlank() }
+        // Older versions stored full stream URLs, which can contain provider credentials.
+        // Convert them to SHA-256 fingerprints and immediately remove the plaintext URLs.
+        val fingerprints = stored.map { value ->
+            if (value.matches(Regex("[0-9a-fA-F]{64}"))) value.lowercase()
+            else favoriteKey(value)
+        }.toSet()
+        if (fingerprints != stored.toSet()) {
+            val migrated = JSONArray()
+            fingerprints.forEach { migrated.put(it) }
+            prefs.edit().putString("urls", migrated.toString()).apply()
+        }
+        fingerprints
     } catch (_: Exception) { emptySet() }
 }
 
-private fun saveFavoriteUrls(context: Context, urls: Set<String>) {
+private fun saveFavoriteUrls(context: Context, fingerprints: Set<String>) {
     val array = JSONArray()
-    urls.forEach { array.put(it) }
+    fingerprints.forEach { array.put(it) }
     context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE)
         .edit().putString("urls", array.toString()).apply()
 }
