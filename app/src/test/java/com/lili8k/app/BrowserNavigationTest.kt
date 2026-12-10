@@ -40,4 +40,12 @@ class BrowserNavigationTest {
         org.junit.Assert.assertNotEquals(key, favoriteKey(url + "/other"))
     }
 
+
+    @Test
+    fun networkStatusSupportsWifiAndWiredEthernet() {
+        assertEquals(true, isSupportedNetworkConnected(hasWifi = true, hasEthernet = false))
+        assertEquals(true, isSupportedNetworkConnected(hasWifi = false, hasEthernet = true))
+        assertEquals(false, isSupportedNetworkConnected(hasWifi = false, hasEthernet = false))
+    }
+
 }
