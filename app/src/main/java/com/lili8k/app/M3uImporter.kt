@@ -9,7 +9,8 @@ data class M3uChannel(
     val name: String,
     val streamUrl: String,
     val group: String,
-    val logo: String
+    val logo: String,
+    val archiveHours: Int = 0
 )
 
 data class M3uImportResult(
