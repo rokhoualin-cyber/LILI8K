@@ -126,124 +126,117 @@ private fun LiliHome() {
         } else if (selected in listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY")) {
             ChannelBrowserScreen(section = selected, onBack = { selected = "HOME" })
         } else {
-            Row(Modifier.fillMaxSize().padding(start = 30.dp, end = 24.dp, top = 20.dp, bottom = 18.dp)) {
-                Column(Modifier.weight(1f).fillMaxHeight()) {
+            Box(Modifier.fillMaxSize()) {
+                // Soft cinematic light fields: the full display remains the background.
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.radialGradient(
+                            colors = listOf(Purple.copy(alpha = .25f), Color.Transparent),
+                            center = androidx.compose.ui.geometry.Offset(0f, 0f),
+                            radius = 1050f
+                        )
+                    )
+                )
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.radialGradient(
+                            colors = listOf(Green.copy(alpha = .13f), Color.Transparent),
+                            center = androidx.compose.ui.geometry.Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
+                            radius = 980f
+                        )
+                    )
+                )
+                Column(
+                    Modifier.fillMaxSize().padding(start = 34.dp, end = 38.dp, top = 24.dp, bottom = 24.dp)
+                ) {
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("LILI8K", color = SoftWhite, fontSize = 27.sp,
-                                fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-                            Text("CINEMA  •  LIVE  •  ENTERTAINMENT", color = Green,
-                                fontSize = 9.sp, letterSpacing = 1.7.sp)
+                            Text(
+                                "LILI8K",
+                                color = SoftWhite,
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = 4.sp
+                            )
+                            Text(
+                                "CINEMA  •  LIVE",
+                                color = Green.copy(alpha = .9f),
+                                fontSize = 8.sp,
+                                letterSpacing = 2.4.sp
+                            )
                         }
                         Text(
-                            (if (networkConnected) "● CONNECTÉ" else "○ HORS LIGNE") + "     $currentTime",
-                            color = if (networkConnected) Green else SoftWhite.copy(alpha = .72f),
-                            fontSize = 11.sp, fontWeight = FontWeight.SemiBold
+                            (if (networkConnected) "●" else "○") + "   $currentTime",
+                            color = if (networkConnected) Green else SoftWhite.copy(alpha = .7f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
                         )
                     }
-                    Spacer(Modifier.height(42.dp))
-                    Text("BIENVENUE DANS", color = SoftWhite.copy(alpha = .7f),
-                        fontSize = 12.sp, letterSpacing = 3.sp)
-                    Text("VOTRE UNIVERS", color = SoftWhite, fontSize = 35.sp,
-                        fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                    Text("CINÉMA & TÉLÉVISION", color = Green, fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        "Retrouvez vos chaînes en direct, vos films et vos séries au même endroit.",
-                        color = SoftWhite.copy(alpha = .82f), fontSize = 13.sp,
-                        lineHeight = 20.sp, modifier = Modifier.widthIn(max = 430.dp)
-                    )
-                    Spacer(Modifier.height(22.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(
-                            "▶  REGARDER EN DIRECT",
-                            color = Night, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.background(Green, RoundedCornerShape(7.dp))
-                                .clickable { selected = "LIVE TV" }
-                                .padding(horizontal = 18.dp, vertical = 13.dp)
-                        )
-                        Text(
-                            "＋  ABONNEMENTS",
-                            color = SoftWhite, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.border(1.dp, SoftWhite.copy(alpha = .55f), RoundedCornerShape(7.dp))
-                                .clickable { selected = "SETTINGS" }
-                                .padding(horizontal = 18.dp, vertical = 13.dp)
-                        )
-                    }
+
                     Spacer(Modifier.weight(1f))
-                    Text("À DÉCOUVRIR", color = SoftWhite, fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                    Spacer(Modifier.height(12.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(listOf(
-                            "NOUVEAUTÉS" to "Les derniers ajouts",
-                            "FILMS POPULAIRES" to "À voir maintenant",
-                            "SÉRIES" to "Vos épisodes préférés",
-                            "SPORT EN DIRECT" to "Toute l’action"
-                        )) { item ->
-                            Column(
-                                Modifier.width(176.dp).height(82.dp)
-                                    .background(
-                                        Brush.linearGradient(listOf(Purple.copy(alpha = .42f), Green.copy(alpha = .18f))),
-                                        RoundedCornerShape(9.dp)
-                                    )
-                                    .border(1.dp, SoftWhite.copy(alpha = .13f), RoundedCornerShape(9.dp))
-                                    .clickable {
-                                        selected = when (item.first) {
-                                            "FILMS POPULAIRES" -> "FILMS"
-                                            "SÉRIES" -> "SERIES"
-                                            "SPORT EN DIRECT" -> "SPORT"
-                                            else -> "LIVE TV"
-                                        }
-                                    }
-                                    .padding(13.dp),
-                                verticalArrangement = Arrangement.Bottom
-                            ) {
-                                Text(item.first, color = SoftWhite, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.height(4.dp))
-                                Text(item.second, color = SoftWhite.copy(alpha = .7f), fontSize = 9.sp)
+
+                    Column(Modifier.widthIn(max = 520.dp)) {
+                        Text(
+                            "YOUR WORLD OF ENTERTAINMENT",
+                            color = SoftWhite.copy(alpha = .68f),
+                            fontSize = 10.sp,
+                            letterSpacing = 3.sp
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "CINEMA. LIVE. YOU.",
+                            color = SoftWhite,
+                            fontSize = 31.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.sp
+                        )
+                    }
+
+                    Spacer(Modifier.weight(1f))
+
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(22.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            listOf(
+                                "LIVE TV" to "LIVE TV",
+                                "FILMS" to "FILMS",
+                                "SERIES" to "SERIES",
+                                "KIDS" to "KIDS",
+                                "SPORT" to "SPORT",
+                                "REPLAY" to "REPLAY"
+                            ).forEach { item ->
+                                val active = selected == item.first
+                                Text(
+                                    item.second,
+                                    color = if (active) Green else SoftWhite.copy(alpha = .84f),
+                                    fontSize = 10.sp,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    letterSpacing = 1.sp,
+                                    modifier = Modifier
+                                        .clickable { selected = item.first }
+                                        .padding(vertical = 9.dp)
+                                )
                             }
                         }
-                    }
-                }
-                Spacer(Modifier.width(28.dp))
-                Column(
-                    Modifier.width(112.dp).fillMaxHeight()
-                        .background(Color(0x44090818), RoundedCornerShape(16.dp))
-                        .padding(horizontal = 9.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    sections.filter { it != "HOME" }.forEach { item ->
-                        val active = selected == item
                         Text(
-                            item,
-                            color = if (active) Green else SoftWhite.copy(alpha = .82f),
-                            fontSize = 10.sp,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            modifier = Modifier.fillMaxWidth()
-                                .background(if (active) Purple.copy(alpha = .24f) else Color.Transparent, RoundedCornerShape(7.dp))
-                                .border(if (active) 1.dp else 0.dp,
-                                    if (active) Green.copy(alpha = .7f) else Color.Transparent,
-                                    RoundedCornerShape(7.dp))
-                                .clickable { selected = item }
-                                .padding(vertical = 12.dp, horizontal = 5.dp)
+                            "RÉGLAGES",
+                            color = SoftWhite.copy(alpha = .62f),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 1.sp,
+                            modifier = Modifier.clickable { selected = "SETTINGS" }.padding(start = 18.dp, vertical = 9.dp)
                         )
-                        Spacer(Modifier.height(5.dp))
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "RÉGLAGES",
-                        color = SoftWhite.copy(alpha = .68f), fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.fillMaxWidth()
-                            .clickable { selected = "SETTINGS" }
-                            .padding(vertical = 12.dp, horizontal = 5.dp)
-                    )
                 }
             }
         }
