@@ -148,7 +148,15 @@ private fun LiliHome() {
         } else if (selected == "SETTINGS") {
             SubscriptionScreen(onBack = { selected = "HOME" })
         } else if (selected == "SPORT") {
-            SportCenterScreen(onBack = { selected = "HOME" })
+            SportCenterScreen(
+                onBack = { selected = "HOME" },
+                onOpenSportDocs = { selected = "DOCUMENTAIRES SPORT" }
+            )
+        } else if (selected == "DOCUMENTAIRES" || selected == "DOCUMENTAIRES SPORT") {
+            DocumentaryScreen(
+                onBack = { selected = if (selected == "DOCUMENTAIRES SPORT") "SPORT" else "HOME" },
+                sportOnly = selected == "DOCUMENTAIRES SPORT"
+            )
         } else if (selected in listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "REPLAY")) {
             ChannelBrowserScreen(section = selected, onBack = { selected = "HOME" })
         } else {
@@ -279,6 +287,16 @@ private fun LiliHome() {
                                 subtitle = "Chaînes jeunesse détectées dans votre abonnement",
                                 section = "KIDS",
                                 onOpen = { selected = "KIDS" }
+                            )
+                            Text(
+                                "DOCUMENTAIRES  ·  NATURE, HISTOIRE, SCIENCES, ESPACE",
+                                color = Green, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { selected = "DOCUMENTAIRES" }.padding(vertical = 8.dp)
+                            )
+                            Text(
+                                "DOCUMENTAIRES SPORT  ·  JOUEURS, CLUBS, COMPÉTITIONS",
+                                color = Green, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { selected = "DOCUMENTAIRES SPORT" }.padding(vertical = 8.dp)
                             )
                             Spacer(Modifier.height(24.dp))
                         }
