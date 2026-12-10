@@ -24,8 +24,10 @@ internal fun validateSubscriptionFields(
     if (!uri.scheme.equals("http", true) && !uri.scheme.equals("https", true)) {
         return "L'adresse doit commencer par http:// ou https://."
     }
-    if (uri.host.isNullOrBlank() || uri.rawUserInfo != null) {
-        return "Adresse du serveur invalide. Vérifiez le nom d'hôte."
+    if (uri.host.isNullOrBlank() || uri.rawUserInfo != null ||
+        (uri.port != -1 && uri.port !in 1..65535)
+    ) {
+        return "Adresse du serveur invalide. Vérifiez le nom d'hôte et le port."
     }
 
     return when (type.uppercase()) {
