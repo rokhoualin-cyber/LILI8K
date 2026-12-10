@@ -8,6 +8,11 @@ import java.net.URLEncoder
 data class StalkerAccount(val portal: String, val mac: String)
 
 object StalkerImporter {
+    fun testConnection(account: StalkerAccount) {
+        validate(account)
+        handshake(account)
+    }
+
     fun loadChannels(account: StalkerAccount): List<M3uChannel> {
         validate(account)
         val token = handshake(account)
