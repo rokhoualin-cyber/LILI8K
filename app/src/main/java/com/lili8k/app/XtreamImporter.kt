@@ -21,7 +21,7 @@ data class EpgProgram(
 
 object XtreamImporter {
     fun testConnection(account: XtreamAccount) {
-        require(account.server.startsWith("http://") || account.server.startsWith("https://")) {
+        require(account.server.startsWith("http://", ignoreCase = true) || account.server.startsWith("https://", ignoreCase = true)) {
             "L'adresse du serveur doit commencer par http:// ou https://."
         }
         require(account.username.isNotBlank() && account.password.isNotBlank()) {
