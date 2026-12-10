@@ -1,0 +1,150 @@
+package com.lili8k.app
+
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+
+private val BrowserBg = Color(0xFF090914)
+private val BrowserText = Color(0xFFF4F1FF)
+private val BrowserAccent = Color(0xFF45E0A2)
+
+@Composable
+fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var channels by remember { mutableStateOf<List<M3uChannel>>(emptyList()) }
+    var selectedIndex by remember { mutableIntStateOf(-1) }
+    var query by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Chargement de la playlist…") }
+    var loading by remember { mutableStateOf(true) }
+    val player = remember { ExoPlayer.Builder(context).build() }
+
+    LaunchedEffect(section) {
+        try {
+            val url = latestM3uUrl(context)
+            if (url == null) {
+                status = "Aucun abonnement M3U importé. Ajoutez d'abord une playlist dans les paramètres."
+            } else {
+                val parsed = withContext(Dispatchers.IO) { M3uImporter.downloadAndParse(url) }
+                channels = when (section) {
+                    "FILMS" -> parsed.channels.filter { isFilm(it) }
+                    "SERIES" -> parsed.channels.filter { isSeries(it) }
+                    else -> parsed.channels.filterNot { isFilm(it) || isSeries(it) }
+                }
+                status = if (channels.isEmpty()) "Aucun élément dans cette catégorie." else "${channels.size} éléments disponibles"
+            }
+        } catch (e: Exception) {
+            status = "Impossible de charger la playlist : ${e.message ?: "erreur inconnue"}"
+        } finally {
+            loading = false
+        }
+    }
+
+    DisposableEffect(player) {
+        onDispose { player.release() }
+    }
+
+    val visibleChannels = remember(channels, query) {
+        if (query.isBlank()) channels else channels.filter { it.name.contains(query, ignoreCase = true) || it.group.contains(query, ignoreCase = true) }
+    }
+
+    Column(Modifier.fillMaxSize().background(BrowserBg).padding(16.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(section.replace("_", " "), color = BrowserText, fontSize = 21.sp)
+            Text("RETOUR", color = BrowserAccent, modifier = Modifier.clickable { onBack() }.padding(6.dp))
+        }
+        Text(status, color = BrowserText.copy(alpha = .7f), fontSize = 12.sp)
+        if (selectedIndex >= 0 && selectedIndex < channels.size) {
+            AndroidView(
+                factory = { ctx -> PlayerView(ctx).apply { this.player = player; useController = true } },
+                update = { it.player = player },
+                modifier = Modifier.fillMaxWidth().height(210.dp).padding(top = 10.dp)
+            )
+            Text(channels[selectedIndex].name, color = BrowserText, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = {
+                    if (selectedIndex > 0) {
+                        selectedIndex--
+                        player.setMediaItem(MediaItem.fromUri(channels[selectedIndex].streamUrl))
+                        player.prepare(); player.play()
+                    }
+                }, enabled = selectedIndex > 0) { Text("PRÉCÉDENT") }
+                Button(onClick = {
+                    if (selectedIndex < channels.lastIndex) {
+                        selectedIndex++
+                        player.setMediaItem(MediaItem.fromUri(channels[selectedIndex].streamUrl))
+                        player.prepare(); player.play()
+                    }
+                }, enabled = selectedIndex < channels.lastIndex) { Text("SUIVANT") }
+                TextButton(onClick = { player.pause(); selectedIndex = -1 }) { Text("FERMER", color = BrowserAccent) }
+            }
+        }
+        OutlinedTextField(
+            value = query, onValueChange = { query = it },
+            label = { Text("Rechercher") }, singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+        )
+        if (loading) {
+            CircularProgressIndicator(color = BrowserAccent)
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(visibleChannels) { channel ->
+                    Row(
+                        Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(8.dp))
+                            .clickable {
+                                val index = channels.indexOf(channel)
+                                selectedIndex = index
+                                player.setMediaItem(MediaItem.fromUri(channel.streamUrl))
+                                player.prepare()
+                                player.play()
+                            }.padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(channel.name, color = BrowserText, fontSize = 13.sp, maxLines = 1)
+                            if (channel.group.isNotBlank()) Text(channel.group, color = BrowserText.copy(alpha = .55f), fontSize = 10.sp)
+                        }
+                        Text("▶", color = BrowserAccent)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun latestM3uUrl(context: Context): String? {
+    val raw = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+        .getString("items", "[]") ?: "[]"
+    return try {
+        val array = JSONArray(raw)
+        (array.length() - 1 downTo 0).firstNotNullOfOrNull { index ->
+            val item = array.getJSONObject(index)
+            item.optString("server").takeIf { item.optString("type") == "M3U" && it.isNotBlank() }
+        }
+    } catch (_: Exception) { null }
+}
+
+private fun isFilm(channel: M3uChannel) =
+    (channel.group + " " + channel.name).contains(Regex("movie|movies|film|vod", RegexOption.IGNORE_CASE))
+
+private fun isSeries(channel: M3uChannel) =
+    (channel.group + " " + channel.name).contains(Regex("series|serie|tv show|saison|episode", RegexOption.IGNORE_CASE))
