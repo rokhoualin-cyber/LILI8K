@@ -7,6 +7,7 @@ Application IPTV Android et Android TV — interface principale en français.
 - Connexion Xtream Codes : Live TV, films, séries et épisodes.
 - Connexion Stalker Portal : chaînes Live, catalogue VOD et premiers essais de séries (selon middleware).
 - Lecteur vidéo Media3 avec commandes de lecture et navigation précédent/suivant.
+- Guide électronique des programmes (EPG) Xtream pour les chaînes Live, lorsque le serveur fournit les données.
 - Recherche dans les listes et favoris locaux.
 - Gestion locale de plusieurs abonnements, suppression et sélection de l'abonnement actif.
 - Contrôle parental local par PIN et filtre de mots-clés pour contenus adultes.
