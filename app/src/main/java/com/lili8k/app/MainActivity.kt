@@ -78,7 +78,7 @@ private fun LiliHome() {
     }
     var backgroundIndex by remember {
         mutableIntStateOf(context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
-            .getInt("background_index", 0).coerceIn(0, 59))
+            .getInt("background_index", 0).coerceIn(0, lili8kHomeBackgroundImages().lastIndex))
     }
     val backgrounds = remember { lili8kBackgroundPalettes() }
     LaunchedEffect(Unit) {
@@ -88,13 +88,13 @@ private fun LiliHome() {
     LaunchedEffect(Unit) {
         while (true) {
             delay(60_000)
-            backgroundIndex = (backgroundIndex + 1) % backgrounds.size
+            backgroundIndex = (backgroundIndex + 1) % lili8kHomeBackgroundImages().size
         }
     }
     LaunchedEffect(selected) {
         if (selected == "HOME") {
             backgroundIndex = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
-                .getInt("background_index", backgroundIndex).coerceIn(0, backgrounds.lastIndex)
+                .getInt("background_index", backgroundIndex).coerceIn(0, lili8kHomeBackgroundImages().lastIndex)
         }
     }
 
@@ -138,115 +138,74 @@ private fun LiliHome() {
             ChannelBrowserScreen(section = selected, onBack = { selected = "HOME" })
         } else {
             Box(Modifier.fillMaxSize()) {
-                // Soft cinematic light fields: the full display remains the background.
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.radialGradient(
-                            colors = listOf(Purple.copy(alpha = .25f), Color.Transparent),
-                            center = androidx.compose.ui.geometry.Offset(0f, 0f),
-                            radius = 1050f
-                        )
-                    )
+                AsyncImage(
+                    model = lili8kHomeBackgroundImages()[backgroundIndex % lili8kHomeBackgroundImages().size],
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().alpha(0.94f)
                 )
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.radialGradient(
-                            colors = listOf(Green.copy(alpha = .13f), Color.Transparent),
-                            center = androidx.compose.ui.geometry.Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
-                            radius = 980f
-                        )
-                    )
-                )
-                Column(
-                    Modifier.fillMaxSize().padding(start = 34.dp, end = 38.dp, top = 24.dp, bottom = 24.dp)
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
+                    0f to Color(0xF0090914), 0.42f to Color(0x99090914),
+                    0.72f to Color(0x33090914), 1f to Color(0xB0090914)
+                )))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                    0f to Color(0x66090914), 0.42f to Color.Transparent, 1f to Color(0xE6090914)
+                )))
+                Column(Modifier.fillMaxSize().padding(start = 42.dp, end = 42.dp, top = 30.dp, bottom = 30.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Image(painter = painterResource(id = R.drawable.lili8k_logo_mark), contentDescription = "LILI8K", modifier = Modifier.size(48.dp))
+                        Spacer(Modifier.width(13.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(
-                                "LILI8K",
-                                color = SoftWhite,
-                                fontSize = 26.sp,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 4.sp
-                            )
-                            Text(
-                                "CINEMA  •  LIVE",
-                                color = Green.copy(alpha = .9f),
-                                fontSize = 8.sp,
-                                letterSpacing = 2.4.sp
-                            )
+                            Text("LILI8K", color = SoftWhite, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
+                            Text("CINÉMA  •  LIVE  •  SÉRIES", color = Green, fontSize = 8.sp, letterSpacing = 2.1.sp)
                         }
-                        Text(
-                            (if (networkConnected) "●" else "○") + "   $currentTime",
-                            color = if (networkConnected) Green else SoftWhite.copy(alpha = .7f),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-
-                    Spacer(Modifier.weight(1f))
-
-                    Column(Modifier.widthIn(max = 520.dp)) {
-                        Text(
-                            "YOUR WORLD OF ENTERTAINMENT",
-                            color = SoftWhite.copy(alpha = .68f),
-                            fontSize = 10.sp,
-                            letterSpacing = 3.sp
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            "CINEMA. LIVE. YOU.",
-                            color = SoftWhite,
-                            fontSize = 31.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.sp
-                        )
-                    }
-
-                    Spacer(Modifier.weight(1f))
-
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(22.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.background(Color.Black.copy(alpha = .28f), RoundedCornerShape(30.dp))
+                                .border(1.dp, SoftWhite.copy(alpha = .18f), RoundedCornerShape(30.dp))
+                                .padding(horizontal = 17.dp, vertical = 10.dp)
                         ) {
-                            listOf(
-                                "LIVE TV" to "LIVE TV",
-                                "FILMS" to "FILMS",
-                                "SERIES" to "SERIES",
-                                "KIDS" to "KIDS",
-                                "SPORT" to "SPORT",
-                                "REPLAY" to "REPLAY"
-                            ).forEach { item ->
-                                val active = selected == item.first
-                                Text(
-                                    item.second,
-                                    color = if (active) Green else SoftWhite.copy(alpha = .84f),
-                                    fontSize = 10.sp,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                    letterSpacing = 1.sp,
-                                    modifier = Modifier
-                                        .clickable { selected = item.first }
-                                        .padding(vertical = 9.dp)
-                                )
-                            }
+                            Text(if (networkConnected) "●" else "○", color = if (networkConnected) Green else SoftWhite.copy(alpha = .65f), fontSize = 9.sp)
+                            Spacer(Modifier.width(10.dp))
+                            Text(currentTime, color = SoftWhite, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
                         }
-                        Text(
-                            "RÉGLAGES",
-                            color = SoftWhite.copy(alpha = .62f),
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Medium,
-                            letterSpacing = 1.sp,
-                            modifier = Modifier.clickable { selected = "SETTINGS" }.padding(horizontal = 18.dp, vertical = 9.dp)
-                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                        Column(Modifier.weight(1f).padding(bottom = 12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.width(34.dp).height(2.dp).background(Green))
+                                Spacer(Modifier.width(10.dp))
+                                Text("VOTRE UNIVERS DE DIVERTISSEMENT", color = Green, fontSize = 9.sp, letterSpacing = 2.5.sp)
+                            }
+                            Spacer(Modifier.height(15.dp))
+                            Text("LE GRAND\nSPECTACLE.", color = SoftWhite, fontSize = 42.sp, lineHeight = 45.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+                            Spacer(Modifier.height(10.dp))
+                            Text("Tout ce que vous aimez. Au même endroit.", color = SoftWhite.copy(alpha = .78f), fontSize = 12.sp)
+                            Spacer(Modifier.height(24.dp))
+                            Text("DÉCOUVRIR  →", color = Green, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp,
+                                modifier = Modifier.clickable { selected = "LIVE TV" }.border(1.dp, Green.copy(alpha = .65f), RoundedCornerShape(30.dp)).padding(horizontal = 19.dp, vertical = 12.dp))
+                        }
+                        Column(Modifier.width(190.dp).padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY").forEachIndexed { index, item ->
+                                val active = selected == item
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .then(if (active) Modifier.background(Color.White.copy(alpha = .13f), RoundedCornerShape(10.dp))
+                                            .border(1.dp, Green.copy(alpha = .8f), RoundedCornerShape(10.dp)) else Modifier)
+                                        .clickable { selected = item }.padding(horizontal = 14.dp, vertical = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("0" + (index + 1).toString(), color = if (active) Green else SoftWhite.copy(alpha = .38f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(item, color = if (active) SoftWhite else SoftWhite.copy(alpha = .82f), fontSize = 11.sp,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, letterSpacing = 1.2.sp)
+                                    if (active) { Spacer(Modifier.weight(1f)); Text("›", color = Green, fontSize = 18.sp) }
+                                }
+                            }
+                            Text("RÉGLAGES", color = SoftWhite.copy(alpha = .58f), fontSize = 9.sp, letterSpacing = 1.5.sp,
+                                modifier = Modifier.align(Alignment.End).clickable { selected = "SETTINGS" }.padding(top = 8.dp, end = 12.dp))
+                        }
                     }
                 }
             }
