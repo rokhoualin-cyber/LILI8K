@@ -20,6 +20,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
@@ -102,6 +103,32 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
         onDispose { player.release() }
     }
 
+    // Sauvegarde périodique de la position pour reprendre les films et épisodes.
+    LaunchedEffect(section, selectedIndex, channels) {
+        if (section in listOf("FILMS", "SERIES") && selectedIndex in channels.indices) {
+            val historyKey = channels[selectedIndex].streamUrl
+            while (true) {
+                delay(5_000)
+                val position = player.currentPosition
+                val duration = player.duration
+                if (position > 15_000 && duration > 0) {
+                    savePlaybackPosition(context, historyKey, position, duration)
+                }
+            }
+        }
+    }
+
+
+    fun playSelectedStream(streamUrl: String, historyKey: String = streamUrl) {
+        player.setMediaItem(MediaItem.fromUri(streamUrl))
+        if (section in listOf("FILMS", "SERIES")) {
+            val resumeAt = loadPlaybackPosition(context, historyKey)
+            if (resumeAt > 15_000) player.seekTo(resumeAt)
+        }
+        player.prepare()
+        player.play()
+    }
+
     val visibleChannels = remember(channels, query, favorites, showFavorites) {
         channels.filter { channel ->
             (!showFavorites || favorites.contains(channel.streamUrl)) &&
@@ -136,8 +163,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                     if (selectedIndex > 0) {
                         selectedIndex--
                         epgPrograms = emptyList()
-                        player.setMediaItem(MediaItem.fromUri(channels[selectedIndex].streamUrl))
-                        player.prepare(); player.play()
+                        playSelectedStream(channels[selectedIndex].streamUrl)
                     }
                 }, enabled = selectedIndex > 0) { Text("PRÉCÉDENT") }
                 Button(onClick = {
@@ -218,9 +244,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                                     )
                                                 }
                                                 selectedIndex = index
-                                                player.setMediaItem(MediaItem.fromUri(stream))
-                                                player.prepare()
-                                                player.play()
+                                                playSelectedStream(stream, channel.streamUrl)
                                                 status = "Replay lancé : retour de ${minOf(2, channel.archiveHours.takeIf { it > 0 } ?: 2)} h, selon l'archive du fournisseur."
                                             } catch (e: Exception) {
                                                 status = "Replay indisponible : ${e.message ?: "erreur inconnue"}"
@@ -269,9 +293,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                                     )
                                                 }
                                                 selectedIndex = index
-                                                player.setMediaItem(MediaItem.fromUri(stream))
-                                                player.prepare()
-                                                player.play()
+                                                playSelectedStream(stream, channel.streamUrl)
                                             } catch (e: Exception) {
                                                 status = "Lecture de la série impossible : " + (e.message ?: "erreur inconnue")
                                             } finally {
@@ -294,9 +316,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                                     )
                                                 }
                                                 selectedIndex = index
-                                                player.setMediaItem(MediaItem.fromUri(stream))
-                                                player.prepare()
-                                                player.play()
+                                                playSelectedStream(stream, channel.streamUrl)
                                             } catch (e: Exception) {
                                                 status = "Lecture du film impossible : ${e.message ?: "erreur inconnue"}"
                                             } finally {
@@ -333,9 +353,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                     status = "Flux vidéo indisponible pour cet élément."
                                 } else {
                                     selectedIndex = index
-                                    player.setMediaItem(MediaItem.fromUri(channel.streamUrl))
-                                    player.prepare()
-                                    player.play()
+                                    playSelectedStream(channel.streamUrl)
                                 }
                             }.padding(12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -435,4 +453,21 @@ private fun isSportContent(channel: M3uChannel): Boolean {
     val label = (channel.name + " " + channel.group).lowercase()
     return listOf("sport", "sports", "football", "soccer", "tennis", "basket", "rugby", "f1", "formula")
         .any { label.contains(it) }
+}
+
+
+private fun loadPlaybackPosition(context: Context, streamKey: String): Long {
+    val key = "position_${streamKey.hashCode()}"
+    return context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
+        .getLong(key, 0L)
+}
+
+private fun savePlaybackPosition(context: Context, streamKey: String, position: Long, duration: Long) {
+    val prefs = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
+    val key = "position_${streamKey.hashCode()}"
+    if (duration > 0 && position >= duration - 10_000) {
+        prefs.edit().remove(key).apply()
+    } else {
+        prefs.edit().putLong(key, position).apply()
+    }
 }
