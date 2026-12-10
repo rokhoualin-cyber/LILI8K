@@ -17,7 +17,7 @@ Application IPTV Android et Android TV — interface principale en français.
 
 ## Limites et travaux de validation
 - Le transfert QR actuel est local au réseau Wi-Fi ; le transfert à distance par Internet n'est pas encore intégré.
-- Le Replay est actuellement implémenté pour les serveurs Xtream qui exposent l'archive ; le format timeshift et la fenêtre disponible varient selon le fournisseur.
+- Le Replay est actuellement implémenté pour les serveurs Xtream qui exposent l'archive ; le format timeshift et la fenêtre disponible varient selon le fournisseur. La durée d'archive annoncée par le serveur est prise en compte pour éviter de demander une période supérieure à celle déclarée.
 - Le filtre adulte repose sur des mots-clés et ne garantit pas une détection complète.
 - Les portails Stalker varient : VOD, séries et lecture doivent être testés avec plusieurs middleware réels.
 - Les catégories M3U sont estimées à partir des noms et groupes fournis par la playlist.
