@@ -136,15 +136,7 @@ private fun LiliHome() {
             modifier = Modifier.fillMaxSize().alpha(0.48f)
         )
         if (intro) {
-            Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Image(painter = painterResource(id = R.drawable.lili8k_logo_mark), contentDescription = "LILI8K", modifier = Modifier.size(112.dp))
-                Spacer(Modifier.height(14.dp))
-                Text("LILI8K", color = SoftWhite, fontSize = 38.sp, fontWeight = FontWeight.Black, letterSpacing = 6.sp)
-                Text("YOUR CINEMA WORLD", color = SoftWhite.copy(alpha = .72f), fontSize = 11.sp, letterSpacing = 3.sp)
-            }
+            IntroCinemaScreen()
         } else if (selectedPlatform != null) {
             ChannelBrowserScreen(section = "FILMS", onBack = { selectedPlatform = null }, platformBrand = selectedPlatform)
         } else if (selected == "SETTINGS") {
