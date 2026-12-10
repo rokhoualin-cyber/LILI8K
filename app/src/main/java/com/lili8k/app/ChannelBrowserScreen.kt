@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +45,9 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     var epgStatus by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Chargement de la playlist…") }
     var loading by remember { mutableStateOf(true) }
+    var playbackError by remember { mutableStateOf("") }
+    var lastStreamUrl by remember { mutableStateOf("") }
+    var lastHistoryKey by remember { mutableStateOf("") }
     val player = remember { ExoPlayer.Builder(context).build() }
 
     LaunchedEffect(section) {
@@ -103,7 +107,24 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     }
 
     DisposableEffect(player) {
-        onDispose { player.release() }
+        val listener = object : Player.Listener {
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                playbackError = when (error.errorCode) {
+                    androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                    androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_TIMEOUT ->
+                        "Connexion réseau interrompue. Vérifiez Internet puis réessayez."
+                    androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+                    androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ->
+                        "Flux multimédia invalide ou format non pris en charge."
+                    else -> "Lecture impossible (" + error.errorCodeName + "). Vérifiez le lien ou contactez le fournisseur."
+                }
+            }
+        }
+        player.addListener(listener)
+        onDispose {
+            player.removeListener(listener)
+            player.release()
+        }
     }
 
     // Sauvegarde périodique de la position pour reprendre les films et épisodes.
@@ -123,6 +144,9 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
 
 
     fun playSelectedStream(streamUrl: String, historyKey: String = streamUrl) {
+        playbackError = ""
+        lastStreamUrl = streamUrl
+        lastHistoryKey = historyKey
         player.setMediaItem(MediaItem.fromUri(streamUrl))
         if (section in listOf("FILMS", "SERIES")) {
             val resumeAt = loadPlaybackPosition(context, historyKey)
@@ -164,6 +188,14 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().height(210.dp).padding(top = 10.dp)
             )
             Text(channels[selectedIndex].name, color = BrowserText, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+            if (playbackError.isNotBlank()) {
+                Column(Modifier.fillMaxWidth().background(Color(0xFF351C25), RoundedCornerShape(8.dp)).padding(10.dp)) {
+                    Text(playbackError, color = Color(0xFFFFC4C4), fontSize = 12.sp)
+                    TextButton(onClick = {
+                        if (lastStreamUrl.isNotBlank()) playSelectedStream(lastStreamUrl, lastHistoryKey)
+                    }) { Text("RÉESSAYER LA LECTURE", color = BrowserAccent) }
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = {
                     if (selectedIndex > 0) {
