@@ -4,7 +4,7 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
-import android.util.Base64
+import java.util.Base64
 
 private const val PIN_HASH_ITERATIONS = 150_000
 private const val PIN_HASH_BITS = 256
@@ -17,8 +17,8 @@ internal fun hashParentalPin(pin: String): String {
     return listOf(
         PIN_HASH_PREFIX,
         PIN_HASH_ITERATIONS.toString(),
-        Base64.encodeToString(salt, Base64.NO_WRAP),
-        Base64.encodeToString(hash, Base64.NO_WRAP)
+        Base64.getEncoder().encodeToString(salt),
+        Base64.getEncoder().encodeToString(hash)
     ).joinToString("$")
 }
 
@@ -36,8 +36,8 @@ internal fun verifyParentalPin(pin: String, storedHash: String): Boolean {
     val parts = storedHash.split("$")
     if (parts.size != 4 || parts[0] != PIN_HASH_PREFIX) return false
     val iterations = parts[1].toIntOrNull()?.takeIf { it in 10_000..1_000_000 } ?: return false
-    val salt = runCatching { Base64.decode(parts[2], Base64.NO_WRAP) }.getOrNull() ?: return false
-    val expected = runCatching { Base64.decode(parts[3], Base64.NO_WRAP) }.getOrNull() ?: return false
+    val salt = runCatching { Base64.getDecoder().decode(parts[2]) }.getOrNull() ?: return false
+    val expected = runCatching { Base64.getDecoder().decode(parts[3]) }.getOrNull() ?: return false
     if (salt.size != 16 || expected.size != PIN_HASH_BITS / 8) return false
     val actual = runCatching { derivePinHash(pin, salt, iterations) }.getOrNull() ?: return false
     return MessageDigest.isEqual(actual, expected)
