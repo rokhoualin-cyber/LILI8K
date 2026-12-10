@@ -20,10 +20,16 @@ data class M3uImportResult(
 )
 
 object M3uImporter {
-    fun downloadAndParse(playlistUrl: String): M3uImportResult {
-        val validation = validateSubscriptionFields("M3U", "Playlist", playlistUrl, "", "", "")
+    internal fun normalizePlaylistUrl(playlistUrl: String): String {
+        val normalized = playlistUrl.trim()
+        val validation = validateSubscriptionFields("M3U", "Playlist", normalized, "", "", "")
         require(validation == null) { validation ?: "Adresse de playlist invalide." }
-        val connection = (URL(playlistUrl).openConnection() as HttpURLConnection).apply {
+        return normalized
+    }
+
+    fun downloadAndParse(playlistUrl: String): M3uImportResult {
+        val normalizedUrl = normalizePlaylistUrl(playlistUrl)
+        val connection = (URL(normalizedUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15000
             readTimeout = 20000
             requestMethod = "GET"
