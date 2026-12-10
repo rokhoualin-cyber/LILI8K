@@ -44,10 +44,9 @@ object StalkerImporter {
         val root = requestJson(account, token, query)
         val js = root.optJSONObject("js") ?: root
         val raw = js.optString("cmd").ifBlank { js.optString("url") }
-        val stream = raw.lineSequence().map { it.trim() }
+        return raw.lineSequence().map { it.trim().removePrefix("ffmpeg ").trim() }
             .firstOrNull { it.startsWith("http://", true) || it.startsWith("https://", true) }
             ?: throw IllegalStateException("Le portail n'a pas fourni de lien vidéo valide.")
-        return stream.removePrefix("ffmpeg ")
     }
 
     private fun handshake(account: StalkerAccount): String {
