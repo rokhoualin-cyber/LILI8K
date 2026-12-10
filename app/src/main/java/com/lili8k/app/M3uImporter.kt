@@ -27,40 +27,69 @@ object M3uImporter {
         return normalized
     }
 
-    fun downloadAndParse(playlistUrl: String): M3uImportResult {
-        val normalizedUrl = normalizePlaylistUrl(playlistUrl)
-        val connection = (URL(normalizedUrl).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15000
-            readTimeout = 20000
-            requestMethod = "GET"
-            setRequestProperty("User-Agent", "LILI8K/0.3 Android")
-            instanceFollowRedirects = true
+    internal fun isSameHttpOrigin(fromUrl: String, toUrl: String): Boolean {
+        return try {
+            val from = URL(fromUrl)
+            val to = URL(toUrl)
+            from.protocol.equals(to.protocol, ignoreCase = true) &&
+                (from.protocol.equals("http", true) || from.protocol.equals("https", true)) &&
+                from.host.equals(to.host, ignoreCase = true) &&
+                (if (from.port == -1) from.defaultPort else from.port) ==
+                (if (to.port == -1) to.defaultPort else to.port)
+        } catch (_: Exception) {
+            false
         }
-        try {
-            val code = connection.responseCode
-            if (code !in 200..299) throw IllegalStateException("Le serveur a répondu HTTP $code")
-            val contentType = connection.contentType.orEmpty()
-            if (contentType.contains("text/html", ignoreCase = true)) {
-                throw IllegalStateException("Le lien renvoie une page Web, pas une playlist M3U.")
+    }
+
+    fun downloadAndParse(playlistUrl: String): M3uImportResult {
+        var currentUrl = normalizePlaylistUrl(playlistUrl)
+        var redirects = 0
+        while (true) {
+            val connection = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15000
+                readTimeout = 20000
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", "LILI8K/0.3 Android")
+                instanceFollowRedirects = false
             }
-            val text = connection.inputStream.use { input ->
-                val output = ByteArrayOutputStream()
-                val buffer = ByteArray(8192)
-                var total = 0
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    total += count
-                    if (total > 15 * 1024 * 1024) {
-                        throw IllegalStateException("Playlist trop volumineuse (limite 15 Mo).")
+            try {
+                val code = connection.responseCode
+                if (code in listOf(301, 302, 303, 307, 308)) {
+                    val location = connection.getHeaderField("Location")
+                        ?: throw IllegalStateException("Redirection M3U invalide : adresse absente.")
+                    if (redirects >= 5) throw IllegalStateException("Trop de redirections pour cette playlist.")
+                    val target = URL(URL(currentUrl), location).toExternalForm()
+                    if (!isSameHttpOrigin(currentUrl, target)) {
+                        throw IllegalStateException("Redirection vers un autre serveur refusée pour protéger l'adresse et le jeton de la playlist.")
                     }
-                    output.write(buffer, 0, count)
+                    currentUrl = target
+                    redirects++
+                    continue
                 }
-                output.toString(Charsets.UTF_8.name()).removePrefix("\uFEFF")
+                if (code !in 200..299) throw IllegalStateException("Le serveur a répondu HTTP $code")
+                val contentType = connection.contentType.orEmpty()
+                if (contentType.contains("text/html", ignoreCase = true)) {
+                    throw IllegalStateException("Le lien renvoie une page Web, pas une playlist M3U.")
+                }
+                val text = connection.inputStream.use { input ->
+                    val output = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > 15 * 1024 * 1024) {
+                            throw IllegalStateException("Playlist trop volumineuse (limite 15 Mo).")
+                        }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toString(Charsets.UTF_8.name()).removePrefix("\uFEFF")
+                }
+                return parse(text)
+            } finally {
+                connection.disconnect()
             }
-            return parse(text)
-        } finally {
-            connection.disconnect()
         }
     }
 
