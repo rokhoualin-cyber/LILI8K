@@ -96,7 +96,24 @@ private fun settingsCopy(language: String, french: String): String {
         "Nouveau PIN (4 à 8 chiffres)" to ("رمز PIN جديد (4 إلى 8 أرقام)" to "New PIN (4 to 8 digits)"),
         "PIN actuel / vérification" to ("رمز PIN الحالي / التحقق" to "Current PIN / verification"),
         "Aucun abonnement enregistré" to ("لا يوجد اشتراك محفوظ" to "No subscription saved"),
-        "Connexion Wi-Fi" to ("اتصال Wi-Fi" to "Wi-Fi connection")
+        "Connexion Wi-Fi" to ("اتصال Wi-Fi" to "Wi-Fi connection"),
+        "Ajoutez une source IPTV que vous êtes autorisé à utiliser." to ("أضف مصدر IPTV تملك حق استخدامه." to "Add an IPTV source you are authorized to use."),
+        "PLAYLIST ANALYSÉE" to ("تم تحليل قائمة التشغيل" to "PLAYLIST ANALYZED"),
+        "Les catégories sont estimées à partir des noms et groupes M3U." to ("يتم تقدير الفئات من الأسماء ومجموعات M3U." to "Categories are estimated from M3U names and groups."),
+        "Choisissez l'ambiance de départ. Le fond continue de changer automatiquement chaque minute." to ("اختر خلفية البداية. تتغير الخلفية تلقائياً كل دقيقة." to "Choose the starting look. The background keeps changing every minute."),
+        "SÉLECTIONNÉ" to ("محدد" to "SELECTED"),
+        "Scannez le QR avec un téléphone connecté au même Wi-Fi pour envoyer un abonnement au téléviseur." to ("امسح QR بهاتف متصل بنفس شبكة Wi-Fi لإرسال اشتراك إلى التلفاز." to "Scan the QR with a phone on the same Wi-Fi to send a subscription to the TV."),
+        "Bloquez les chaînes identifiées comme contenu adulte." to ("احظر القنوات المصنفة كمحتوى للبالغين." to "Block channels identified as adult content."),
+        "ENREGISTRER LE PIN" to ("حفظ رمز PIN" to "SAVE PIN"),
+        "HISTORIQUE DE LECTURE" to ("سجل المشاهدة" to "PLAYBACK HISTORY"),
+        "AUCUN ABONNEMENT ENREGISTRÉ" to ("لا يوجد اشتراك محفوظ" to "NO SUBSCRIPTION SAVED"),
+        "Réinitialise les préférences sans supprimer abonnements, favoris ou historique." to ("يعيد ضبط التفضيلات دون حذف الاشتراكات أو المفضلة أو السجل." to "Resets preferences without deleting subscriptions, favorites or history."),
+        "EFFACER LES FAVORIS ?" to ("مسح المفضلة؟" to "CLEAR FAVORITES?"),
+        "EFFACER L'HISTORIQUE ?" to ("مسح سجل المشاهدة؟" to "CLEAR HISTORY?"),
+        "CONFIRMER LA SUPPRESSION ?" to ("تأكيد الحذف؟" to "CONFIRM DELETION?"),
+        "EFFACER" to ("مسح" to "CLEAR"),
+        "RÉINITIALISER" to ("إعادة ضبط" to "RESET"),
+        "SÉLECTIONNÉ" to ("محدد" to "SELECTED")
     )
     val translated = translations[french] ?: return french
     return when (language) {
@@ -181,14 +198,14 @@ fun SubscriptionScreen(onBack: () -> Unit) {
 
     if (showClearFavoritesConfirm) {
         AlertDialog(onDismissRequest = { showClearFavoritesConfirm = false },
-            title = { Text("EFFACER LES FAVORIS ?") },
+            title = { Text(settingsCopy(language, "EFFACER LES FAVORIS ?")) },
             text = { Text("Les $favoritesCount favoris seront supprimés.") },
             confirmButton = { TextButton(onClick = {
                 context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE).edit().clear().apply()
                 favoritesCount = 0
                 showClearFavoritesConfirm = false
                 message = "Favoris effacés."
-            }) { Text("EFFACER", color = Color(0xFFFF8A8A)) } },
+            }) { Text(settingsCopy(language, "EFFACER"), color = Color(0xFFFF8A8A)) } },
             dismissButton = { TextButton(onClick = { showClearFavoritesConfirm = false }) { Text(settingsCopy(language, "ANNULER")) } })
     }
     if (showResetSettingsConfirm) {
@@ -205,13 +222,13 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 parentalEnabled = false; parentalPin = ""; parentalNewPin = ""
                 parentalMessage = "Paramètres réinitialisés. Abonnements et favoris conservés."
                 showResetSettingsConfirm = false
-            }) { Text("RÉINITIALISER", color = Color(0xFFFF8A8A)) } },
+            }) { Text(settingsCopy(language, "RÉINITIALISER"), color = Color(0xFFFF8A8A)) } },
             dismissButton = { TextButton(onClick = { showResetSettingsConfirm = false }) { Text(settingsCopy(language, "ANNULER")) } })
     }
     if (showClearHistoryConfirm) {
         AlertDialog(
             onDismissRequest = { showClearHistoryConfirm = false },
-            title = { Text("EFFACER L'HISTORIQUE ?") },
+            title = { Text(settingsCopy(language, "EFFACER L'HISTORIQUE ?")) },
             text = { Text("Les positions de reprise de $playbackHistoryCount film(s) ou épisode(s) seront supprimées. Cette action est irréversible.") },
             confirmButton = {
                 TextButton(onClick = {
@@ -220,7 +237,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     playbackHistoryCount = 0
                     showClearHistoryConfirm = false
                     message = "Historique de lecture effacé."
-                }) { Text("EFFACER", color = Color(0xFFFF8A8A)) }
+                }) { Text(settingsCopy(language, "EFFACER"), color = Color(0xFFFF8A8A)) }
             },
             dismissButton = {
                 TextButton(onClick = { showClearHistoryConfirm = false }) { Text(settingsCopy(language, "ANNULER")) }
@@ -231,7 +248,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     pendingDeleteSubscription?.let { target ->
         AlertDialog(
             onDismissRequest = { pendingDeleteSubscription = null },
-            title = { Text("CONFIRMER LA SUPPRESSION ?") },
+            title = { Text(settingsCopy(language, "CONFIRMER LA SUPPRESSION ?")) },
             text = { Text("Voulez-vous vraiment supprimer " + target.name + " ? Cette action ne peut pas être annulée.") },
             confirmButton = {
                 TextButton(onClick = {
@@ -264,7 +281,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(settingsCopy(language, "GESTION DES ABONNEMENTS"), color = SettingsWhite, fontSize = 22.sp)
-        Text("Ajoutez une source IPTV que vous êtes autorisé à utiliser.", color = SettingsWhite.copy(alpha = .7f), fontSize = 13.sp)
+        Text(settingsCopy(language, "Ajoutez une source IPTV que vous êtes autorisé à utiliser."), color = SettingsWhite.copy(alpha = .7f), fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("M3U", "XTREAM", "STALKER").forEach { option ->
                 Surface(color = if (type == option) SettingsPurple else Color(0xFF202033),
@@ -379,15 +396,15 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         if (message.isNotBlank()) Text(message, color = if (message.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsGreen, fontSize = 12.sp)
         importSummary?.let { result ->
             Column(Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(10.dp)).padding(12.dp)) {
-                Text("PLAYLIST ANALYSÉE", color = SettingsWhite, fontSize = 13.sp)
+                Text(settingsCopy(language, "PLAYLIST ANALYSÉE"), color = SettingsWhite, fontSize = 13.sp)
                 Text("${result.channels.size} flux au total", color = SettingsGreen, fontSize = 12.sp)
                 Text("Live : ${result.liveCount}  •  Films : ${result.movieCount}  •  Séries : ${result.seriesCount}", color = SettingsWhite, fontSize = 11.sp)
-                Text("Les catégories sont estimées à partir des noms et groupes M3U.", color = SettingsWhite.copy(alpha = .55f), fontSize = 10.sp)
+                Text(settingsCopy(language, "Les catégories sont estimées à partir des noms et groupes M3U."), color = SettingsWhite.copy(alpha = .55f), fontSize = 10.sp)
             }
         }
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text(settingsCopy(language, "APPARENCE DE L'ACCUEIL"), color = SettingsWhite, fontSize = 15.sp)
-        Text("Choisissez l'ambiance de départ. Le fond continue de changer automatiquement chaque minute.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        Text(settingsCopy(language, "Choisissez l'ambiance de départ. Le fond continue de changer automatiquement chaque minute."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             items((0 until 60).toList()) { index ->
                 val palette = backgroundPalettes[index]
@@ -405,7 +422,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             androidx.compose.ui.graphics.Brush.linearGradient(palette), RoundedCornerShape(6.dp)
                         ))
                         Text("FOND ${index + 1}", color = SettingsWhite, fontSize = 9.sp)
-                        if (selectedBackground == index) Text("SÉLECTIONNÉ", color = SettingsGreen, fontSize = 8.sp)
+                        if (selectedBackground == index) Text(settingsCopy(language, "SÉLECTIONNÉ"), color = SettingsGreen, fontSize = 8.sp)
                     }
                 }
             }
@@ -455,7 +472,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         }
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text(settingsCopy(language, "TRANSFERT D'ABONNEMENT PAR QR"), color = SettingsWhite, fontSize = 15.sp)
-        Text("Scannez le QR avec un téléphone connecté au même Wi-Fi pour envoyer un abonnement au téléviseur.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        Text(settingsCopy(language, "Scannez le QR avec un téléphone connecté au même Wi-Fi pour envoyer un abonnement au téléviseur."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         Button(onClick = {
             try {
                 qrServer?.stop()
@@ -512,7 +529,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         if (qrMessage.isNotBlank()) Text(qrMessage, color = SettingsGreen, fontSize = 10.sp)
 
         Text(settingsCopy(language, "CONTRÔLE PARENTAL"), color = SettingsWhite, fontSize = 15.sp)
-        Text("Bloquez les chaînes identifiées comme contenu adulte.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        Text(settingsCopy(language, "Bloquez les chaînes identifiées comme contenu adulte."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedTextField(
             value = parentalPin,
             onValueChange = { parentalPin = it.filter(Char::isDigit).take(8) },
@@ -544,7 +561,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         parentalNewPin = ""
                     }
                 }
-            }) { Text("ENREGISTRER LE PIN") }
+            }) { Text(settingsCopy(language, "ENREGISTRER LE PIN")) }
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Switch(checked = parentalEnabled, onCheckedChange = { enabled ->
                     val prefs = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
@@ -571,7 +588,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         Text(settingsCopy(language, "FAVORIS ET HISTORIQUE"), color = SettingsWhite, fontSize = 15.sp)
         Text("$favoritesCount favori(s) enregistré(s).", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedButton(onClick = { showClearFavoritesConfirm = true }, enabled = favoritesCount > 0, modifier = Modifier.fillMaxWidth()) { Text(settingsCopy(language, "EFFACER LES FAVORIS")) }
-        Text("HISTORIQUE DE LECTURE", color = SettingsWhite, fontSize = 15.sp)
+        Text(settingsCopy(language, "HISTORIQUE DE LECTURE"), color = SettingsWhite, fontSize = 15.sp)
         Text("$playbackHistoryCount position(s) de reprise enregistrée(s).", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedButton(
             onClick = { showClearHistoryConfirm = true },
@@ -582,7 +599,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (subscriptions.isEmpty()) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(10.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("AUCUN ABONNEMENT ENREGISTRÉ", color = SettingsWhite, fontSize = 13.sp)
+                    Text(settingsCopy(language, "AUCUN ABONNEMENT ENREGISTRÉ"), color = SettingsWhite, fontSize = 13.sp)
                     Text("Ajoutez une source M3U, Xtream ou Stalker avec le formulaire ci-dessus. Elle apparaîtra ici après son enregistrement.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
                 }
             }
@@ -642,7 +659,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         Text("Android API ${Build.VERSION.SDK_INT} • ${context.packageName}", color = SettingsWhite.copy(alpha = .6f), fontSize = 10.sp)
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text(settingsCopy(language, "RÉINITIALISATION DES PARAMÈTRES"), color = SettingsWhite, fontSize = 15.sp)
-        Text("Réinitialise les préférences sans supprimer abonnements, favoris ou historique.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        Text(settingsCopy(language, "Réinitialise les préférences sans supprimer abonnements, favoris ou historique."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedButton(onClick = { showResetSettingsConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text(settingsCopy(language, "RÉINITIALISER LES PARAMÈTRES")) }
         TextButton(onClick = onBack) { Text(settingsCopy(language, "RETOUR À L'ACCUEIL"), color = SettingsGreen) }
         }
