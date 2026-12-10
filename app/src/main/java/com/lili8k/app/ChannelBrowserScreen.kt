@@ -170,8 +170,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                     if (selectedIndex < channels.lastIndex) {
                         selectedIndex++
                         epgPrograms = emptyList()
-                        player.setMediaItem(MediaItem.fromUri(channels[selectedIndex].streamUrl))
-                        player.prepare(); player.play()
+                        playSelectedStream(channels[selectedIndex].streamUrl)
                     }
                 }, enabled = selectedIndex < channels.lastIndex) { Text("SUIVANT") }
                 TextButton(onClick = { player.pause(); selectedIndex = -1; epgPrograms = emptyList() }) { Text("FERMER", color = BrowserAccent) }
