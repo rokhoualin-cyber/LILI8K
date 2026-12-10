@@ -101,7 +101,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             val result = withContext(Dispatchers.IO) { M3uImporter.downloadAndParse(server.trim()) }
                             importSummary = result
                             val entryName = name.trim().ifBlank { "Playlist M3U" }
-                            val existing = subscriptions.filterNot { it.server == server.trim() }
+                            val m3uKey = listOf("M3U", server.trim().trimEnd('/').lowercase(), "", "").joinToString("|")
+                            val existing = subscriptions.filterNot { subscriptionKey(it) == m3uKey }
                             subscriptions = existing + SavedSubscription(entryName, "M3U", server.trim(), "", "", "")
                             saveSubscriptions(context, subscriptions)
                             activeServer = server.trim()
