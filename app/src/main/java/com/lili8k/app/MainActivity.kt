@@ -308,7 +308,6 @@ internal fun streamingBrandColor(name: String): Color = when (name.uppercase()) 
 }
 
 @Composable
-@Composable
 private fun HomeContentRow(
     title: String,
     subtitle: String,
