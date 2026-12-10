@@ -11,6 +11,14 @@ data class XtreamAccount(
     val password: String
 )
 
+
+data class EpgProgram(
+    val title: String,
+    val description: String,
+    val start: String,
+    val end: String
+)
+
 object XtreamImporter {
     fun load(account: XtreamAccount, section: String): List<M3uChannel> {
         require(account.server.startsWith("http://") || account.server.startsWith("https://")) {
@@ -51,6 +59,41 @@ object XtreamImporter {
         }
     }
 
+
+
+    fun loadShortEpg(account: XtreamAccount, streamId: String): List<EpgProgram> {
+        require(streamId.isNotBlank()) { "Identifiant de chaîne manquant." }
+        val base = account.server.trimEnd('/') + "/player_api.php"
+        val url = base + "?username=${encode(account.username)}&password=${encode(account.password)}" +
+            "&action=get_short_epg&stream_id=${encode(streamId)}&limit=6"
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 12000
+            readTimeout = 18000
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "LILI8K/0.4 Android")
+        }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("Guide TV Xtream : HTTP $code")
+            val root = org.json.JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            val array = root.optJSONArray("epg_listings") ?: JSONArray()
+            fun decode(value: String): String = runCatching {
+                String(android.util.Base64.decode(value, android.util.Base64.DEFAULT), Charsets.UTF_8)
+            }.getOrDefault(value)
+            return (0 until array.length()).mapNotNull { index ->
+                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                val title = decode(item.optString("title")).ifBlank { "Programme sans titre" }
+                EpgProgram(
+                    title = title,
+                    description = decode(item.optString("description")),
+                    start = item.optString("start").ifBlank { item.optString("start_timestamp") },
+                    end = item.optString("end").ifBlank { item.optString("stop_timestamp") }
+                )
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
 
     fun loadEpisodes(account: XtreamAccount, seriesId: String): List<M3uChannel> {
         require(seriesId.isNotBlank()) { "Identifiant de série manquant." }
