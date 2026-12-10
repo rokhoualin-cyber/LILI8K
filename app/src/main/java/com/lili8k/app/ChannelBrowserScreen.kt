@@ -37,6 +37,8 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var favorites by remember { mutableStateOf(loadFavoriteUrls(context)) }
     var showFavorites by remember { mutableStateOf(false) }
+    var epgPrograms by remember { mutableStateOf<List<EpgProgram>>(emptyList()) }
+    var epgStatus by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Chargement de la playlist…") }
     var loading by remember { mutableStateOf(true) }
     val player = remember { ExoPlayer.Builder(context).build() }
@@ -126,6 +128,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                 Button(onClick = {
                     if (selectedIndex > 0) {
                         selectedIndex--
+                        epgPrograms = emptyList()
                         player.setMediaItem(MediaItem.fromUri(channels[selectedIndex].streamUrl))
                         player.prepare(); player.play()
                     }
@@ -133,11 +136,45 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                 Button(onClick = {
                     if (selectedIndex < channels.lastIndex) {
                         selectedIndex++
+                        epgPrograms = emptyList()
                         player.setMediaItem(MediaItem.fromUri(channels[selectedIndex].streamUrl))
                         player.prepare(); player.play()
                     }
                 }, enabled = selectedIndex < channels.lastIndex) { Text("SUIVANT") }
-                TextButton(onClick = { player.pause(); selectedIndex = -1 }) { Text("FERMER", color = BrowserAccent) }
+                TextButton(onClick = { player.pause(); selectedIndex = -1; epgPrograms = emptyList() }) { Text("FERMER", color = BrowserAccent) }
+            }
+            if (section in listOf("LIVE TV", "LIVE")) {
+                TextButton(onClick = {
+                    val source = latestBrowserSubscription(context)
+                    val current = channels.getOrNull(selectedIndex)
+                    if (source?.type != "XTREAM" || current == null) {
+                        epgStatus = "Guide TV disponible pour les chaînes Live Xtream."
+                    } else {
+                        val streamId = current.streamUrl.substringAfterLast("/").substringBefore(".")
+                        scope.launch {
+                            epgStatus = "Chargement du guide TV…"
+                            try {
+                                epgPrograms = withContext(Dispatchers.IO) {
+                                    XtreamImporter.loadShortEpg(
+                                        XtreamAccount(source.server, source.username, source.password), streamId
+                                    )
+                                }
+                                epgStatus = if (epgPrograms.isEmpty()) "Aucun programme EPG fourni par le serveur."
+                                    else "${epgPrograms.size} programmes à venir"
+                            } catch (e: Exception) {
+                                epgStatus = "Guide TV indisponible : ${e.message ?: "erreur"}"
+                            }
+                        }
+                    }
+                }) { Text("GUIDE TV / EPG", color = BrowserAccent) }
+            }
+            if (epgStatus.isNotBlank()) Text(epgStatus, color = BrowserText.copy(alpha = .75f), fontSize = 11.sp)
+            epgPrograms.forEach { program ->
+                Column(Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(6.dp)).padding(8.dp)) {
+                    Text(program.title, color = BrowserText, fontSize = 12.sp)
+                    Text("${program.start} – ${program.end}", color = BrowserAccent, fontSize = 10.sp)
+                    if (program.description.isNotBlank()) Text(program.description, color = BrowserText.copy(alpha = .65f), fontSize = 10.sp, maxLines = 2)
+                }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
