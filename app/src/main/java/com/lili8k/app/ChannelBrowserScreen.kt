@@ -10,6 +10,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusable
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
@@ -54,6 +62,9 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     var lastStreamUrl by remember { mutableStateOf("") }
     var lastHistoryKey by remember { mutableStateOf("") }
     val player = remember { ExoPlayer.Builder(context).build() }
+    val browserFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) { browserFocusRequester.requestFocus() }
 
     LaunchedEffect(section) {
         loading = true
@@ -230,7 +241,51 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
         if (sortAlphabetically) filtered.sortedBy { it.name.lowercase() } else filtered
     }
 
-    Column(Modifier.fillMaxSize().background(BrowserBg).padding(16.dp)) {
+    Column(
+        Modifier.fillMaxSize()
+            .background(BrowserBg)
+            .padding(16.dp)
+            .focusRequester(browserFocusRequester)
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (event.key) {
+                    Key.DirectionDown -> {
+                        selectedIndex = moveBrowserSelection(selectedIndex, 1, visibleChannels.size)
+                        true
+                    }
+                    Key.DirectionUp -> {
+                        selectedIndex = moveBrowserSelection(selectedIndex, -1, visibleChannels.size)
+                        true
+                    }
+                    Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
+                        if (visibleChannels.isNotEmpty()) {
+                            val target = selectedIndex.coerceIn(0, visibleChannels.lastIndex)
+                            val item = visibleChannels[target]
+                            val absoluteIndex = channels.indexOfFirst { it.streamUrl == item.streamUrl }
+                            if (absoluteIndex >= 0) playChannelAt(absoluteIndex)
+                        }
+                        true
+                    }
+                    Key.Back, Key.Escape -> {
+                        when {
+                            showFullScreenPlayer -> showFullScreenPlayer = false
+                            parentChannels != null -> {
+                                channels = parentChannels!!
+                                parentChannels = null
+                                selectedIndex = -1
+                                query = ""
+                                selectedGroup = null
+                                showFavorites = false
+                            }
+                            else -> onBack()
+                        }
+                        true
+                    }
+                    else -> false
+                }
+            }
+            .focusable()
+    ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(section.replace("_", " "), color = BrowserText, fontSize = 21.sp)
             Text("RETOUR", color = BrowserAccent, modifier = Modifier.clickable { onBack() }.padding(6.dp))
@@ -706,4 +761,11 @@ private fun clearPlaybackPosition(context: Context, streamKey: String) {
     val key = "position_${streamKey.hashCode()}"
     context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
         .edit().remove(key).apply()
+}
+
+
+internal fun moveBrowserSelection(currentIndex: Int, delta: Int, itemCount: Int): Int {
+    if (itemCount <= 0) return -1
+    if (currentIndex !in 0 until itemCount) return if (delta < 0) itemCount - 1 else 0
+    return (currentIndex + delta).coerceIn(0, itemCount - 1)
 }
