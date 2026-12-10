@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -18,7 +20,7 @@ val hasReleaseSigning = listOf(
 val releaseKeystoreFile = if (hasReleaseSigning) {
     rootProject.layout.buildDirectory.file("signing/lili8k-release.jks").get().asFile.apply {
         parentFile.mkdirs()
-        writeBytes(java.util.Base64.getDecoder().decode(releaseStoreBase64!!))
+        writeBytes(Base64.getDecoder().decode(releaseStoreBase64!!))
     }
 } else {
     null
