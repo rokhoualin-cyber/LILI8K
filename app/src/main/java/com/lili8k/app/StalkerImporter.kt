@@ -206,7 +206,8 @@ object StalkerImporter {
 }
 
 
-internal fun stalkerPageIdentity(identifiers: List<String>): String = identifiers.joinToString("|")
+internal fun stalkerPageIdentity(identifiers: List<String>): String =
+    identifiers.joinToString(separator = "") { identifier -> "${identifier.length}:$identifier;" }
 
 internal fun isRepeatedStalkerPage(page: Int, identity: String, seenPages: Set<String>): Boolean =
     page > 1 && identity.isNotBlank() && identity in seenPages
