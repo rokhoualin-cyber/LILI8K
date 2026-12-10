@@ -67,7 +67,7 @@ private fun LiliHome() {
             delay(30_000)
         }
     }
-    var backgroundIndex by remember { mutableIntStateOf(0) }
+    var backgroundIndex by remember { mutableIntStateOf(context.getSharedPreferences("lili8k_appearance", android.content.Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, 2)) }
     val backgrounds = listOf(
         listOf(Color(0xFF201044), Color(0xFF081D25)),
         listOf(Color(0xFF30134A), Color(0xFF102B24)),
@@ -81,6 +81,12 @@ private fun LiliHome() {
         while (true) {
             delay(60_000)
             backgroundIndex = (backgroundIndex + 1) % backgrounds.size
+        }
+    }
+    LaunchedEffect(selected) {
+        if (selected == "HOME") {
+            backgroundIndex = context.getSharedPreferences("lili8k_appearance", android.content.Context.MODE_PRIVATE)
+                .getInt("background_index", backgroundIndex).coerceIn(0, backgrounds.lastIndex)
         }
     }
 
