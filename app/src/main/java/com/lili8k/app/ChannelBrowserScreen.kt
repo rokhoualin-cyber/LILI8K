@@ -11,6 +11,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -501,6 +503,22 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                             }.padding(12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
+                        if (channel.logo.isNotBlank()) {
+                            AsyncImage(
+                                model = channel.logo,
+                                contentDescription = channel.name,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(48.dp)
+                            )
+                        } else {
+                            Box(
+                                Modifier.size(48.dp).background(Color(0xFF292941), RoundedCornerShape(6.dp)),
+                                contentAlignment = androidx.compose.ui.Alignment.Center
+                            ) {
+                                Text("▶", color = BrowserAccent, fontSize = 16.sp)
+                            }
+                        }
+                        Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(channel.name, color = BrowserText, fontSize = 13.sp, maxLines = 1)
                             if (channel.group.isNotBlank()) Text(channel.group, color = BrowserText.copy(alpha = .55f), fontSize = 10.sp)
