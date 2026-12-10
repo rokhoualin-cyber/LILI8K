@@ -102,7 +102,10 @@ private fun LiliHome() {
     LaunchedEffect(Unit) {
         while (true) {
             delay(60_000)
-            backgroundIndex = (backgroundIndex + 1) % lili8kHomeBackgroundImages().size
+            val nextIndex = (backgroundIndex + 1) % lili8kHomeBackgroundImages().size
+            backgroundIndex = nextIndex
+            context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
+                .edit().putInt("background_index", nextIndex).apply()
         }
     }
     LaunchedEffect(selected) {
