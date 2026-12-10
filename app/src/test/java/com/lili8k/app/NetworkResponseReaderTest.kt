@@ -1,0 +1,35 @@
+package com.lili8k.app
+
+import java.io.ByteArrayInputStream
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class NetworkResponseReaderTest {
+    @Test
+    fun readsUtf8WithinLimit() {
+        val result = readLimitedUtf8(ByteArrayInputStream("chaîne العربية".toByteArray(Charsets.UTF_8)), 64)
+        assertEquals("chaîne العربية", result)
+    }
+
+    @Test
+    fun acceptsResponseExactlyAtLimit() {
+        val bytes = ByteArray(8) { 'a'.code.toByte() }
+        assertEquals("aaaaaaaa", readLimitedUtf8(ByteArrayInputStream(bytes), 8))
+    }
+
+    @Test
+    fun rejectsResponseLargerThanLimit() {
+        val bytes = ByteArray(9) { 'a'.code.toByte() }
+        assertThrows(IllegalStateException::class.java) {
+            readLimitedUtf8(ByteArrayInputStream(bytes), 8)
+        }
+    }
+
+    @Test
+    fun rejectsNonPositiveLimit() {
+        assertThrows(IllegalArgumentException::class.java) {
+            readLimitedUtf8(ByteArrayInputStream(byteArrayOf()), 0)
+        }
+    }
+}
