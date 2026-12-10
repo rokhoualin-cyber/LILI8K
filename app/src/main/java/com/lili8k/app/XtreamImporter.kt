@@ -61,6 +61,32 @@ object XtreamImporter {
 
 
 
+
+    fun loadReplayChannels(account: XtreamAccount): List<M3uChannel> {
+        val archived = requestArray(account, "get_live_streams").filter {
+            it.optString("tv_archive") == "1" || it.optInt("tv_archive") > 0 ||
+                it.optInt("tv_archive_duration") > 0
+        }
+        return archived.mapNotNull { item ->
+            val id = item.optString("stream_id")
+            val name = item.optString("name")
+            if (id.isBlank() || name.isBlank()) null else M3uChannel(
+                name = name,
+                streamUrl = "xtream-replay://$id",
+                group = "Replay disponible",
+                logo = item.optString("stream_icon")
+            )
+        }
+    }
+
+    fun buildReplayUrl(account: XtreamAccount, streamId: String, hoursAgo: Int = 2): String {
+        require(streamId.isNotBlank()) { "Identifiant de chaîne manquant." }
+        val start = java.text.SimpleDateFormat("yyyy-MM-dd:HH-mm", java.util.Locale.US).format(
+            java.util.Date(System.currentTimeMillis() - hoursAgo * 60L * 60L * 1000L)
+        )
+        return "${account.server.trimEnd('/')}/timeshift/${encode(account.username)}/${encode(account.password)}/$hoursAgo/$start/$streamId.ts"
+    }
+
     fun loadShortEpg(account: XtreamAccount, streamId: String): List<EpgProgram> {
         require(streamId.isNotBlank()) { "Identifiant de chaîne manquant." }
         val base = account.server.trimEnd('/') + "/player_api.php"
