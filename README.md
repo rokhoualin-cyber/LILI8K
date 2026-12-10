@@ -19,11 +19,15 @@ Construire une application IPTV organisée, stable et simple à utiliser sur té
 ## État du projet
 - [x] Dépôt GitHub créé.
 - [x] Documentation initiale ajoutée.
-- [ ] Architecture technique.
-- [ ] Interface utilisateur.
-- [ ] Intégration des sources IPTV.
-- [ ] Lecteur vidéo.
-- [ ] Tests et builds.
+- [x] Base Android avec interface Compose.
+- [x] Gestion locale des abonnements M3U / Xtream / Stalker.
+- [x] Téléchargement et analyse des playlists M3U / M3U8.
+- [x] Navigation initiale Live TV, Films et Séries.
+- [x] Lecteur Media3 avec lecture, pause et navigation précédent/suivant.
+- [ ] Connexion réelle Xtream Codes et Stalker Portal.
+- [ ] Recherche avancée, favoris et EPG.
+- [ ] Contrôle parental, QR et sauvegarde.
+- [ ] Tests sur téléphone et Android TV.
 
 ## Langue
 La langue principale de l'interface prévue est le français.
