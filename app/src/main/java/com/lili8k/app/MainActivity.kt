@@ -26,6 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private val Night = Color(0xFF090914)
 private val Purple = Color(0xFF8B5CF6)
@@ -48,6 +51,13 @@ private fun LiliHome() {
     val sections = listOf("HOME", "LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY")
     var selected by remember { mutableStateOf("HOME") }
     var intro by remember { mutableStateOf(true) }
+    var currentTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            currentTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+            delay(30_000)
+        }
+    }
     var backgroundIndex by remember { mutableIntStateOf(0) }
     val backgrounds = listOf(
         listOf(Color(0xFF201044), Color(0xFF081D25)),
@@ -90,7 +100,7 @@ private fun LiliHome() {
                         Text("LILI8K", color = SoftWhite, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
                         Text("CINEMA • LIVE • ENTERTAINMENT", color = Green, fontSize = 9.sp, letterSpacing = 1.5.sp)
                     }
-                    Text("●  Wi-Fi     12:00", color = SoftWhite.copy(alpha = .8f), fontSize = 12.sp)
+                    Text("●  Wi-Fi     $currentTime", color = SoftWhite.copy(alpha = .8f), fontSize = 12.sp)
                 }
                 Spacer(Modifier.height(24.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
