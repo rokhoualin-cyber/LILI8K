@@ -392,9 +392,11 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().height(210.dp).padding(top = 10.dp)
                     .clip(RoundedCornerShape(24.dp)).background(Color.Black)
             )
-            TextButton(onClick = { showFullScreenPlayer = true }, shape = CircleShape) {
-                Text("AGRANDIR LE LECTEUR", color = BrowserAccent)
-            }
+            IconButton(
+                onClick = { showFullScreenPlayer = true },
+                modifier = Modifier.size(42.dp).background(Color(0x553A5360), CircleShape)
+                    .border(1.dp, Color(0x6688BFB0), CircleShape)
+            ) { Text("⛶", color = BrowserAccent, fontSize = 22.sp) }
             if (showFullScreenPlayer) {
                 Dialog(
                     onDismissRequest = { showFullScreenPlayer = false },
@@ -406,12 +408,12 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                             update = { it.player = player },
                             modifier = Modifier.fillMaxSize()
                         )
-                        TextButton(
+                        IconButton(
                             onClick = { showFullScreenPlayer = false },
                             modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(12.dp)
-                        ) {
-                            Text("FERMER", color = BrowserAccent)
-                        }
+                                .size(44.dp).background(Color(0xAA17202A), CircleShape)
+                                .border(1.dp, BrowserAccent.copy(alpha = .75f), CircleShape)
+                        ) { Text("×", color = BrowserAccent, fontSize = 25.sp) }
                     }
                 }
             }
@@ -434,15 +436,23 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                 }) { Text("RECOMMENCER DEPUIS LE DÉBUT", color = BrowserAccent) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                IconButton(onClick = { if (selectedIndex > 0) playChannelAt(selectedIndex - 1) }, enabled = selectedIndex > 0) {
-                    Text("‹", color = BrowserText, fontSize = 30.sp)
-                }
-                IconButton(onClick = { if (selectedIndex < channels.lastIndex) playChannelAt(selectedIndex + 1) }, enabled = selectedIndex < channels.lastIndex) {
-                    Text("›", color = BrowserText, fontSize = 30.sp)
-                }
-                IconButton(onClick = { player.pause(); selectedIndex = -1; epgPrograms = emptyList() }) {
-                    Text("×", color = BrowserAccent, fontSize = 25.sp)
-                }
+                IconButton(
+                    onClick = { if (selectedIndex > 0) playChannelAt(selectedIndex - 1) },
+                    enabled = selectedIndex > 0,
+                    modifier = Modifier.size(44.dp).background(Color(0x553A5360), CircleShape)
+                        .border(1.dp, Color(0x6688BFB0), CircleShape)
+                ) { Text("‹", color = BrowserText, fontSize = 28.sp) }
+                IconButton(
+                    onClick = { if (selectedIndex < channels.lastIndex) playChannelAt(selectedIndex + 1) },
+                    enabled = selectedIndex < channels.lastIndex,
+                    modifier = Modifier.size(44.dp).background(Color(0x553A5360), CircleShape)
+                        .border(1.dp, Color(0x6688BFB0), CircleShape)
+                ) { Text("›", color = BrowserText, fontSize = 28.sp) }
+                IconButton(
+                    onClick = { player.pause(); selectedIndex = -1; epgPrograms = emptyList() },
+                    modifier = Modifier.size(44.dp).background(Color(0x553A5360), CircleShape)
+                        .border(1.dp, BrowserAccent.copy(alpha = .75f), CircleShape)
+                ) { Text("×", color = BrowserAccent, fontSize = 24.sp) }
             }
             if (section in listOf("LIVE TV", "LIVE")) {
                 TextButton(onClick = {
