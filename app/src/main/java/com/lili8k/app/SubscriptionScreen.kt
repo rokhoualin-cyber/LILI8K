@@ -211,7 +211,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     if (showClearFavoritesConfirm) {
         AlertDialog(onDismissRequest = { showClearFavoritesConfirm = false },
             title = { Text(settingsCopy(language, "EFFACER LES FAVORIS ?")) },
-            text = { Text("Les $favoritesCount favoris seront supprimés.") },
+            text = { Text("$favoritesCount " + settingsCopy(language, "Les favoris seront supprimés.")) },
             confirmButton = { TextButton(onClick = {
                 context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE).edit().clear().apply()
                 favoritesCount = 0
