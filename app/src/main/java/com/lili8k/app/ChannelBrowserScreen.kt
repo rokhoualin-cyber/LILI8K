@@ -312,7 +312,12 @@ private fun latestBrowserSubscription(context: Context): BrowserSubscription? {
         .getString("items", "[]") ?: "[]"
     return try {
         val array = JSONArray(raw)
-        (array.length() - 1 downTo 0).firstNotNullOfOrNull { index ->
+        val activeServer = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+            .getString("active_server", "").orEmpty()
+        val indices = (array.length() - 1 downTo 0).toList()
+        val activeIndex = indices.firstOrNull { array.optJSONObject(it)?.optString("server") == activeServer }
+        val chosenIndex = activeIndex ?: indices.firstOrNull()
+        chosenIndex?.let { index ->
             val item = array.getJSONObject(index)
             val type = item.optString("type")
             val server = item.optString("server")
