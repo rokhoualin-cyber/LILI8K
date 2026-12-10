@@ -26,7 +26,7 @@ object M3uImporter {
             connectTimeout = 15000
             readTimeout = 20000
             requestMethod = "GET"
-            setRequestProperty("User-Agent", "LILI8K/0.2 Android")
+            setRequestProperty("User-Agent", "LILI8K/0.3 Android")
             instanceFollowRedirects = true
         }
         try {
