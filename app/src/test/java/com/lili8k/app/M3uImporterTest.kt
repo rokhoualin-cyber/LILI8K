@@ -46,4 +46,23 @@ https://example.com/episode.mp4"""
         assertEquals(1, result.seriesCount)
         assertTrue(result.channels.size == 3)
     }
+    @Test
+    fun acceptsUtf8BomBeforePlaylistHeader() {
+        val result = M3uImporter.parse(
+            "\uFEFF#EXTM3U\n#EXTINF:-1,Channel\nhttps://example.com/live.m3u8"
+        )
+
+        assertEquals("Channel", result.channels.single().name)
+    }
+
+    @Test
+    fun rejectsContentWithoutM3uHeader() {
+        try {
+            M3uImporter.parse("#EXTINF:-1,Channel\nhttps://example.com/live.m3u8")
+            throw AssertionError("Expected invalid playlist to be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message.orEmpty().contains("#EXTM3U"))
+        }
+    }
+
 }
