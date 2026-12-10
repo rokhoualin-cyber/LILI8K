@@ -47,6 +47,21 @@ https://example.com/episode.mp4"""
         assertTrue(result.channels.size == 3)
     }
     @Test
+    fun recognizesArabicMovieAndSeriesGroups() {
+        val result = M3uImporter.parse(
+            """#EXTM3U
+#EXTINF:-1 group-title="أفلام",فيلم جديد
+https://example.com/movie.mp4
+#EXTINF:-1 group-title="مسلسلات",حلقة 1
+https://example.com/episode.mp4"""
+        )
+
+        assertEquals(0, result.liveCount)
+        assertEquals(1, result.movieCount)
+        assertEquals(1, result.seriesCount)
+    }
+
+    @Test
     fun acceptsUtf8BomBeforePlaylistHeader() {
         val result = M3uImporter.parse(
             "\uFEFF#EXTM3U\n#EXTINF:-1,Channel\nhttps://example.com/live.m3u8"
