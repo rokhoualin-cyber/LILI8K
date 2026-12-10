@@ -557,6 +557,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(visibleChannels) { channel ->
+                    val isPosterSection = section.uppercase() in listOf("FILMS", "SERIES")
                     Row(
                         Modifier.fillMaxWidth()
                             .background(
@@ -710,14 +711,25 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                 model = channel.logo,
                                 contentDescription = channel.name,
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(62.dp).clip(CircleShape)
+                                modifier = Modifier
+                                    .then(
+                                        if (isPosterSection) Modifier.size(width = 72.dp, height = 104.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                        else Modifier.size(62.dp).clip(CircleShape)
+                                    )
                             )
                         } else {
                             Box(
-                                Modifier.size(62.dp).background(
-                                    Brush.radialGradient(listOf(Color(0xFF315A58), Color(0xFF111B2B))),
-                                    CircleShape
-                                ),
+                                Modifier
+                                    .then(
+                                        if (isPosterSection) Modifier.size(width = 72.dp, height = 104.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                        else Modifier.size(62.dp).clip(CircleShape)
+                                    )
+                                    .background(
+                                        Brush.radialGradient(listOf(Color(0xFF315A58), Color(0xFF111B2B))),
+                                        if (isPosterSection) RoundedCornerShape(14.dp) else CircleShape
+                                    ),
                                 contentAlignment = androidx.compose.ui.Alignment.Center
                             ) {
                                 Text("▶", color = BrowserAccent, fontSize = 16.sp)
@@ -726,7 +738,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(channel.name, color = BrowserText, fontSize = 14.sp, maxLines = 1)
-                            if (channel.group.isNotBlank()) Text(channel.group, color = BrowserText.copy(alpha = .58f), fontSize = 10.sp, maxLines = 1)
+                            if (!isPosterSection && channel.group.isNotBlank()) Text(channel.group, color = BrowserText.copy(alpha = .58f), fontSize = 10.sp, maxLines = 1)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             val key = favoriteKey(channel.streamUrl)
