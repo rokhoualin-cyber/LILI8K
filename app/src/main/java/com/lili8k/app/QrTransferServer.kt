@@ -99,7 +99,7 @@ class QrTransferServer(
                         "<h2>Abonnement envoyé à LILI8K.</h2><p>Ce QR est maintenant désactivé. Vous pouvez fermer cette page.</p>")
                 }
             } catch (e: Exception) {
-                secureResponse(Response.Status.BAD_REQUEST, "text/plain", "Échec de réception : ${e.message ?: "erreur"}")
+                secureResponse(Response.Status.BAD_REQUEST, "text/plain", "Échec de réception. Vérifiez les champs et réessayez.")
             }
         } else {
             return secureResponse(Response.Status.NOT_FOUND, "text/plain", "Introuvable")
