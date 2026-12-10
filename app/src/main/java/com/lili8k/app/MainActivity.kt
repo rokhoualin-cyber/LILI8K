@@ -295,14 +295,15 @@ private fun LiliHome() {
                                         Text(
                                             streamingLogoWordmark(name),
                                             color = brandColor,
-                                            fontSize = when (name) {
-                                                "PRIME VIDEO", "PARAMOUNT+", "CRUNCHYROLL" -> 9.sp
-                                                "APPLE TV", "DISNEY+" -> 11.sp
-                                                else -> 13.sp
-                                            },
+                                            fontSize = 13.sp,
                                             fontWeight = FontWeight.Black,
-                                            maxLines = 1,
-                                            letterSpacing = if (name == "NETFLIX") 0.2.sp else 0.sp
+                                            maxLines = 1
+                                        )
+                                        AsyncImage(
+                                            model = streamingLogoUrl(name),
+                                            contentDescription = "$name logo",
+                                            contentScale = ContentScale.Fit,
+                                            modifier = Modifier.size(width = 42.dp, height = 28.dp)
                                         )
                                     }
                                 }
@@ -356,6 +357,35 @@ private fun LiliHome() {
     }
 }
 
+}
+
+private fun streamingLogoUrl(name: String): String {
+    val slug = when (name) {
+        "NETFLIX" -> "netflix"
+        "PRIME VIDEO" -> "primevideo"
+        "DISNEY+" -> "disneyplus"
+        "MAX" -> "max"
+        "APPLE TV" -> "appletv"
+        "PARAMOUNT+" -> "paramountplus"
+        "HULU" -> "hulu"
+        "PEACOCK" -> "peacock"
+        "CRUNCHYROLL" -> "crunchyroll"
+        "YOUTUBE" -> "youtube"
+        else -> return ""
+    }
+    val color = when (name) {
+        "NETFLIX" -> "E50914"
+        "PRIME VIDEO" -> "39A8FF"
+        "DISNEY+" -> "65AFFF"
+        "MAX" -> "8CB7FF"
+        "APPLE TV" -> "F1F5FA"
+        "PARAMOUNT+" -> "42A5F5"
+        "HULU" -> "1CE783"
+        "PEACOCK" -> "FFB44A"
+        "CRUNCHYROLL" -> "FF8A24"
+        else -> "FF3030"
+    }
+    return "https://cdn.simpleicons.org/$slug/$color"
 }
 
 private fun streamingLogoWordmark(name: String): String = when (name) {
