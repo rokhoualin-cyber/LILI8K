@@ -893,23 +893,31 @@ internal suspend fun loadHomeCatalog(context: Context, section: String): List<M3
                 "FILMS" -> parsed.channels.filter { isFilm(it) }
                 "SERIES" -> parsed.channels.filter { isSeries(it) }
                 "LIVE TV", "LIVE" -> parsed.channels.filterNot { isFilm(it) || isSeries(it) }
+                "SPORT" -> parsed.channels.filter { isSportContent(it) && !isFilm(it) && !isSeries(it) }
+                "KIDS" -> parsed.channels.filter { isKidsContent(it) && !isFilm(it) && !isSeries(it) }
                 else -> emptyList()
             }
         }
         "XTREAM" -> XtreamImporter.load(
-            XtreamAccount(source.server, source.username, source.password), section.uppercase()
+            XtreamAccount(source.server, source.username, source.password),
+            if (section.uppercase() in listOf("SPORT", "KIDS")) "LIVE TV" else section.uppercase()
         )
         "STALKER" -> when (section.uppercase()) {
             "FILMS" -> StalkerImporter.loadVodMovies(StalkerAccount(source.server, source.mac))
             "SERIES" -> StalkerImporter.loadSeries(StalkerAccount(source.server, source.mac))
-            "LIVE TV", "LIVE" -> StalkerImporter.loadChannels(StalkerAccount(source.server, source.mac))
+            "LIVE TV", "LIVE", "SPORT", "KIDS" -> StalkerImporter.loadChannels(StalkerAccount(source.server, source.mac))
             else -> emptyList()
         }
         else -> emptyList()
     }
     val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
         .getBoolean("adult_block", false)
-    filterAdultContent(loaded, blockAdult)
+    val safeCatalog = filterAdultContent(loaded, blockAdult)
+    when (section.uppercase()) {
+        "SPORT" -> safeCatalog.filter { isSportContent(it) }
+        "KIDS" -> safeCatalog.filter { isKidsContent(it) }
+        else -> safeCatalog
+    }
 }
 
 private fun isFilm(channel: M3uChannel) =
