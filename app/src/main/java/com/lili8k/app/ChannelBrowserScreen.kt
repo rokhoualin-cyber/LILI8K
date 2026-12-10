@@ -365,17 +365,8 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                     contentAlignment = androidx.compose.ui.Alignment.Center
                 ) { Text("‹", color = BrowserText, fontSize = 30.sp) }
                 Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(section.replace("_", " ").uppercase(), color = BrowserText, fontSize = 22.sp)
-                    Text("VOTRE ESPACE", color = BrowserAccent, fontSize = 9.sp, letterSpacing = 2.sp)
-                }
+                Text(section.replace("_", " ").uppercase(), color = BrowserText, fontSize = 22.sp)
             }
-            Box(
-                Modifier.size(38.dp).clip(CircleShape)
-                    .background(Color(0x553A5360))
-                    .border(1.dp, Color(0x6688BFB0), CircleShape),
-                contentAlignment = androidx.compose.ui.Alignment.Center
-            ) { Text("✦", color = BrowserAccent, fontSize = 17.sp) }
         }
         parentChannels?.let { previous ->
             Text("← RETOUR AUX SÉRIES", color = BrowserAccent,
@@ -441,14 +432,16 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                     }
                 }) { Text("RECOMMENCER DEPUIS LE DÉBUT", color = BrowserAccent) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = {
-                    if (selectedIndex > 0) playChannelAt(selectedIndex - 1)
-                }, enabled = selectedIndex > 0, shape = CircleShape) { Text("PRÉCÉDENT") }
-                Button(onClick = {
-                    if (selectedIndex < channels.lastIndex) playChannelAt(selectedIndex + 1)
-                }, enabled = selectedIndex < channels.lastIndex, shape = CircleShape) { Text("SUIVANT") }
-                TextButton(onClick = { player.pause(); selectedIndex = -1; epgPrograms = emptyList() }) { Text("FERMER", color = BrowserAccent) }
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                IconButton(onClick = { if (selectedIndex > 0) playChannelAt(selectedIndex - 1) }, enabled = selectedIndex > 0) {
+                    Text("‹", color = BrowserText, fontSize = 30.sp)
+                }
+                IconButton(onClick = { if (selectedIndex < channels.lastIndex) playChannelAt(selectedIndex + 1) }, enabled = selectedIndex < channels.lastIndex) {
+                    Text("›", color = BrowserText, fontSize = 30.sp)
+                }
+                IconButton(onClick = { player.pause(); selectedIndex = -1; epgPrograms = emptyList() }) {
+                    Text("×", color = BrowserAccent, fontSize = 25.sp)
+                }
             }
             if (section in listOf("LIVE TV", "LIVE")) {
                 TextButton(onClick = {
