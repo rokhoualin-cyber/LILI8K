@@ -32,7 +32,7 @@ internal object BackupCrypto {
             val encrypted = cipher.doFinal(plainText.toByteArray(StandardCharsets.UTF_8))
             return PREFIX + BaseEncoding.base64().encode(salt + nonce + encrypted)
         } finally {
-            password.fill('\\u0000')
+            password.fill('\u0000')
         }
     }
 
@@ -58,7 +58,7 @@ internal object BackupCrypto {
                 throw IllegalArgumentException("Mot de passe incorrect ou fichier modifié.")
             }
         } finally {
-            password.fill('\\u0000')
+            password.fill('\u0000')
         }
     }
 
