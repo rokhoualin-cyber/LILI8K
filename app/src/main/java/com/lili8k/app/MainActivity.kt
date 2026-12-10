@@ -290,10 +290,17 @@ internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
     "https://images.unsplash.com/photo-1761502479994-3a5e07ec243e?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400",
     "https://images.unsplash.com/photo-1751256088683-f97151341fe9?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400",
     "https://images.unsplash.com/photo-1786892898954-190756624b5c?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400",
-    "https://images.unsplash.com/photo-1755445477650-a362f70cc718?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
+    "https://images.unsplash.com/photo-1755445477650-a362f70cc718?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400",
+    "https://images.unsplash.com/photo-1593070103741-4d64f9bfa869?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1726089121009-1aa9eafbfcd0?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1587065324113-40b9611a50fb?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1600712221598-c643d85dff3b?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1714273709859-fb5613b0aaa7?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1506452305024-9d3f02d1c9b5?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1562060416-bdddc2165dd2?auto=format&fit=crop&fm=jpg&q=60&w=2400"
 )
 
-/** 60 distinct full-screen color treatments remain as the offline fallback. */
+/** Color palettes are a visual fallback only; they are not counted as photographic wallpapers. */
 internal fun lili8kBackgroundPalettes(): List<List<Color>> {
     val cinematicHues = listOf(
         258f, 276f, 292f, 310f, 330f, 345f, 8f, 22f, 34f, 45f,
