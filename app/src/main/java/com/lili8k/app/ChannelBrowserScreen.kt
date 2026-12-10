@@ -806,11 +806,11 @@ private fun saveFavoriteUrls(context: Context, fingerprints: Set<String>) {
         .edit().putString("urls", array.toString()).apply()
 }
 
-private data class BrowserSubscription(
+internal data class BrowserSubscription(
     val type: String, val server: String, val username: String, val password: String, val mac: String
 )
 
-private fun latestBrowserSubscription(context: Context): BrowserSubscription? {
+internal fun latestBrowserSubscription(context: Context): BrowserSubscription? {
     val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
     val encrypted = prefs.getString("items_secure", null)
     val raw = if (encrypted != null) {
@@ -841,6 +841,32 @@ private fun latestBrowserSubscription(context: Context): BrowserSubscription? {
             } else null
         }
     } catch (_: Exception) { null }
+}
+
+internal suspend fun loadHomeCatalog(context: Context, section: String): List<M3uChannel> = withContext(Dispatchers.IO) {
+    val source = latestBrowserSubscription(context) ?: return@withContext emptyList()
+    val loaded = when (source.type) {
+        "M3U" -> {
+            val parsed = M3uImporter.downloadAndParse(source.server)
+            when (section.uppercase()) {
+                "FILMS" -> parsed.channels.filter { isFilm(it) }
+                "SERIES" -> parsed.channels.filter { isSeries(it) }
+                else -> emptyList()
+            }
+        }
+        "XTREAM" -> XtreamImporter.load(
+            XtreamAccount(source.server, source.username, source.password), section.uppercase()
+        )
+        "STALKER" -> when (section.uppercase()) {
+            "FILMS" -> StalkerImporter.loadVodMovies(StalkerAccount(source.server, source.mac))
+            "SERIES" -> StalkerImporter.loadSeries(StalkerAccount(source.server, source.mac))
+            else -> emptyList()
+        }
+        else -> emptyList()
+    }
+    val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
+        .getBoolean("adult_block", false)
+    filterAdultContent(loaded, blockAdult)
 }
 
 private fun isFilm(channel: M3uChannel) =
