@@ -200,11 +200,14 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     DisposableEffect(qrServer) { onDispose { qrServer?.stop() } }
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
-        if (uri != null) backupMessage = runCatching {
-            context.contentResolver.openOutputStream(uri)?.use { it.write(BackupCrypto.encrypt(createLiliBackup(context, subscriptions), backupPassword.toCharArray()).toByteArray(Charsets.UTF_8)) }
-                ?: error("Impossible d'écrire le fichier.")
-            "Sauvegarde chiffrée créée. Conservez votre mot de passe : il sera nécessaire pour restaurer le fichier."
-        }.getOrElse { "Échec de la sauvegarde : ${it.message ?: "erreur"}" }.also { backupPassword = "" }
+        if (uri != null) {
+            backupMessage = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(BackupCrypto.encrypt(createLiliBackup(context, subscriptions), backupPassword.toCharArray()).toByteArray(Charsets.UTF_8)) }
+                    ?: error("Impossible d'écrire le fichier.")
+                "Sauvegarde chiffrée créée. Conservez votre mot de passe : il sera nécessaire pour restaurer le fichier."
+            }.getOrElse { "Échec de la sauvegarde : ${it.message ?: "erreur"}" }
+        }
+        backupPassword = ""
     }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) backupMessage = runCatching {
