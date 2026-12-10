@@ -67,12 +67,37 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var parentalNewPin by remember { mutableStateOf("") }
     var parentalEnabled by remember { mutableStateOf(context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).getBoolean("adult_block", false)) }
     var parentalMessage by remember { mutableStateOf("") }
+    var showClearHistoryConfirm by remember { mutableStateOf(false) }
+    var playbackHistoryCount by remember {
+        mutableIntStateOf(context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
+            .all.keys.count { it.startsWith("position_") })
+    }
     var selectedBackground by remember { mutableIntStateOf(context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, 2)) }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var qrServer by remember { mutableStateOf<QrTransferServer?>(null) }
     var qrMessage by remember { mutableStateOf("Le transfert QR fonctionne sur le même réseau Wi-Fi.") }
     val scope = rememberCoroutineScope()
     DisposableEffect(qrServer) { onDispose { qrServer?.stop() } }
+
+    if (showClearHistoryConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearHistoryConfirm = false },
+            title = { Text("EFFACER L'HISTORIQUE ?") },
+            text = { Text("Les positions de reprise de $playbackHistoryCount film(s) ou épisode(s) seront supprimées. Cette action est irréversible.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
+                        .edit().clear().apply()
+                    playbackHistoryCount = 0
+                    showClearHistoryConfirm = false
+                    message = "Historique de lecture effacé."
+                }) { Text("EFFACER", color = Color(0xFFFF8A8A)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearHistoryConfirm = false }) { Text("ANNULER") }
+            }
+        )
+    }
 
     pendingDeleteSubscription?.let { target ->
         AlertDialog(
@@ -367,6 +392,13 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             }
         }
         if (parentalMessage.isNotBlank()) Text(parentalMessage, color = SettingsGreen, fontSize = 11.sp)
+        Text("HISTORIQUE DE LECTURE", color = SettingsWhite, fontSize = 15.sp)
+        Text("$playbackHistoryCount position(s) de reprise enregistrée(s).", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        OutlinedButton(
+            onClick = { showClearHistoryConfirm = true },
+            enabled = playbackHistoryCount > 0,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("EFFACER L'HISTORIQUE DE LECTURE") }
         Text("MES ABONNEMENTS (${subscriptions.size})", color = SettingsWhite, fontSize = 15.sp)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
             if (subscriptions.isEmpty()) {
