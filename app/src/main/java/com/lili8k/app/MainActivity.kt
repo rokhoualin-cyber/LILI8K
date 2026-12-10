@@ -469,6 +469,16 @@ internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
     "https://images.unsplash.com/photo-1757997900698-946eaaa84e4c?auto=format&fit=crop&fm=jpg&q=60&w=2400",
     "https://images.unsplash.com/photo-1480585185531-5cd1470d9a95?auto=format&fit=crop&fm=jpg&q=60&w=2400",
     "https://images.unsplash.com/photo-1769981510180-7af78bfa1b55?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1783086558478-3e806c342c2b?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1778468404764-934671b9b23b?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1772090131833-f7db87feab28?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1661630804516-10393c1bb0a8?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1782672357077-bb3b4e7cde9e?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1650435331422-7a806b2b02c6?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1593887607281-9b2a5e1e1e12?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1671909014682-00ece1c2913f?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1728970381470-21d81c2b05b1?auto=format&fit=crop&fm=jpg&q=60&w=2400",
+    "https://images.unsplash.com/photo-1773979305737-d5d532f188a9?auto=format&fit=crop&fm=jpg&q=60&w=2400",
     "https://images.unsplash.com/photo-1776663124744-3206a165692f?auto=format&fit=crop&fm=jpg&q=60&w=2400"
 )
 
