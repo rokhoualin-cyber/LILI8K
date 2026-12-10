@@ -121,7 +121,6 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             }
         }
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
-        HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text("CONTRÔLE PARENTAL", color = SettingsWhite, fontSize = 15.sp)
         Text("Bloquez les chaînes identifiées comme contenu adulte.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedTextField(
