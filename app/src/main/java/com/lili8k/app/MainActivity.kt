@@ -73,7 +73,7 @@ private fun LiliHome() {
         }
     }
     var backgroundIndex by remember { mutableIntStateOf(context.getSharedPreferences("lili8k_appearance", android.content.Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, 59)) }
-    val backgrounds = lili8kBackgroundPalettes()
+    val backgrounds = remember { lili8kBackgroundPalettes() }
     LaunchedEffect(Unit) {
         delay(7000)
         intro = false
