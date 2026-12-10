@@ -184,12 +184,39 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                             Text(channel.name, color = BrowserText, fontSize = 13.sp, maxLines = 1)
                             if (channel.group.isNotBlank()) Text(channel.group, color = BrowserText.copy(alpha = .55f), fontSize = 10.sp)
                         }
-                        Text("▶", color = BrowserAccent)
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(
+                                if (favorites.contains(channel.streamUrl)) "★" else "☆",
+                                color = BrowserAccent,
+                                modifier = Modifier.clickable {
+                                    favorites = if (favorites.contains(channel.streamUrl)) favorites - channel.streamUrl
+                                    else favorites + channel.streamUrl
+                                    saveFavoriteUrls(context, favorites)
+                                }
+                            )
+                            Text("▶", color = BrowserAccent)
+                        }
                     }
                 }
             }
         }
     }
+}
+
+private fun loadFavoriteUrls(context: Context): Set<String> {
+    val raw = context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE)
+        .getString("urls", "[]") ?: "[]"
+    return try {
+        val array = JSONArray(raw)
+        (0 until array.length()).map { array.optString(it) }.filter { it.isNotBlank() }.toSet()
+    } catch (_: Exception) { emptySet() }
+}
+
+private fun saveFavoriteUrls(context: Context, urls: Set<String>) {
+    val array = JSONArray()
+    urls.forEach { array.put(it) }
+    context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE)
+        .edit().putString("urls", array.toString()).apply()
 }
 
 private data class BrowserSubscription(
