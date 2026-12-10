@@ -380,7 +380,11 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                     status = "${channels.size} séries disponibles"
                 }.padding(vertical = 8.dp))
         }
-        Text(status, color = BrowserText.copy(alpha = .7f), fontSize = 12.sp)
+        if (channels.isEmpty() || status.contains("impossible", ignoreCase = true) ||
+            status.contains("indisponible", ignoreCase = true) ||
+            status.contains("interrompue", ignoreCase = true)) {
+            Text(status, color = BrowserText.copy(alpha = .7f), fontSize = 12.sp)
+        }
         if (selectedIndex >= 0 && selectedIndex < channels.size) {
             AndroidView(
                 factory = { ctx -> PlayerView(ctx).apply { this.player = player; useController = true } },
