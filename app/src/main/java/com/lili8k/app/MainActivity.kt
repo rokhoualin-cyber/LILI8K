@@ -256,6 +256,18 @@ private fun LiliHome() {
                                 section = "SERIES",
                                 onOpen = { selected = "SERIES" }
                             )
+                            HomeContentRow(
+                                title = "SPORT EN DIRECT",
+                                subtitle = "Chaînes sportives détectées dans votre abonnement",
+                                section = "SPORT",
+                                onOpen = { selected = "SPORT" }
+                            )
+                            HomeContentRow(
+                                title = "ESPACE JEUNESSE",
+                                subtitle = "Chaînes jeunesse détectées dans votre abonnement",
+                                section = "KIDS",
+                                onOpen = { selected = "KIDS" }
+                            )
                             Spacer(Modifier.height(24.dp))
                         }
                         Spacer(Modifier.width(18.dp))
