@@ -206,11 +206,11 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             val raw = context.contentResolver.openInputStream(uri)?.use { input ->
                 val output = java.io.ByteArrayOutputStream()
                 val buffer = ByteArray(8192)
-                var total = 0
+                var total = 0L
                 while (true) {
                     val count = input.read(buffer)
                     if (count < 0) break
-                    total += count
+                    total += count.toLong()
                     require(total <= 2 * 1024 * 1024) { "Fichier de sauvegarde trop volumineux." }
                     output.write(buffer, 0, count)
                 }
@@ -749,15 +749,62 @@ private fun createLiliBackup(context: Context, subscriptions: List<SavedSubscrip
 private fun restoreLiliBackup(context: Context, raw: String): List<SavedSubscription> {
     val root = JSONObject(raw)
     require(root.optString("format") == "LILI8K_BACKUP" && root.optInt("version") == 1) { "Format de sauvegarde LILI8K non reconnu." }
-    val array = root.optJSONArray("subscriptions") ?: JSONArray()
+
+    // Validate the complete document before changing any local data.
+    val array = root.optJSONArray("subscriptions")
+        ?: throw IllegalArgumentException("Liste des abonnements absente ou invalide.")
+    require(array.length() <= 500) { "Trop d'abonnements dans le fichier." }
     val restored = (0 until array.length()).map { i ->
-        val item = array.getJSONObject(i)
-        SavedSubscription(item.optString("name"), item.optString("type"), item.optString("server"),
-            item.optString("username"), item.optString("password"), item.optString("mac"))
+        val item = array.optJSONObject(i)
+            ?: throw IllegalArgumentException("Abonnement invalide dans le fichier.")
+        val requiredFields = listOf("name", "type", "server", "username", "password", "mac")
+        require(requiredFields.all { item.has(it) && !item.isNull(it) && item.opt(it) is String }) {
+            "Champs d'abonnement invalides."
+        }
+        SavedSubscription(item.getString("name"), item.getString("type"), item.getString("server"),
+            item.getString("username"), item.getString("password"), item.getString("mac"))
     }
     require(restored.all { validateSubscriptionFields(it.type, it.name, it.server, it.username, it.password, it.mac) == null }) {
         "Le fichier contient un abonnement invalide."
     }
+
+    val settings = if (root.has("settings")) root.optJSONObject("settings")
+        ?: throw IllegalArgumentException("Paramètres de sauvegarde invalides.") else JSONObject()
+    if (settings.has("background_index")) require(settings.opt("background_index") is Number) { "Fond invalide." }
+    if (settings.has("language")) require(settings.opt("language") in listOf("fr", "ar", "en")) { "Langue invalide." }
+    if (settings.has("speed")) {
+        val speed = (settings.opt("speed") as? Number)?.toDouble()
+            ?: throw IllegalArgumentException("Vitesse de lecture invalide.")
+        require(speed.isFinite() && speed in 0.5..2.0) { "Vitesse de lecture invalide." }
+    }
+    listOf("audio_language", "subtitle_language").forEach { key ->
+        if (settings.has(key)) require(settings.opt(key) is String) { "Préférence audio invalide." }
+    }
+    listOf("subtitles_enabled", "adult_block").forEach { key ->
+        if (settings.has(key)) require(settings.opt(key) is Boolean) { "Option de sécurité invalide." }
+    }
+
+    val favoriteArray = if (root.has("favorites")) root.optJSONArray("favorites")
+        ?: throw IllegalArgumentException("Liste des favoris invalide.") else JSONArray()
+    require(favoriteArray.length() <= 10_000) { "Trop de favoris dans le fichier." }
+    for (i in 0 until favoriteArray.length()) {
+        val favorite = favoriteArray.opt(i)
+        require(favorite is String && favorite.isNotBlank() && favorite.length <= 8192) {
+            "Favori invalide dans le fichier."
+        }
+    }
+
+    val history = if (root.has("history")) root.optJSONObject("history")
+        ?: throw IllegalArgumentException("Historique invalide.") else JSONObject()
+    require(history.length() <= 5_000) { "Historique trop volumineux." }
+    history.keys().forEach { key ->
+        val value = history.opt(key)
+        require(key.matches(Regex("position_[0-9]+")) && value is Number &&
+            value.toDouble().isFinite() && value.toDouble() >= 0.0) {
+            "Entrée d'historique invalide."
+        }
+    }
+
     saveSubscriptions(context, restored)
     val active = restored.lastOrNull()
     val subscriptionPrefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
@@ -765,7 +812,6 @@ private fun restoreLiliBackup(context: Context, raw: String): List<SavedSubscrip
         .putString("active_server", active?.server.orEmpty())
         .putString("active_subscription_key", active?.let { subscriptionKey(it) }.orEmpty())
         .apply()
-    val settings = root.optJSONObject("settings") ?: JSONObject()
     context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).edit().putInt("background_index", settings.optInt("background_index", 0).coerceIn(0, 59)).apply()
     context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).edit().putString("language", settings.optString("language", "fr").takeIf { it in listOf("fr", "ar", "en") } ?: "fr").apply()
     context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).edit()
@@ -774,9 +820,7 @@ private fun restoreLiliBackup(context: Context, raw: String): List<SavedSubscrip
         .putString("subtitle_language", settings.optString("subtitle_language", ""))
         .putBoolean("subtitles_enabled", settings.optBoolean("subtitles_enabled", true)).apply()
     context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).edit().putBoolean("adult_block", settings.optBoolean("adult_block", false)).apply()
-    val favoriteArray = root.optJSONArray("favorites") ?: JSONArray()
     context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE).edit().putString("urls", favoriteArray.toString()).apply()
-    val history = root.optJSONObject("history") ?: JSONObject()
     val editor = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE).edit().clear()
     history.keys().forEach { key -> editor.putLong(key, history.optLong(key, 0L)) }
     editor.apply()
