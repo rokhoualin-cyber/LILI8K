@@ -67,7 +67,7 @@ object M3uImporter {
             val line = raw.trim()
             when {
                 line.startsWith("#EXTINF", ignoreCase = true) -> {
-                    name = line.substringAfter(',', "").trim().ifBlank { attribute(line, "tvg-name").ifBlank { "Chaîne sans nom" } }
+                    name = displayTitle(line).ifBlank { attribute(line, "tvg-name").ifBlank { "Chaîne sans nom" } }
                     group = attribute(line, "group-title")
                     logo = attribute(line, "tvg-logo")
                 }
@@ -86,6 +86,16 @@ object M3uImporter {
             .filter { matches(it, listOf("movie", "movies", "film", "vod")) }
         val liveCount = (channels.size - seriesItems.size - movieItems.size).coerceAtLeast(0)
         return M3uImportResult(channels, liveCount, movieItems.size, seriesItems.size)
+    }
+
+    /** Finds the EXTINF title separator without splitting commas inside quoted attributes. */
+    private fun displayTitle(line: String): String {
+        var quoted = false
+        line.forEachIndexed { index, character ->
+            if (character == '"') quoted = !quoted
+            else if (character == ',' && !quoted) return line.substring(index + 1).trim()
+        }
+        return ""
     }
 
     private fun String.containsAny(terms: List<String>): Boolean =
