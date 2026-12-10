@@ -25,4 +25,16 @@ class ContentCategoryFilterTest {
         assertFalse(isKidsContent(news))
         assertFalse(isSportContent(news))
     }
+    @Test
+    fun streamingShortcutMatchesOnlyNamedPlaylistMetadata() {
+        val netflix = M3uChannel("Netflix Action", "https://example.com/8", "Films", "")
+        val disney = M3uChannel("The Lion King", "https://example.com/9", "Disney+", "")
+        val ordinary = M3uChannel("The Matrix", "https://example.com/10", "Sci-Fi", "")
+
+        assertTrue(isPlatformCatalogMatch(netflix, "NETFLIX"))
+        assertTrue(isPlatformCatalogMatch(disney, "DISNEY+"))
+        assertFalse(isPlatformCatalogMatch(ordinary, "NETFLIX"))
+        assertFalse(isPlatformCatalogMatch(ordinary, "DISNEY+"))
+    }
+
 }
