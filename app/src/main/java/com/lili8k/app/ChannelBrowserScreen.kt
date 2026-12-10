@@ -468,9 +468,20 @@ private fun isSeries(channel: M3uChannel) =
     (channel.group + " " + channel.name).contains(Regex("series|serie|tv show|saison|episode", RegexOption.IGNORE_CASE))
 
 private fun isAdultContent(channel: M3uChannel): Boolean {
+    // Filtrage basé sur les libellés fournis par la playlist uniquement.
     val label = (channel.name + " " + channel.group).lowercase()
-    val terms = listOf("adult", "18+", "xxx", "porn", "erotic", "erotique", "sex", "hot girls")
-    return terms.any { term -> label.contains(term) }
+        .replace('_', ' ')
+        .replace('-', ' ')
+    val markers = listOf(
+        "adult", "adults", "18+", "18 plus", "xxx", "porn", "porno",
+        "pornographic", "erotic", "erotique", "erotica", "hentai",
+        "playboy", "blue movie", "adult only", "uncensored",
+        "contenu adulte", "pour adultes", "réservé aux adultes",
+        "للكبار", "للبالغين", "اباحي", "إباحي"
+    )
+    if (markers.any { marker -> label.contains(marker) }) return true
+    return Regex("""(^|\\s)(x{2,}|18\\s*\\+|xxx)(\\s|$)""", RegexOption.IGNORE_CASE)
+        .containsMatchIn(label)
 }
 
  
