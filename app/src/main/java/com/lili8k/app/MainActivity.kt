@@ -236,6 +236,12 @@ private fun LiliHome() {
                                 }
                             }
                             HomeContentRow(
+                                title = "CHAÎNES EN DIRECT",
+                                subtitle = "Chaînes réellement présentes dans votre abonnement",
+                                section = "LIVE TV",
+                                onOpen = { selected = "LIVE TV" }
+                            )
+                            HomeContentRow(
                                 title = "FILMS DISPONIBLES",
                                 subtitle = "Films réellement présents dans votre abonnement",
                                 section = "FILMS",
