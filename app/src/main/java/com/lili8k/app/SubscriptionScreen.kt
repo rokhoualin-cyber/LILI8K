@@ -51,6 +51,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var server by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
     var mac by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var editingSubscriptionKey by remember { mutableStateOf<String?>(null) }
@@ -120,7 +121,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         OutlinedTextField(value = server, onValueChange = { server = it }, label = { Text(if (type == "M3U") "URL M3U / M3U8" else if (type == "XTREAM") "URL du serveur" else "URL du portail") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         if (type == "XTREAM") {
             OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text("Nom d'utilisateur") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Mot de passe") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Mot de passe") }, visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { passwordVisible = !passwordVisible }) { Text(if (passwordVisible) "MASQUER" else "AFFICHER") } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         }
         if (type == "STALKER") {
             OutlinedTextField(value = mac, onValueChange = { mac = it }, label = { Text("Adresse MAC de l'appareil") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -204,7 +205,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 activeSubscriptionKey = subscriptionKey(newItem)
                 context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
                     .putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
-                name = ""; server = ""; username = ""; password = ""; mac = ""
+                name = ""; server = ""; username = ""; password = ""; passwordVisible = false; mac = ""
                 editingSubscriptionKey = null
                 message = "Abonnement enregistré sur cet appareil."
             }
@@ -354,6 +355,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                 server = item.server
                                 username = item.username
                                 password = item.password
+                                passwordVisible = false
                                 mac = item.mac
                                 message = "Modification de : ${item.name}"
                                 connectionMessage = ""
