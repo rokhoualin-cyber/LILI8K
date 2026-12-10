@@ -175,6 +175,31 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                             }
                                         }
                                     }
+                                } else if (channel.streamUrl.startsWith("stalker-channel://")) {
+                                    val source = latestBrowserSubscription(context)
+                                    if (source?.type != "STALKER") {
+                                        status = "Compte Stalker introuvable."
+                                    } else {
+                                        scope.launch {
+                                            loading = true
+                                            try {
+                                                val stream = withContext(Dispatchers.IO) {
+                                                    StalkerImporter.resolveStream(
+                                                        StalkerAccount(source.server, source.mac),
+                                                        channel.streamUrl.removePrefix("stalker-channel://")
+                                                    )
+                                                }
+                                                selectedIndex = index
+                                                player.setMediaItem(MediaItem.fromUri(stream))
+                                                player.prepare()
+                                                player.play()
+                                            } catch (e: Exception) {
+                                                status = "Lecture Stalker impossible : ${e.message ?: "erreur inconnue"}"
+                                            } finally {
+                                                loading = false
+                                            }
+                                        }
+                                    }
                                 } else if (channel.streamUrl.isBlank()) {
                                     status = "Flux vidéo indisponible pour cet élément."
                                 } else {
