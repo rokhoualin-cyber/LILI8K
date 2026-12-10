@@ -4,6 +4,26 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val releaseStoreBase64 = providers.environmentVariable("LILI8K_KEYSTORE_BASE64").orNull
+val releaseStorePassword = providers.environmentVariable("LILI8K_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("LILI8K_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("LILI8K_KEY_PASSWORD").orNull
+val hasReleaseSigning = listOf(
+    releaseStoreBase64,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { !it.isNullOrBlank() }
+
+val releaseKeystoreFile = if (hasReleaseSigning) {
+    rootProject.layout.buildDirectory.file("signing/lili8k-release.jks").get().asFile.apply {
+        parentFile.mkdirs()
+        writeBytes(java.util.Base64.getDecoder().decode(releaseStoreBase64!!))
+    }
+} else {
+    null
+}
+
 android {
     namespace = "com.lili8k.app"
     compileSdk = 35
@@ -16,8 +36,22 @@ android {
         versionName = "0.3.4"
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = releaseKeystoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
