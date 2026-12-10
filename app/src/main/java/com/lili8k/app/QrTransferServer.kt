@@ -78,7 +78,7 @@ class QrTransferServer(
                         incoming.username, incoming.password, incoming.mac) == null
                 if (!validFields) {
                     newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Informations invalides ou champs obligatoires manquants.")
-                } else if (!tokenUsed.compareAndSet(false, true)) {
+                } else if (!consumeQrToken(tokenUsed)) {
                     newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Ce QR a déjà été utilisé.")
                 } else {
                     onReceived(incoming)
@@ -94,6 +94,8 @@ class QrTransferServer(
     }
 }
 
+
+internal fun consumeQrToken(tokenUsed: AtomicBoolean): Boolean = tokenUsed.compareAndSet(false, true)
 
 internal fun isQrPayloadSizeAllowed(contentLength: Long): Boolean =
     contentLength in 1L..16_384L
