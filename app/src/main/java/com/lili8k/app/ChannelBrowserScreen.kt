@@ -798,7 +798,7 @@ internal fun isPlatformCatalogMatch(channel: M3uChannel, platformBrand: String):
     val metadata = (channel.name + " " + channel.group).lowercase()
     val aliases = when (platformBrand.uppercase()) {
         "NETFLIX" -> listOf("netflix")
-        "PRIME VIDEO" -> listOf("prime video", "primevideo", "amazon prime", "amazon")
+        "PRIME VIDEO" -> listOf("prime video", "primevideo", "amazon prime")
         "DISNEY+" -> listOf("disney", "disney+")
         "MAX" -> listOf("max", "hbo max", "hbomax")
         "APPLE TV" -> listOf("apple tv", "appletv")
