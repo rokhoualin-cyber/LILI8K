@@ -234,7 +234,7 @@ private fun LiliHome() {
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Medium,
                             letterSpacing = 1.sp,
-                            modifier = Modifier.clickable { selected = "SETTINGS" }.padding(start = 18.dp, vertical = 9.dp)
+                            modifier = Modifier.clickable { selected = "SETTINGS" }.padding(horizontal = 18.dp, vertical = 9.dp)
                         )
                     }
                 }
