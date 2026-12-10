@@ -381,9 +381,6 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                 }.padding(vertical = 8.dp))
         }
         Text(status, color = BrowserText.copy(alpha = .7f), fontSize = 12.sp)
-        if (!loading && channels.isNotEmpty()) {
-            Text("${visibleChannels.size} / ${channels.size} éléments affichés", color = BrowserText.copy(alpha = .55f), fontSize = 10.sp)
-        }
         if (selectedIndex >= 0 && selectedIndex < channels.size) {
             AndroidView(
                 factory = { ctx -> PlayerView(ctx).apply { this.player = player; useController = true } },
