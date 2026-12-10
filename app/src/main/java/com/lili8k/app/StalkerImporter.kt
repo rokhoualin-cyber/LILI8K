@@ -100,13 +100,8 @@ object StalkerImporter {
             if (data.length() == 0) break
             // Some portals ignore the page parameter and return page 1 repeatedly.
             // Stop instead of issuing up to 100 identical requests.
-            val pageIdentity = (0 until data.length()).joinToString("|") { index ->
-                val item = data.optJSONObject(index)
-                item?.optString("id").orEmpty().ifBlank {
-                    item?.optString("cmd").orEmpty().ifBlank { item?.optString("name").orEmpty() }
-                }
-            }
-            if (page > 1 && pageIdentity.isNotBlank() && pageIdentity in seenPages) break
+            val pageIdentity = stalkerPageIdentity(data)
+            if (isRepeatedStalkerPage(page, pageIdentity, seenPages)) break
             if (pageIdentity.isNotBlank()) seenPages.add(pageIdentity)
             for (index in 0 until data.length()) {
                 val item = data.optJSONObject(index) ?: continue
@@ -206,3 +201,15 @@ object StalkerImporter {
 
     private fun encode(value: String): String = URLEncoder.encode(value, Charsets.UTF_8.name())
 }
+
+
+internal fun stalkerPageIdentity(data: org.json.JSONArray): String =
+    (0 until data.length()).joinToString("|") { index ->
+        val item = data.optJSONObject(index)
+        item?.optString("id").orEmpty().ifBlank {
+            item?.optString("cmd").orEmpty().ifBlank { item?.optString("name").orEmpty() }
+        }
+    }
+
+internal fun isRepeatedStalkerPage(page: Int, identity: String, seenPages: Set<String>): Boolean =
+    page > 1 && identity.isNotBlank() && identity in seenPages
