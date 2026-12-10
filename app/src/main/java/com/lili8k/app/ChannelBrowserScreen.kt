@@ -38,6 +38,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var favorites by remember { mutableStateOf(loadFavoriteUrls(context)) }
     var showFavorites by remember { mutableStateOf(false) }
+    var selectedGroup by remember { mutableStateOf<String?>(null) }
     var epgPrograms by remember { mutableStateOf<List<EpgProgram>>(emptyList()) }
     var epgStatus by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Chargement de la playlist…") }
@@ -45,6 +46,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     val player = remember { ExoPlayer.Builder(context).build() }
 
     LaunchedEffect(section) {
+        selectedGroup = null
         try {
             val source = latestBrowserSubscription(context)
             if (source == null) {
@@ -129,9 +131,11 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
         player.play()
     }
 
-    val visibleChannels = remember(channels, query, favorites, showFavorites) {
+    val groups = remember(channels) { channels.map { it.group }.filter { it.isNotBlank() }.distinct().sorted() }
+    val visibleChannels = remember(channels, query, favorites, showFavorites, selectedGroup) {
         channels.filter { channel ->
-            (!showFavorites || favorites.contains(channel.streamUrl)) &&
+            (selectedGroup == null || channel.group == selectedGroup) &&
+                (!showFavorites || favorites.contains(channel.streamUrl)) &&
                 (query.isBlank() || channel.name.contains(query, ignoreCase = true) || channel.group.contains(query, ignoreCase = true))
         }
     }
@@ -212,6 +216,27 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
             FilterChip(selected = !showFavorites, onClick = { showFavorites = false }, label = { Text("TOUS") })
             FilterChip(selected = showFavorites, onClick = { showFavorites = true }, label = { Text("FAVORIS") })
+        }
+        if (groups.isNotEmpty()) {
+            androidx.compose.foundation.lazy.LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 6.dp)
+            ) {
+                item {
+                    FilterChip(
+                        selected = selectedGroup == null,
+                        onClick = { selectedGroup = null },
+                        label = { Text("TOUTES LES CATÉGORIES") }
+                    )
+                }
+                items(groups) { group ->
+                    FilterChip(
+                        selected = selectedGroup == group,
+                        onClick = { selectedGroup = if (selectedGroup == group) null else group },
+                        label = { Text(group, maxLines = 1) }
+                    )
+                }
+            }
         }
         OutlinedTextField(
             value = query, onValueChange = { query = it },
