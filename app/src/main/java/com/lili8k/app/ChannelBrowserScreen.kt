@@ -122,7 +122,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
 
     LaunchedEffect(Unit) { browserFocusRequester.requestFocus() }
 
-    LaunchedEffect(section) {
+    LaunchedEffect(section, platformBrand) {
         loading = true
         channels = emptyList()
         parentChannels = null
@@ -172,10 +172,15 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                     "SPORT" -> loadedChannels.filter { isSportContent(it) }
                     else -> loadedChannels
                 }
+                // A streaming shortcut only shows entries whose playlist metadata names that platform.
+                if (platformBrand != null) {
+                    channels = channels.filter { isPlatformCatalogMatch(it, platformBrand) }
+                }
                 val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
                     .getBoolean("adult_block", false)
                 channels = filterAdultContent(channels, blockAdult)
                 status = when {
+                    channels.isEmpty() && platformBrand != null -> "Aucun contenu associé à $platformBrand n’a été identifié dans votre abonnement."
                     channels.isEmpty() && section == "REPLAY" && source.type != "XTREAM" -> "Le Replay nécessite un abonnement Xtream compatible."
                     channels.isEmpty() && section == "REPLAY" -> "Aucune chaîne avec Replay activé sur ce serveur."
                     channels.isEmpty() -> "Aucun élément dans cette catégorie."
@@ -368,7 +373,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 if (platformBrand != null) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(platformBrand, color = streamingBrandColor(platformBrand), fontSize = 25.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black, letterSpacing = 1.2.sp)
-                        Text("FILMS DISPONIBLES DANS VOTRE ABONNEMENT", color = BrowserText.copy(alpha = .72f), fontSize = 9.sp, letterSpacing = 1.sp)
+                        Text("CONTENUS IDENTIFIÉS DANS VOTRE PLAYLIST", color = BrowserText.copy(alpha = .72f), fontSize = 9.sp, letterSpacing = 1.sp)
                     }
                 } else {
                     Text(section.replace("_", " ").uppercase(), color = BrowserText, fontSize = 22.sp)
@@ -769,6 +774,24 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             }
         }
     }
+}
+
+internal fun isPlatformCatalogMatch(channel: M3uChannel, platformBrand: String): Boolean {
+    val metadata = (channel.name + " " + channel.group).lowercase()
+    val aliases = when (platformBrand.uppercase()) {
+        "NETFLIX" -> listOf("netflix")
+        "PRIME VIDEO" -> listOf("prime video", "primevideo", "amazon prime", "amazon")
+        "DISNEY+" -> listOf("disney", "disney+")
+        "MAX" -> listOf("max", "hbo max", "hbomax")
+        "APPLE TV" -> listOf("apple tv", "appletv")
+        "PARAMOUNT+" -> listOf("paramount")
+        "HULU" -> listOf("hulu")
+        "PEACOCK" -> listOf("peacock")
+        "CRUNCHYROLL" -> listOf("crunchyroll")
+        "YOUTUBE" -> listOf("youtube")
+        else -> listOf(platformBrand.lowercase())
+    }
+    return aliases.any { alias -> metadata.contains(alias) }
 }
 
 internal fun favoriteKey(streamUrl: String): String =
