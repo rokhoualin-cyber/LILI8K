@@ -32,6 +32,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var channels by remember { mutableStateOf<List<M3uChannel>>(emptyList()) }
+    var parentChannels by remember { mutableStateOf<List<M3uChannel>?>(null) }
     var selectedIndex by remember { mutableIntStateOf(-1) }
     var query by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Chargement de la playlist…") }
@@ -84,6 +85,15 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(section.replace("_", " "), color = BrowserText, fontSize = 21.sp)
             Text("RETOUR", color = BrowserAccent, modifier = Modifier.clickable { onBack() }.padding(6.dp))
+        }
+        parentChannels?.let { previous ->
+            Text("← RETOUR AUX SÉRIES", color = BrowserAccent,
+                modifier = Modifier.clickable {
+                    channels = previous
+                    parentChannels = null
+                    selectedIndex = -1
+                    status = "${channels.size} séries disponibles"
+                }.padding(vertical = 8.dp))
         }
         Text(status, color = BrowserText.copy(alpha = .7f), fontSize = 12.sp)
         if (selectedIndex >= 0 && selectedIndex < channels.size) {
