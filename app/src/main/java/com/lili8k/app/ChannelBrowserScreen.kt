@@ -307,7 +307,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             .paint(
                 painter = rememberAsyncImagePainter(sectionPhoto(section)),
                 contentScale = ContentScale.Crop,
-                alpha = 0.76f
+                alpha = 0.88f
             )
             .padding(16.dp)
             .focusRequester(browserFocusRequester)
