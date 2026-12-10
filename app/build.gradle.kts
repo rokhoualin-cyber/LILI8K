@@ -67,6 +67,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        // BuildConfig is used by the in-app version diagnostics.
     }
 }
 
