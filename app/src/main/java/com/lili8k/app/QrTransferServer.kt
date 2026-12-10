@@ -54,6 +54,10 @@ class QrTransferServer(
             if (!validToken(queryToken) || tokenUsed.get()) {
                 return newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Code de jumelage invalide ou déjà utilisé.")
             }
+            val contentLength = session.headers["content-length"]?.toLongOrNull() ?: 0L
+            if (!isQrPayloadSizeAllowed(contentLength)) {
+                return newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Formulaire trop volumineux ou taille invalide.")
+            }
             return try {
                 val body = HashMap<String, String>()
                 session.parseBody(body)
@@ -88,3 +92,7 @@ class QrTransferServer(
         }
     }
 }
+
+
+internal fun isQrPayloadSizeAllowed(contentLength: Long): Boolean =
+    contentLength in 1L..16_384L
