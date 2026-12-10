@@ -59,6 +59,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var isImporting by remember { mutableStateOf(false) }
     var importSummary by remember { mutableStateOf<M3uImportResult?>(null) }
     var parentalPin by remember { mutableStateOf("") }
+    var parentalNewPin by remember { mutableStateOf("") }
     var parentalEnabled by remember { mutableStateOf(context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).getBoolean("adult_block", false)) }
     var parentalMessage by remember { mutableStateOf("") }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -208,20 +209,33 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         OutlinedTextField(
             value = parentalPin,
             onValueChange = { parentalPin = it.filter(Char::isDigit).take(8) },
-            label = { Text("Code PIN (4 à 8 chiffres)") },
+            label = { Text("PIN actuel / vérification") },
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = parentalNewPin,
+            onValueChange = { parentalNewPin = it.filter(Char::isDigit).take(8) },
+            label = { Text("Nouveau PIN (4 à 8 chiffres)") },
             visualTransformation = PasswordVisualTransformation(),
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = {
-                if (parentalPin.length < 4) {
-                    parentalMessage = "Le code PIN doit contenir au moins 4 chiffres."
-                } else {
-                    context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
-                        .edit().putString("pin_hash", hashParentalPin(parentalPin)).apply()
-                    parentalMessage = "Code PIN enregistré."
-                    parentalPin = ""
+                val prefs = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
+                val savedHash = prefs.getString("pin_hash", "").orEmpty()
+                when {
+                    parentalNewPin.length < 4 -> parentalMessage = "Le nouveau PIN doit contenir au moins 4 chiffres."
+                    savedHash.isNotBlank() && (parentalPin.length < 4 || hashParentalPin(parentalPin) != savedHash) ->
+                        parentalMessage = "Saisissez le PIN actuel correct avant de le modifier."
+                    else -> {
+                        prefs.edit().putString("pin_hash", hashParentalPin(parentalNewPin)).apply()
+                        parentalMessage = "Nouveau PIN enregistré."
+                        parentalPin = ""
+                        parentalNewPin = ""
+                    }
                 }
             }) { Text("ENREGISTRER LE PIN") }
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
