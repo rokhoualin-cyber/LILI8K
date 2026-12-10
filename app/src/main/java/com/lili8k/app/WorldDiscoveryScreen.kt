@@ -133,11 +133,11 @@ private fun searchWikidataFilms(query: String): List<WorldResult> {
         SELECT ?item ?itemLabel ?itemDescription ?date ?image WHERE {
           ?item wdt:P31/wdt:P279* wd:Q11424;
                 rdfs:label ?label.
-          FILTER(LANG(?label) = "fr" || LANG(?label) = "en")
+          FILTER(LANG(?label) = "fr" || LANG(?label) = "en" || LANG(?label) = "ar")
           FILTER(CONTAINS(LCASE(STR(?label)), LCASE("$safeQuery")))
           OPTIONAL { ?item wdt:P577 ?date. }
           OPTIONAL { ?item wdt:P18 ?image. }
-          SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". }
+          SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en,ar". }
         }
         LIMIT 25
     """.trimIndent()
