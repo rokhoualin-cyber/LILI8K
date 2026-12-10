@@ -1,0 +1,141 @@
+package com.lili8k.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+
+private val Night = Color(0xFF090914)
+private val Purple = Color(0xFF8B5CF6)
+private val Green = Color(0xFF45E0A2)
+private val SoftWhite = Color(0xFFF4F1FF)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme {
+                Surface(color = Night) { LiliHome() }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiliHome() {
+    val sections = listOf("HOME", "LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY")
+    var selected by remember { mutableStateOf("HOME") }
+    var intro by remember { mutableStateOf(true) }
+    var backgroundIndex by remember { mutableIntStateOf(0) }
+    val backgrounds = listOf(
+        listOf(Color(0xFF201044), Color(0xFF081D25)),
+        listOf(Color(0xFF30134A), Color(0xFF102B24)),
+        listOf(Color(0xFF171B48), Color(0xFF2B1534))
+    )
+    LaunchedEffect(Unit) {
+        delay(7000)
+        intro = false
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            backgroundIndex = (backgroundIndex + 1) % backgrounds.size
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.linearGradient(backgrounds[backgroundIndex]))
+    ) {
+        if (intro) {
+            Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("LILI", color = SoftWhite, fontSize = 42.sp, fontWeight = FontWeight.Black, letterSpacing = 8.sp)
+                Text("8K", color = Green, fontSize = 48.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
+                Text("YOUR CINEMA WORLD", color = SoftWhite.copy(alpha = .72f), fontSize = 11.sp, letterSpacing = 3.sp)
+            }
+        } else {
+            Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f)) {
+                        Text("LILI8K", color = SoftWhite, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+                        Text("CINEMA • LIVE • ENTERTAINMENT", color = Green, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                    }
+                    Text("●  Wi-Fi     12:00", color = SoftWhite.copy(alpha = .8f), fontSize = 12.sp)
+                }
+                Spacer(Modifier.height(24.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(sections) { item ->
+                        val active = selected == item
+                        Text(
+                            item,
+                            color = if (active) SoftWhite else SoftWhite.copy(alpha = .72f),
+                            fontSize = 12.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            modifier = Modifier
+                                .border(if (active) 1.dp else 0.dp, if (active) Purple else Color.Transparent, RoundedCornerShape(50))
+                                .background(if (active) Purple.copy(alpha = .22f) else Color.Transparent, RoundedCornerShape(50))
+                                .clickable { selected = item }
+                                .padding(horizontal = 14.dp, vertical = 9.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(34.dp))
+                Text("WELCOME TO", color = SoftWhite.copy(alpha = .72f), fontSize = 12.sp, letterSpacing = 3.sp)
+                Text("LILI8K", color = SoftWhite, fontSize = 38.sp, fontWeight = FontWeight.Black)
+                Text("Your entertainment world", color = Green, fontSize = 16.sp)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Ajoutez votre abonnement pour découvrir vos chaînes, films et séries.",
+                    color = SoftWhite.copy(alpha = .78f),
+                    fontSize = 13.sp,
+                    lineHeight = 20.sp,
+                    modifier = Modifier.widthIn(max = 420.dp)
+                )
+                Spacer(Modifier.height(22.dp))
+                Text("CONFIGURER MON ABONNEMENT  →", color = Night, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.background(Green, RoundedCornerShape(8.dp)).clickable { selected = "SETTINGS" }.padding(horizontal = 18.dp, vertical = 13.dp))
+                Spacer(Modifier.weight(1f))
+                Text(if (selected == "HOME") "CONTINUEZ VOTRE EXPÉRIENCE" else selected, color = SoftWhite, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Spacer(Modifier.height(10.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(listOf("NOUVEAUTÉS", "FILMS POPULAIRES", "SÉRIES", "SPORT EN DIRECT")) { label ->
+                        Column(
+                            Modifier.width(190.dp).height(92.dp)
+                                .background(Brush.linearGradient(listOf(Purple.copy(alpha = .35f), Green.copy(alpha = .12f))), RoundedCornerShape(12.dp))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.Bottom
+                        ) {
+                            Text(label, color = SoftWhite, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
