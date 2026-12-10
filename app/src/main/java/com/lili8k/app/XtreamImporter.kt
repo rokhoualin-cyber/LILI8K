@@ -189,7 +189,6 @@ object XtreamImporter {
             setRequestProperty("User-Agent", "LILI8K/0.3 Android")
             // Xtream credentials are in the query string; never follow redirects.
             instanceFollowRedirects = false
-            instanceFollowRedirects = true
         }
         try {
             val code = connection.responseCode
