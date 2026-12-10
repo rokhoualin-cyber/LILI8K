@@ -676,11 +676,15 @@ private data class BrowserSubscription(
 )
 
 private fun latestBrowserSubscription(context: Context): BrowserSubscription? {
-    val raw = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
-        .getString("items", "[]") ?: "[]"
+    val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+    val encrypted = prefs.getString("items_secure", null)
+    val raw = if (encrypted != null) {
+        runCatching { SubscriptionVault.decrypt(context, encrypted) }.getOrElse { return null }
+    } else {
+        prefs.getString("items", "[]") ?: "[]"
+    }
     return try {
         val array = JSONArray(raw)
-        val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
         val activeServer = prefs.getString("active_server", "").orEmpty()
         val activeKey = prefs.getString("active_subscription_key", "").orEmpty()
         val indices = (array.length() - 1 downTo 0).toList()
