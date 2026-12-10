@@ -59,7 +59,11 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                 else -> parsed.channels.filterNot { isFilm(it) || isSeries(it) }
                             }
                         }
-                        "XTREAM" -> XtreamImporter.load(
+                        "XTREAM" -> if (section == "REPLAY") {
+                            XtreamImporter.loadReplayChannels(
+                                XtreamAccount(source.server, source.username, source.password)
+                            )
+                        } else XtreamImporter.load(
                             XtreamAccount(source.server, source.username, source.password), section
                         )
                         "STALKER" -> when (section) {
@@ -195,7 +199,34 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                         Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(8.dp))
                             .clickable {
                                 val index = channels.indexOf(channel)
-                                if (channel.streamUrl.startsWith("xtream-series://")) {
+                                if (channel.streamUrl.startsWith("xtream-replay://")) {
+                                    val source = latestBrowserSubscription(context)
+                                    if (source?.type != "XTREAM") {
+                                        status = "Le Replay est disponible avec un abonnement Xtream compatible."
+                                    } else {
+                                        scope.launch {
+                                            loading = true
+                                            try {
+                                                val stream = withContext(Dispatchers.IO) {
+                                                    XtreamImporter.buildReplayUrl(
+                                                        XtreamAccount(source.server, source.username, source.password),
+                                                        channel.streamUrl.removePrefix("xtream-replay://"),
+                                                        2
+                                                    )
+                                                }
+                                                selectedIndex = index
+                                                player.setMediaItem(MediaItem.fromUri(stream))
+                                                player.prepare()
+                                                player.play()
+                                                status = "Lecture Replay : retour de 2 heures (si disponible sur le serveur)."
+                                            } catch (e: Exception) {
+                                                status = "Replay indisponible : ${e.message ?: "erreur inconnue"}"
+                                            } finally {
+                                                loading = false
+                                            }
+                                        }
+                                    }
+                                } else if (channel.streamUrl.startsWith("xtream-series://")) {
                                     val seriesId = channel.streamUrl.removePrefix("xtream-series://")
                                     val source = latestBrowserSubscription(context)
                                     if (source?.type != "XTREAM") {
