@@ -24,4 +24,20 @@ class StalkerPaginationTest {
         val identifiers = listOf("12", "ffmpeg http://stream", "Fallback")
         assertTrue(stalkerPageIdentity(identifiers) == "12|ffmpeg http://stream|Fallback")
     }
+    @Test
+    fun pageIdentityDoesNotCollideWhenIdentifiersContainSeparators() {
+        val first = stalkerPageIdentity(listOf("a|b", "c"))
+        val second = stalkerPageIdentity(listOf("a", "b|c"))
+        assertFalse(first == second)
+        assertTrue(first == stalkerPageIdentity(listOf("a|b", "c")))
+    }
+
+    @Test
+    fun pageIdentityDistinguishesEmptyAndAdjacentIdentifiers() {
+        assertFalse(
+            stalkerPageIdentity(listOf("", "12")) ==
+                stalkerPageIdentity(listOf("1", "2"))
+        )
+    }
+
 }
