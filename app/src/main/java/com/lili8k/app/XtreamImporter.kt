@@ -114,7 +114,7 @@ object XtreamImporter {
         try {
             val code = connection.responseCode
             if (code !in 200..299) throw IllegalStateException("Guide TV Xtream : HTTP $code")
-            val root = org.json.JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            val root = org.json.JSONObject(connection.inputStream.use { readLimitedUtf8(it) })
             val array = root.optJSONArray("epg_listings") ?: JSONArray()
             fun decode(value: String): String = runCatching {
                 String(android.util.Base64.decode(value, android.util.Base64.DEFAULT), Charsets.UTF_8)
