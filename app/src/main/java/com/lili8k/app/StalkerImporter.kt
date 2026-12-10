@@ -95,7 +95,7 @@ object StalkerImporter {
         validate(account)
         val token = handshake(account)
         val command = java.net.URLDecoder.decode(encodedCommand, Charsets.UTF_8.name())
-        val query = "type=vod&action=create_link&cmd=\${encode(command)}&forced_storage=undefined&disable_ad=0"
+        val query = "type=vod&action=create_link&cmd=${encode(command)}&forced_storage=undefined&disable_ad=0"
         val root = requestJson(account, token, query)
         val js = root.optJSONObject("js") ?: root
         val raw = js.optString("cmd").ifBlank { js.optString("url") }
