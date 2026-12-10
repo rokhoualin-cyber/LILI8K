@@ -99,7 +99,6 @@ private fun settingsCopy(language: String, french: String): String {
         "Connexion Wi-Fi" to ("اتصال Wi-Fi" to "Wi-Fi connection"),
         "Préférence enregistrée. La traduction complète et le RTL nécessitent encore l'intégration des ressources multilingues." to ("تم حفظ تفضيل اللغة. بعض الرسائل الإضافية ما زالت قيد الترجمة." to "Language preference saved. Some additional messages are still being translated."),
         "Exportez les abonnements et préférences dans un fichier JSON. Les identifiants des abonnements sont inclus." to ("صدّر الاشتراكات والتفضيلات في ملف JSON. يتضمن الملف بيانات تسجيل الدخول." to "Export subscriptions and preferences to a JSON file. Subscription credentials are included."),
-        "TESTER LA CONNEXION" to ("اختبار الاتصال" to "TEST CONNECTION"),
         "Le nouveau PIN doit contenir au moins 4 chiffres." to ("يجب أن يتكون رمز PIN الجديد من 4 أرقام على الأقل." to "The new PIN must contain at least 4 digits."),
         "Veuillez saisir le PIN actuel." to ("أدخل رمز PIN الحالي." to "Enter the current PIN."),
         "PIN incorrect." to ("رمز PIN غير صحيح." to "Incorrect PIN."),
