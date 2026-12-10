@@ -1,40 +1,29 @@
 # LILI8K
 
-Application IPTV multiplateforme — Android, Android TV et Smart TV.
+Application IPTV Android et Android TV — interface principale en français.
 
-## Objectif
-Construire une application IPTV organisée, stable et simple à utiliser sur téléphones, téléviseurs et appareils compatibles.
+## Fonctionnalités présentes dans le code
+- Importation et analyse des playlists M3U / M3U8.
+- Connexion Xtream Codes : Live TV, films, séries et épisodes.
+- Connexion Stalker Portal : chaînes Live, catalogue VOD et premiers essais de séries (selon middleware).
+- Lecteur vidéo Media3 avec commandes de lecture et navigation précédent/suivant.
+- Recherche dans les listes et favoris locaux.
+- Gestion locale de plusieurs abonnements, suppression et sélection de l'abonnement actif.
+- Contrôle parental local par PIN et filtre de mots-clés pour contenus adultes.
+- Réception d'un abonnement par QR sur le même réseau Wi-Fi (M3U, Xtream, Stalker).
+- Interface Compose avec navigation Home, Live TV, Films, Séries, Kids, Sport et Replay.
 
-## Fonctionnalités prévues
-- Importation de playlists M3U / M3U8.
-- Connexion Xtream Codes.
-- Prise en charge Stalker Portal.
-- Navigation Live TV, Films et Séries.
-- Recherche et favoris.
-- Gestion des abonnements enregistrés.
-- Interface adaptée à la télécommande et aux écrans tactiles.
-- Contrôles parentaux configurables.
-- Lecteur vidéo avec commandes adaptées à chaque appareil.
+## Limites et travaux de validation
+- Le transfert QR actuel est local au réseau Wi-Fi ; le transfert à distance par Internet n'est pas encore intégré.
+- Le filtre adulte repose sur des mots-clés et ne garantit pas une détection complète.
+- Les portails Stalker varient : VOD, séries et lecture doivent être testés avec plusieurs middleware réels.
+- Les catégories M3U sont estimées à partir des noms et groupes fournis par la playlist.
+- EPG, Replay/Catch-up, profils utilisateurs, synchronisation distante et tests de certification Smart TV restent à développer.
+- Les sections Kids, Sport et Replay ont encore besoin de leurs parcours de navigation et données dédiés.
+- L'application ne fournit aucun contenu : l'utilisateur ajoute ses propres sources autorisées.
 
-## État du projet
-- [x] Dépôt GitHub créé.
-- [x] Documentation initiale ajoutée.
-- [x] Base Android avec interface Compose.
-- [x] Gestion locale des abonnements M3U / Xtream / Stalker.
-- [x] Téléchargement et analyse des playlists M3U / M3U8.
-- [x] Navigation initiale Live TV, Films et Séries.
-- [x] Lecteur Media3 avec lecture, pause et navigation précédent/suivant.
-- [ ] Connexion réelle Xtream Codes et Stalker Portal.
-- [ ] Recherche avancée, favoris et EPG.
-- [ ] Contrôle parental, QR et sauvegarde.
-- [ ] Tests sur téléphone et Android TV.
+## Construction
+Le workflow GitHub Actions construit un APK debug Android. Une construction réussie ne remplace pas les tests sur téléphone et Android TV.
 
-## Langue
-La langue principale de l'interface prévue est le français.
-
-## Important
-L'application ne fournit aucun contenu TV. L'utilisateur doit ajouter des sources auxquelles il est légalement autorisé à accéder.
-
-- [x] Connexion Stalker Portal et lecture des chaînes Live TV (selon compatibilité du middleware).
-- [x] Catalogue VOD Stalker et résolution des liens de lecture (compatibilité à vérifier selon le portail).
-- [x] Code PIN parental et filtre local des chaînes signalées comme contenu adulte.
+## Dépôt
+https://github.com/rokhoualin-cyber/LILI8K
