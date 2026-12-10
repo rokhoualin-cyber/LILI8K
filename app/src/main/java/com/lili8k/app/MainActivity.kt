@@ -221,17 +221,16 @@ private fun LiliHome() {
                                     platforms.forEach { name ->
                                         val brandColor = streamingBrandColor(name)
                                         Column(
-                                            Modifier.width(122.dp).height(66.dp)
-                                                .background(Color(0xDD080810), RoundedCornerShape(14.dp))
-                                                .border(1.2.dp, brandColor.copy(alpha = .72f), RoundedCornerShape(14.dp))
+                                            Modifier.width(112.dp).height(58.dp)
                                                 .clickable { selectedPlatform = name }
-                                                .padding(horizontal = 8.dp, vertical = 7.dp),
+                                                .padding(horizontal = 5.dp, vertical = 5.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.Center
                                         ) {
                                             Text(name, color = brandColor, fontSize = if (name.length > 9) 10.sp else 14.sp,
-                                                fontWeight = FontWeight.Black, maxLines = 1, letterSpacing = 0.4.sp)
-                                            Text("DÉCOUVRIR", color = SoftWhite.copy(alpha = .65f), fontSize = 7.sp, letterSpacing = 1.sp)
+                                                fontWeight = FontWeight.Black, maxLines = 1, letterSpacing = 0.35.sp)
+                                            Spacer(Modifier.height(5.dp))
+                                            Box(Modifier.width(28.dp).height(2.dp).background(brandColor.copy(alpha = .85f), CircleShape))
                                         }
                                     }
                                 }
