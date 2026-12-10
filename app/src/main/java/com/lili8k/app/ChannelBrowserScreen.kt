@@ -388,11 +388,19 @@ private fun latestBrowserSubscription(context: Context): BrowserSubscription? {
         .getString("items", "[]") ?: "[]"
     return try {
         val array = JSONArray(raw)
-        val activeServer = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
-            .getString("active_server", "").orEmpty()
+        val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+        val activeServer = prefs.getString("active_server", "").orEmpty()
+        val activeKey = prefs.getString("active_subscription_key", "").orEmpty()
         val indices = (array.length() - 1 downTo 0).toList()
-        val activeIndex = indices.firstOrNull { array.optJSONObject(it)?.optString("server") == activeServer }
-        val chosenIndex = activeIndex ?: indices.firstOrNull()
+        val activeIndex = if (activeKey.isNotBlank()) {
+            indices.firstOrNull { index ->
+                val item = array.optJSONObject(index) ?: return@firstOrNull false
+                listOf(item.optString("type").uppercase(), item.optString("server").trim().trimEnd('/').lowercase(),
+                    item.optString("username").trim(), item.optString("mac").trim().uppercase()).joinToString("|") == activeKey
+            }
+        } else null
+        val legacyIndex = indices.firstOrNull { array.optJSONObject(it)?.optString("server") == activeServer }
+        val chosenIndex = activeIndex ?: legacyIndex ?: indices.firstOrNull()
         chosenIndex?.let { index ->
             val item = array.getJSONObject(index)
             val type = item.optString("type")
