@@ -81,7 +81,7 @@ private fun LiliHome() {
             }
         } else if (selected == "SETTINGS") {
             SubscriptionScreen(onBack = { selected = "HOME" })
-        } else if (selected in listOf("LIVE TV", "FILMS", "SERIES")) {
+        } else if (selected in listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT")) {
             ChannelBrowserScreen(section = selected, onBack = { selected = "HOME" })
         } else {
             Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 18.dp)) {
