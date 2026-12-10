@@ -81,9 +81,11 @@ object M3uImporter {
         if (channels.isEmpty()) throw IllegalArgumentException("Aucun flux HTTP/HTTPS trouvé dans cette playlist.")
         fun matches(channel: M3uChannel, terms: List<String>) =
             (channel.group + " " + channel.name).containsAny(terms)
-        val series = channels.count { matches(it, listOf("series", "serie", "tv show", "saison", "episode")) }
-        val movies = channels.count { matches(it, listOf("movie", "movies", "film", "vod")) }
-        return M3uImportResult(channels, channels.size - movies - series, movies, series)
+        val seriesItems = channels.filter { matches(it, listOf("series", "serie", "tv show", "saison", "episode")) }
+        val movieItems = channels.filterNot { it in seriesItems }
+            .filter { matches(it, listOf("movie", "movies", "film", "vod")) }
+        val liveCount = (channels.size - seriesItems.size - movieItems.size).coerceAtLeast(0)
+        return M3uImportResult(channels, liveCount, movieItems.size, seriesItems.size)
     }
 
     private fun String.containsAny(terms: List<String>): Boolean =
