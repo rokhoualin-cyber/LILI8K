@@ -73,10 +73,12 @@ private fun LiliHome() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val sections = listOf("HOME", "LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY")
     var selected by remember { mutableStateOf("HOME") }
+    var selectedPlatform by remember { mutableStateOf<String?>(null) }
     var showExitConfirmation by remember { mutableStateOf(false) }
     var intro by remember { mutableStateOf(true) }
     BackHandler(enabled = !intro) {
-        if (selected != "HOME") selected = "HOME" else showExitConfirmation = true
+        if (selectedPlatform != null) selectedPlatform = null
+        else if (selected != "HOME") selected = "HOME" else showExitConfirmation = true
     }
     var currentTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
     var networkConnected by remember { mutableStateOf(isNetworkConnected(context)) }
@@ -143,6 +145,8 @@ private fun LiliHome() {
                 Text("LILI8K", color = SoftWhite, fontSize = 38.sp, fontWeight = FontWeight.Black, letterSpacing = 6.sp)
                 Text("YOUR CINEMA WORLD", color = SoftWhite.copy(alpha = .72f), fontSize = 11.sp, letterSpacing = 3.sp)
             }
+        } else if (selectedPlatform != null) {
+            ChannelBrowserScreen(section = "FILMS", onBack = { selectedPlatform = null }, platformBrand = selectedPlatform)
         } else if (selected == "SETTINGS") {
             SubscriptionScreen(onBack = { selected = "HOME" })
         } else if (selected in listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY")) {
@@ -217,27 +221,24 @@ private fun LiliHome() {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("STREAMING", color = SoftWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                                 val platforms = listOf(
-                                    "NETFLIX" to "com.netflix.mediaclient",
-                                    "prime video" to "com.amazon.avod.thirdpartyclient",
-                                    "Disney+" to "com.disney.disneyplus",
-                                    "MAX" to "com.wbd.stream",
-                                    "Apple TV" to "com.apple.atve.androidtv.appletv",
-                                    "PARAMOUNT+" to "com.cbs.app",
-                                    "hulu" to "com.hulu.plus",
-                                    "peacock" to "com.peacocktv.peacockandroid",
-                                    "crunchyroll" to "com.crunchyroll.crunchyroid",
-                                    "YouTube" to "com.google.android.youtube.tv"
+                                    "NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV",
+                                    "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE"
                                 )
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    platforms.forEach { (name, packageName) ->
-                                        Box(
-                                            Modifier.width(112.dp).height(54.dp)
-                                                .background(Color.Black.copy(alpha = .48f), RoundedCornerShape(13.dp))
-                                                .border(1.dp, SoftWhite.copy(alpha = .16f), RoundedCornerShape(13.dp))
-                                                .clickable { launchStreamingApp(context, packageName) },
-                                            contentAlignment = Alignment.Center
+                                    platforms.forEach { name ->
+                                        val brandColor = streamingBrandColor(name)
+                                        Column(
+                                            Modifier.width(122.dp).height(66.dp)
+                                                .background(Color(0xDD080810), RoundedCornerShape(14.dp))
+                                                .border(1.2.dp, brandColor.copy(alpha = .72f), RoundedCornerShape(14.dp))
+                                                .clickable { selectedPlatform = name }
+                                                .padding(horizontal = 8.dp, vertical = 7.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
                                         ) {
-                                            Text(name, color = SoftWhite, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                            Text(name, color = brandColor, fontSize = if (name.length > 9) 10.sp else 14.sp,
+                                                fontWeight = FontWeight.Black, maxLines = 1, letterSpacing = 0.4.sp)
+                                            Text("DÉCOUVRIR", color = SoftWhite.copy(alpha = .65f), fontSize = 7.sp, letterSpacing = 1.sp)
                                         }
                                     }
                                 }
@@ -291,6 +292,19 @@ private fun LiliHome() {
             }
         }
     }
+}
+
+private fun streamingBrandColor(name: String): Color = when (name.uppercase()) {
+    "NETFLIX" -> Color(0xFFE50914)
+    "PRIME VIDEO" -> Color(0xFF39A8FF)
+    "DISNEY+" -> Color(0xFF65AFFF)
+    "MAX" -> Color(0xFFB78CFF)
+    "APPLE TV" -> Color(0xFFF4F1FF)
+    "PARAMOUNT+" -> Color(0xFF42A5F5)
+    "HULU" -> Color(0xFF1CE783)
+    "PEACOCK" -> Color(0xFFFFB44A)
+    "CRUNCHYROLL" -> Color(0xFFFF8A24)
+    else -> Color(0xFFFF3030)
 }
 
 @Composable
