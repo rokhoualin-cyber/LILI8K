@@ -1,6 +1,5 @@
 package com.lili8k.app
 
-import org.json.JSONArray
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,7 +21,7 @@ class StalkerPaginationTest {
 
     @Test
     fun buildsStableIdentityFromChannelIdentifiers() {
-        val page = JSONArray("""[{"id":"12"},{"cmd":"ffmpeg http://stream"},{"name":"Fallback"}]""")
-        assertTrue(stalkerPageIdentity(page) == "12|ffmpeg http://stream|Fallback")
+        val identifiers = listOf("12", "ffmpeg http://stream", "Fallback")
+        assertTrue(stalkerPageIdentity(identifiers) == "12|ffmpeg http://stream|Fallback")
     }
 }
