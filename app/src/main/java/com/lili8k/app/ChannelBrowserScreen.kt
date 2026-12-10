@@ -601,16 +601,28 @@ internal fun isAdultContent(channel: M3uChannel): Boolean {
 }
 
  
-private fun isKidsContent(channel: M3uChannel): Boolean {
+internal fun isKidsContent(channel: M3uChannel): Boolean {
     val label = (channel.name + " " + channel.group).lowercase()
-    return listOf("kids", "kid", "children", "cartoon", "animation", "jeunesse", "enfant", "dessin animé")
-        .any { label.contains(it) }
+        .replace('_', ' ')
+        .replace('-', ' ')
+    return listOf(
+        "kids", "kid", "children", "cartoon", "animation", "jeunesse", "enfant",
+        "dessin animé", "dessins animés", "child", "junior", "disney junior",
+        "أطفال", "اطفال", "للأطفال", "للاطفال", "طفل", "كرتون", "رسوم متحركة",
+        "براعم", "طيور الجنة", "ماجد"
+    ).any { label.contains(it) }
 }
 
-private fun isSportContent(channel: M3uChannel): Boolean {
+internal fun isSportContent(channel: M3uChannel): Boolean {
     val label = (channel.name + " " + channel.group).lowercase()
-    return listOf("sport", "sports", "football", "soccer", "tennis", "basket", "rugby", "f1", "formula")
-        .any { label.contains(it) }
+        .replace('_', ' ')
+        .replace('-', ' ')
+    return listOf(
+        "sport", "sports", "football", "soccer", "tennis", "basket", "basketball",
+        "rugby", "formula 1", "formula1", "f1", "motorsport", "cricket", "volleyball",
+        "رياضة", "رياضية", "رياضي", "كرة القدم", "كرة السلة", "كرة اليد",
+        "كرة الطائرة", "تنس", "مصارعة", "سباق", "فورمولا"
+    ).any { label.contains(it) }
 }
 
 
