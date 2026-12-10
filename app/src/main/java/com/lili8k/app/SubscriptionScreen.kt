@@ -57,6 +57,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var activeServer by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_server", "").orEmpty()) }
     var activeSubscriptionKey by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_subscription_key", "").orEmpty()) }
     var isImporting by remember { mutableStateOf(false) }
+    var isTestingConnection by remember { mutableStateOf(false) }
+    var connectionMessage by remember { mutableStateOf("") }
     var importSummary by remember { mutableStateOf<M3uImportResult?>(null) }
     var parentalPin by remember { mutableStateOf("") }
     var parentalNewPin by remember { mutableStateOf("") }
@@ -120,6 +122,42 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = SettingsPurple, contentColor = SettingsWhite)
             ) { Text(if (isImporting) "ANALYSE EN COURS…" else "TÉLÉCHARGER ET ANALYSER M3U") }
+        }
+        Button(
+            enabled = !isTestingConnection && server.isNotBlank() && (type != "XTREAM" || (username.isNotBlank() && password.isNotBlank())) && (type != "STALKER" || mac.isNotBlank()),
+            onClick = {
+                isTestingConnection = true
+                connectionMessage = ""
+                scope.launch {
+                    try {
+                        val result = withContext(Dispatchers.IO) {
+                            when (type) {
+                                "XTREAM" -> {
+                                    XtreamImporter.testConnection(XtreamAccount(server.trim(), username.trim(), password))
+                                    "Connexion Xtream réussie. Identifiants acceptés."
+                                }
+                                "STALKER" -> {
+                                    StalkerImporter.testConnection(StalkerAccount(server.trim(), mac.trim().uppercase()))
+                                    "Connexion Stalker réussie. Portail accessible."
+                                }
+                                else -> {
+                                    val parsed = M3uImporter.downloadAndParse(server.trim())
+                                    "Playlist accessible : ${parsed.channels.size} flux détectés."
+                                }
+                            }
+                        }
+                        connectionMessage = result
+                    } catch (error: Exception) {
+                        connectionMessage = "Échec du test : ${error.message ?: "serveur inaccessible"}"
+                    } finally {
+                        isTestingConnection = false
+                    }
+                }
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF30304A), contentColor = SettingsWhite)
+        ) { Text(if (isTestingConnection) "TEST EN COURS…" else "TESTER LA CONNEXION") }
+        if (connectionMessage.isNotBlank()) {
+            Text(connectionMessage, color = if (connectionMessage.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsGreen, fontSize = 11.sp)
         }
         Button(onClick = {
             val validation = validateSubscriptionFields(type, name, server, username, password, mac)
