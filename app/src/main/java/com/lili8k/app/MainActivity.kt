@@ -64,11 +64,11 @@ private fun LiliHome() {
         if (selected != "HOME") selected = "HOME" else showExitConfirmation = true
     }
     var currentTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
-    var wifiConnected by remember { mutableStateOf(isWifiConnected(context)) }
+    var networkConnected by remember { mutableStateOf(isNetworkConnected(context)) }
     LaunchedEffect(Unit) {
         while (true) {
             currentTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-            wifiConnected = isWifiConnected(context)
+            networkConnected = isNetworkConnected(context)
             delay(10_000)
         }
     }
@@ -134,7 +134,7 @@ private fun LiliHome() {
                         Text("LILI8K", color = SoftWhite, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
                         Text("CINEMA • LIVE • ENTERTAINMENT", color = Green, fontSize = 9.sp, letterSpacing = 1.5.sp)
                     }
-                    Text("${if (wifiConnected) "● Wi-Fi" else "○ Hors ligne"}     $currentTime", color = if (wifiConnected) Green else SoftWhite.copy(alpha = .65f), fontSize = 12.sp)
+                    Text("${if (networkConnected) "● Réseau connecté" else "○ Hors ligne"}     $currentTime", color = if (networkConnected) Green else SoftWhite.copy(alpha = .65f), fontSize = 12.sp)
                 }
                 Spacer(Modifier.height(24.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -189,9 +189,12 @@ private fun LiliHome() {
 }
 
 
-private fun isWifiConnected(context: android.content.Context): Boolean {
+internal fun isNetworkConnected(context: android.content.Context): Boolean {
     val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
     val network = manager.activeNetwork ?: return false
     val capabilities = manager.getNetworkCapabilities(network) ?: return false
-    return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+    return isSupportedNetworkConnected(
+        hasWifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
+        hasEthernet = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+    )
 }
