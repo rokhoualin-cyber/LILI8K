@@ -133,6 +133,58 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             }
         }
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
+
+        HorizontalDivider(color = Color.White.copy(alpha = .15f))
+        Text("TRANSFERT D'ABONNEMENT PAR QR", color = SettingsWhite, fontSize = 15.sp)
+        Text("Scannez le QR avec un téléphone connecté au même Wi-Fi pour envoyer un abonnement au téléviseur.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        Button(onClick = {
+            try {
+                qrServer?.stop()
+                val ip = localWifiAddress()
+                if (ip == null) {
+                    qrMessage = "Adresse Wi-Fi introuvable. Connectez le téléviseur au Wi-Fi."
+                    qrBitmap = null
+                } else {
+                    val token = UUID.randomUUID().toString().replace("-", "")
+                    val serverInstance = QrTransferServer(8765, token) { incoming ->
+                        Handler(Looper.getMainLooper()).post {
+                            val item = SavedSubscription(incoming.name, incoming.type, incoming.server,
+                                incoming.username, incoming.password, incoming.mac)
+                            subscriptions = subscriptions.filterNot { it.server == item.server } + item
+                            saveSubscriptions(context, subscriptions)
+                            qrMessage = "Abonnement reçu : ${item.name}"
+                        }
+                    }
+                    serverInstance.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
+                    qrServer = serverInstance
+                    val url = "http://$ip:8765/?token=$token"
+                    val matrix = QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 480, 480)
+                    qrBitmap = Bitmap.createBitmap(480, 480, Bitmap.Config.RGB_565).also { bitmap ->
+                        for (x in 0 until 480) for (y in 0 until 480) {
+                            bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                        }
+                    }
+                    qrMessage = "QR prêt. Le téléphone doit être sur le même Wi-Fi."
+                }
+            } catch (e: Exception) {
+                qrMessage = "Impossible de démarrer : ${e.message ?: "erreur"}"
+                qrBitmap = null
+            }
+        }, colors = ButtonDefaults.buttonColors(containerColor = SettingsPurple, contentColor = SettingsWhite)) {
+            Text("AFFICHER LE QR DE RÉCEPTION")
+        }
+        qrBitmap?.let { bitmap ->
+            Image(bitmap = bitmap.asImageBitmap(), contentDescription = "QR de transfert LILI8K",
+                modifier = Modifier.size(190.dp).align(Alignment.CenterHorizontally))
+            TextButton(onClick = {
+                qrServer?.stop()
+                qrServer = null
+                qrBitmap = null
+                qrMessage = "Transfert arrêté."
+            }) { Text("ARRÊTER LE TRANSFERT", color = Color(0xFFFF8A8A)) }
+        }
+        if (qrMessage.isNotBlank()) Text(qrMessage, color = SettingsGreen, fontSize = 10.sp)
+
         Text("CONTRÔLE PARENTAL", color = SettingsWhite, fontSize = 15.sp)
         Text("Bloquez les chaînes identifiées comme contenu adulte.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedTextField(
