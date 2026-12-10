@@ -48,6 +48,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     var channels by remember { mutableStateOf<List<M3uChannel>>(emptyList()) }
     var parentChannels by remember { mutableStateOf<List<M3uChannel>?>(null) }
     var selectedIndex by remember { mutableIntStateOf(-1) }
+    var remoteSelectionIndex by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
     var favorites by remember { mutableStateOf(loadFavoriteUrls(context)) }
     var showFavorites by remember { mutableStateOf(false) }
@@ -241,6 +242,10 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
         if (sortAlphabetically) filtered.sortedBy { it.name.lowercase() } else filtered
     }
 
+    LaunchedEffect(channels, query, favorites, showFavorites, selectedGroup, sortAlphabetically) {
+        remoteSelectionIndex = 0
+    }
+
     Column(
         Modifier.fillMaxSize()
             .background(BrowserBg)
@@ -250,16 +255,16 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
                     Key.DirectionDown -> {
-                        selectedIndex = moveBrowserSelection(selectedIndex, 1, visibleChannels.size)
+                        remoteSelectionIndex = moveBrowserSelection(remoteSelectionIndex, 1, visibleChannels.size)
                         true
                     }
                     Key.DirectionUp -> {
-                        selectedIndex = moveBrowserSelection(selectedIndex, -1, visibleChannels.size)
+                        remoteSelectionIndex = moveBrowserSelection(remoteSelectionIndex, -1, visibleChannels.size)
                         true
                     }
                     Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
                         if (visibleChannels.isNotEmpty()) {
-                            val target = selectedIndex.coerceIn(0, visibleChannels.lastIndex)
+                            val target = remoteSelectionIndex.coerceIn(0, visibleChannels.lastIndex)
                             val item = visibleChannels[target]
                             val absoluteIndex = channels.indexOfFirst { it.streamUrl == item.streamUrl }
                             if (absoluteIndex >= 0) playChannelAt(absoluteIndex)
@@ -457,8 +462,10 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(visibleChannels) { channel ->
                     Row(
-                        Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(8.dp))
-                            .clickable {
+                        Modifier.fillMaxWidth().background(
+                            if (channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl) Color(0xFF263A43) else Color(0xFF191929),
+                            RoundedCornerShape(8.dp)
+                        ).clickable {
                                 val index = channels.indexOf(channel)
                                 if (channel.streamUrl.startsWith("xtream-replay://")) {
                                     val source = latestBrowserSubscription(context)
