@@ -122,12 +122,11 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             ) { Text(if (isImporting) "ANALYSE EN COURS…" else "TÉLÉCHARGER ET ANALYSER M3U") }
         }
         Button(onClick = {
-            if (name.isBlank() || server.isBlank() ||
-                (type == "XTREAM" && (username.isBlank() || password.isBlank())) ||
-                (type == "STALKER" && mac.isBlank())) {
-                message = "Veuillez remplir les champs obligatoires."
+            val validation = validateSubscriptionFields(type, name, server, username, password, mac)
+            if (validation != null) {
+                message = validation
             } else {
-                val newItem = SavedSubscription(name.trim(), type, server.trim(), username.trim(), password, mac.trim())
+                val newItem = SavedSubscription(name.trim(), type, server.trim(), username.trim(), password, mac.trim().uppercase())
                 subscriptions = subscriptions.filterNot { subscriptionKey(it) == subscriptionKey(newItem) } + newItem
                 saveSubscriptions(context, subscriptions)
                 activeServer = server.trim()
