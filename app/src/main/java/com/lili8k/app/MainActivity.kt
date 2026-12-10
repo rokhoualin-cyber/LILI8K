@@ -243,10 +243,18 @@ private fun LiliHome() {
                                     }
                                 }
                             }
-                            HomeContentRow(title = "NOUVEAUX FILMS", subtitle = "Les nouveautés de votre catalogue")
-                            HomeContentRow(title = "NOUVELLES SÉRIES", subtitle = "Les derniers épisodes et séries disponibles")
-                            HomeContentRow(title = "POPULAIRES", subtitle = "Vos contenus populaires")
-                            HomeContentRow(title = "TENDANCES", subtitle = "Les contenus à découvrir")
+                            HomeContentRow(
+                                title = "FILMS DISPONIBLES",
+                                subtitle = "Films réellement présents dans votre abonnement",
+                                section = "FILMS",
+                                onOpen = { selected = "FILMS" }
+                            )
+                            HomeContentRow(
+                                title = "SÉRIES DISPONIBLES",
+                                subtitle = "Séries réellement présentes dans votre abonnement",
+                                section = "SERIES",
+                                onOpen = { selected = "SERIES" }
+                            )
                             Spacer(Modifier.height(24.dp))
                         }
                         Spacer(Modifier.width(18.dp))
@@ -308,19 +316,87 @@ internal fun streamingBrandColor(name: String): Color = when (name.uppercase()) 
 }
 
 @Composable
-private fun HomeContentRow(title: String, subtitle: String) {
+@Composable
+private fun HomeContentRow(
+    title: String,
+    subtitle: String,
+    section: String,
+    onOpen: () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var channels by remember(section) { mutableStateOf<List<M3uChannel>>(emptyList()) }
+    var loading by remember(section) { mutableStateOf(true) }
+    var loadError by remember(section) { mutableStateOf("") }
+
+    LaunchedEffect(section) {
+        loading = true
+        loadError = ""
+        try {
+            channels = loadHomeCatalog(context, section)
+        } catch (error: Exception) {
+            channels = emptyList()
+            loadError = error.message ?: "Erreur de chargement"
+        } finally {
+            loading = false
+        }
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, color = SoftWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
         Row(
-            Modifier.fillMaxWidth().height(112.dp)
-                .background(Color.Black.copy(alpha = .28f), RoundedCornerShape(14.dp))
-                .border(1.dp, SoftWhite.copy(alpha = .12f), RoundedCornerShape(14.dp))
-                .padding(16.dp),
+            Modifier.fillMaxWidth().clickable(onClick = onOpen),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
-                Text(subtitle, color = SoftWhite.copy(alpha = .8f), fontSize = 12.sp)
-                Text("Ajoutez ou actualisez votre abonnement pour afficher les contenus.", color = SoftWhite.copy(alpha = .55f), fontSize = 10.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, color = SoftWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Text(subtitle, color = SoftWhite.copy(alpha = .62f), fontSize = 10.sp)
+            }
+            Text("VOIR TOUT  ›", color = Green, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        }
+        when {
+            loading -> Text("Chargement du catalogue…", color = SoftWhite.copy(alpha = .65f), fontSize = 11.sp)
+            channels.isEmpty() -> Text(
+                if (loadError.isNotBlank()) "Catalogue indisponible : $loadError"
+                else "Aucun contenu disponible dans cette catégorie.",
+                color = SoftWhite.copy(alpha = .58f), fontSize = 11.sp
+            )
+            else -> LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(channels.take(18), key = { it.streamUrl }) { channel ->
+                    Column(
+                        Modifier.width(104.dp).clickable(onClick = onOpen),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth().height(116.dp)
+                                .background(Color(0xAA10101B), RoundedCornerShape(10.dp))
+                                .border(1.dp, SoftWhite.copy(alpha = .13f), RoundedCornerShape(10.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (channel.logo.isNotBlank()) {
+                                AsyncImage(
+                                    model = channel.logo,
+                                    contentDescription = channel.name,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxSize().padding(7.dp)
+                                )
+                            } else {
+                                Text(
+                                    channel.name.take(1).uppercase(),
+                                    color = Green,
+                                    fontSize = 34.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                        Text(
+                            channel.name,
+                            color = SoftWhite,
+                            fontSize = 10.sp,
+                            maxLines = 2,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
             }
         }
     }
