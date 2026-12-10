@@ -80,7 +80,23 @@ private fun settingsCopy(language: String, french: String): String {
         "MODIFIER" to ("تعديل" to "EDIT"),
         "SUPPRIMER" to ("حذف" to "DELETE"),
         "ANNULER" to ("إلغاء" to "CANCEL"),
-        "ANNULER LA MODIFICATION" to ("إلغاء التعديل" to "CANCEL EDIT")
+        "ANNULER LA MODIFICATION" to ("إلغاء التعديل" to "CANCEL EDIT"),
+        "Nom de l'abonnement" to ("اسم الاشتراك" to "Subscription name"),
+        "Nom d'utilisateur" to ("اسم المستخدم" to "Username"),
+        "Mot de passe" to ("كلمة المرور" to "Password"),
+        "URL M3U / M3U8" to ("رابط M3U / M3U8" to "M3U / M3U8 URL"),
+        "URL du serveur" to ("رابط الخادم" to "Server URL"),
+        "URL du portail" to ("رابط البوابة" to "Portal URL"),
+        "Adresse MAC de l'appareil" to ("عنوان MAC للجهاز" to "Device MAC address"),
+        "Langue préférée" to ("اللغة المفضلة" to "Preferred language"),
+        "Langue audio préférée" to ("لغة الصوت المفضلة" to "Preferred audio language"),
+        "Langue des sous-titres" to ("لغة الترجمة" to "Subtitle language"),
+        "Activer les sous-titres" to ("تفعيل الترجمة" to "Enable subtitles"),
+        "Bloquer adulte" to ("حظر محتوى البالغين" to "Block adult content"),
+        "Nouveau PIN (4 à 8 chiffres)" to ("رمز PIN جديد (4 إلى 8 أرقام)" to "New PIN (4 to 8 digits)"),
+        "PIN actuel / vérification" to ("رمز PIN الحالي / التحقق" to "Current PIN / verification"),
+        "Aucun abonnement enregistré" to ("لا يوجد اشتراك محفوظ" to "No subscription saved"),
+        "Connexion Wi-Fi" to ("اتصال Wi-Fi" to "Wi-Fi connection")
     )
     val translated = translations[french] ?: return french
     return when (language) {
@@ -257,14 +273,14 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }
             }
         }
-        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nom de l'abonnement") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(settingsCopy(language, "Nom de l'abonnement")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(value = server, onValueChange = { server = it }, label = { Text(if (type == "M3U") "URL M3U / M3U8" else if (type == "XTREAM") "URL du serveur" else "URL du portail") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         if (type == "XTREAM") {
-            OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text("Nom d'utilisateur") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Mot de passe") }, visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { passwordVisible = !passwordVisible }) { Text(if (passwordVisible) "MASQUER" else "AFFICHER") } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(settingsCopy(language, "Nom d'utilisateur")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(settingsCopy(language, "Mot de passe")) }, visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { passwordVisible = !passwordVisible }) { Text(if (passwordVisible) "MASQUER" else "AFFICHER") } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         }
         if (type == "STALKER") {
-            OutlinedTextField(value = mac, onValueChange = { mac = it }, label = { Text("Adresse MAC de l'appareil") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = mac, onValueChange = { mac = it }, label = { Text(settingsCopy(language, "Adresse MAC de l'appareil")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         }
         if (type == "M3U") {
             Button(
@@ -397,7 +413,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text(settingsCopy(language, "LANGUE ET AFFICHAGE"), color = SettingsWhite, fontSize = 15.sp)
-        Text("Langue préférée", color = SettingsWhite.copy(alpha = .7f), fontSize = 11.sp)
+        Text(settingsCopy(language, "Langue préférée"), color = SettingsWhite.copy(alpha = .7f), fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("fr" to "Français", "ar" to "العربية", "en" to "English").forEach { (code, label) ->
                 FilterChip(selected = language == code, onClick = {
@@ -412,7 +428,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         Text("Vitesse : ${"%.2f".format(java.util.Locale.US, playbackSpeed)}×", color = SettingsWhite.copy(alpha = .75f), fontSize = 12.sp)
         Slider(value = playbackSpeed, onValueChange = { playbackSpeed = it }, valueRange = 0.5f..2f, steps = 5,
             onValueChangeFinished = { context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).edit().putFloat("speed", playbackSpeed).apply() })
-        Text("Langue audio préférée", color = SettingsWhite.copy(alpha = .7f), fontSize = 11.sp)
+        Text(settingsCopy(language, "Langue audio préférée"), color = SettingsWhite.copy(alpha = .7f), fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("" to "Auto", "fr" to "FR", "ar" to "AR", "en" to "EN").forEach { (code, label) ->
                 FilterChip(selected = audioLanguage == code, onClick = {
@@ -422,13 +438,13 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             }
         }
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Text("Activer les sous-titres", color = SettingsWhite, fontSize = 12.sp)
+            Text(settingsCopy(language, "Activer les sous-titres"), color = SettingsWhite, fontSize = 12.sp)
             Switch(checked = subtitlesEnabled, onCheckedChange = {
                 subtitlesEnabled = it
                 context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).edit().putBoolean("subtitles_enabled", it).apply()
             })
         }
-        Text("Langue des sous-titres", color = SettingsWhite.copy(alpha = .7f), fontSize = 11.sp)
+        Text(settingsCopy(language, "Langue des sous-titres"), color = SettingsWhite.copy(alpha = .7f), fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("" to "Auto", "fr" to "FR", "ar" to "AR", "en" to "EN").forEach { (code, label) ->
                 FilterChip(selected = subtitleLanguage == code, onClick = {
@@ -500,7 +516,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         OutlinedTextField(
             value = parentalPin,
             onValueChange = { parentalPin = it.filter(Char::isDigit).take(8) },
-            label = { Text("PIN actuel / vérification") },
+            label = { Text(settingsCopy(language, "PIN actuel / vérification")) },
             visualTransformation = PasswordVisualTransformation(),
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -508,7 +524,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         OutlinedTextField(
             value = parentalNewPin,
             onValueChange = { parentalNewPin = it.filter(Char::isDigit).take(8) },
-            label = { Text("Nouveau PIN (4 à 8 chiffres)") },
+            label = { Text(settingsCopy(language, "Nouveau PIN (4 à 8 chiffres)")) },
             visualTransformation = PasswordVisualTransformation(),
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -547,7 +563,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         parentalPin = ""
                     }
                 })
-                Text("Bloquer adulte", color = SettingsWhite, fontSize = 11.sp)
+                Text(settingsCopy(language, "Bloquer adulte"), color = SettingsWhite, fontSize = 11.sp)
             }
         }
         if (parentalMessage.isNotBlank()) Text(parentalMessage, color = SettingsGreen, fontSize = 11.sp)
