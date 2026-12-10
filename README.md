@@ -2,6 +2,20 @@
 
 Application IPTV Android et Android TV, interface utilisateur en français.
 
+## Feuille de route — LILI8K WORLD
+
+Objectif : faire évoluer LILI8K vers un espace de découverte et de lecture réunissant les plateformes mondiales, les catalogues de films et séries récents, les chaînes disponibles légalement et l'IPTV gratuite autorisée.
+
+- **LILI8K WORLD** : nouvelle section distincte dans l'application, sans modifier la disposition principale déjà validée.
+- **Découverte mondiale** : connecter des services et catalogues compatibles (dans l'esprit de Stremio) au moyen d'intégrations officielles, d'API publiques ou d'extensions autorisées, lorsque leurs conditions le permettent.
+- **Films et séries récents** : présenter les nouveautés, tendances, fiches, affiches et informations de disponibilité provenant de sources autorisées.
+- **Plateformes** : ouvrir les applications ou pages officielles des services pris en charge ; la lecture dépendra des droits, de l'abonnement et des mécanismes d'authentification de chaque service.
+- **Chaînes et IPTV gratuite** : intégrer des chaînes gratuites provenant de sources publiques et autorisées, en complément des playlists personnelles M3U/M3U8, Xtream et Stalker déjà prises en charge.
+- **Recherche unifiée** : rechercher films, séries, chaînes et plateformes depuis LILI8K WORLD, avec filtres par type, langue et disponibilité.
+- **Sécurité et transparence** : ne pas contourner les protections, abonnements ou DRM des plateformes ; afficher clairement la source et les conditions d'accès au contenu.
+
+Cette feuille de route est planifiée ; les intégrations ne sont pas encore implémentées. Chaque service devra être vérifié séparément selon ses API, ses conditions d'utilisation et sa disponibilité régionale.
+
 ## Fonctionnalités implémentées
 
 - Importation et analyse des playlists M3U / M3U8, avec contrôle de l'en-tête, limite stricte de 15 Mo, prise en charge du BOM UTF-8 et classification des films / séries avec libellés français, anglais et arabes.
