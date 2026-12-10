@@ -61,4 +61,36 @@ class SubscriptionValidationTest {
             validateSubscriptionFields("STALKER", "Portail", "https://example.com", "", "", "invalid")
         )
     }
+    @Test
+    fun rejectsBlankNamesAndUnsupportedSubscriptionTypes() {
+        assertEquals(
+            "Veuillez saisir un nom pour l'abonnement.",
+            validateSubscriptionFields("M3U", "  ", "https://example.com/list.m3u", "", "", "")
+        )
+        assertEquals(
+            "Type d'abonnement non pris en charge.",
+            validateSubscriptionFields("UNKNOWN", "Playlist", "https://example.com/list.m3u", "", "", "")
+        )
+    }
+
+    @Test
+    fun rejectsMissingHostAndOverlongServerAddress() {
+        assertEquals(
+            "Adresse du serveur invalide. Vérifiez le nom d'hôte et le port.",
+            validateSubscriptionFields("M3U", "Playlist", "https:///list.m3u", "", "", "")
+        )
+        assertEquals(
+            "L'adresse du serveur est trop longue.",
+            validateSubscriptionFields("M3U", "Playlist", "https://example.com/" + "a".repeat(2048), "", "", "")
+        )
+    }
+
+    @Test
+    fun rejectsOverlongXtreamCredentials() {
+        assertEquals(
+            "Les identifiants Xtream sont trop longs.",
+            validateSubscriptionFields("XTREAM", "Compte", "https://example.com", "u".repeat(257), "password", "")
+        )
+    }
+
 }
