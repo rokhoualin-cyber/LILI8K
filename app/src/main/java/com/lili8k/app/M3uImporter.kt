@@ -56,14 +56,15 @@ object M3uImporter {
     }
 
     fun parse(content: String): M3uImportResult {
-        if (!content.lineSequence().any { it.trim().startsWith("#EXTM3U", ignoreCase = true) }) {
+        val normalizedContent = content.removePrefix("\uFEFF")
+        if (!normalizedContent.lineSequence().any { it.trim().startsWith("#EXTM3U", ignoreCase = true) }) {
             throw IllegalArgumentException("Format invalide : l'en-tête #EXTM3U est absent.")
         }
         val channels = mutableListOf<M3uChannel>()
         var name = ""
         var group = ""
         var logo = ""
-        content.lineSequence().forEach { raw ->
+        normalizedContent.lineSequence().forEach { raw ->
             val line = raw.trim()
             when {
                 line.startsWith("#EXTINF", ignoreCase = true) -> {
