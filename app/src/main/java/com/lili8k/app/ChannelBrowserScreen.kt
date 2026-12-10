@@ -8,6 +8,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -304,7 +306,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
             .paint(
                 painter = rememberAsyncImagePainter(sectionPhoto(section)),
                 contentScale = ContentScale.Crop,
-                alpha = 0.42f
+                alpha = 0.76f
             )
             .padding(16.dp)
             .focusRequester(browserFocusRequester)
@@ -519,10 +521,13 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(visibleChannels) { channel ->
                     Row(
-                        Modifier.fillMaxWidth().background(
-                            if (channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl) Color(0xFF263A43) else Color(0xFF191929),
-                            RoundedCornerShape(8.dp)
-                        ).clickable {
+                        Modifier.fillMaxWidth()
+                            .background(
+                                if (channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl)
+                                    Color(0x3345E0A2) else Color.Transparent,
+                                CircleShape
+                            )
+                            .clickable {
                                 val index = channels.indexOf(channel)
                                 if (channel.streamUrl.startsWith("xtream-replay://")) {
                                     val source = latestBrowserSubscription(context)
@@ -654,19 +659,23 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                     selectedIndex = index
                                     playSelectedStream(channel.streamUrl)
                                 }
-                            }.padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            }.padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
                         if (channel.logo.isNotBlank()) {
                             AsyncImage(
                                 model = channel.logo,
                                 contentDescription = channel.name,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.size(48.dp)
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(62.dp).clip(CircleShape)
                             )
                         } else {
                             Box(
-                                Modifier.size(48.dp).background(Color(0xFF292941), RoundedCornerShape(6.dp)),
+                                Modifier.size(62.dp).background(
+                                    Brush.radialGradient(listOf(Color(0xFF315A58), Color(0xFF111B2B))),
+                                    CircleShape
+                                ),
                                 contentAlignment = androidx.compose.ui.Alignment.Center
                             ) {
                                 Text("▶", color = BrowserAccent, fontSize = 16.sp)
@@ -674,8 +683,8 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                         }
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(channel.name, color = BrowserText, fontSize = 13.sp, maxLines = 1)
-                            if (channel.group.isNotBlank()) Text(channel.group, color = BrowserText.copy(alpha = .55f), fontSize = 10.sp)
+                            Text(channel.name, color = BrowserText, fontSize = 14.sp, maxLines = 1)
+                            if (channel.group.isNotBlank()) Text(channel.group, color = BrowserText.copy(alpha = .58f), fontSize = 10.sp, maxLines = 1)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             val key = favoriteKey(channel.streamUrl)
