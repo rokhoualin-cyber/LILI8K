@@ -104,7 +104,7 @@ object StalkerImporter {
             if (data.length() == 0) break
             page++
         }
-        return result.distinctBy { it.url }
+        return result.distinctBy { it.streamUrl }
     }
 
     fun resolveSeriesStream(account: StalkerAccount, encodedCommand: String): String {
