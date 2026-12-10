@@ -342,10 +342,25 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                                 }
                             }
                         }
-                        Text(
-                            "${sortedResults.size} / ${results.size} résultat(s)",
-                            color = WorldAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "${sortedResults.size} / ${results.size} résultat(s)",
+                                color = WorldAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold
+                            )
+                            if (resultFilter.isNotBlank()) {
+                                Text(
+                                    "EFFACER LE FILTRE",
+                                    color = WorldAccent,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clickable { resultFilter = "" }.padding(6.dp)
+                                )
+                            }
+                        }
                         if (sortedResults.isEmpty()) {
                             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                                 Text("Aucun résultat ne correspond à ce filtre.", color = WorldText.copy(alpha = .75f), fontSize = 13.sp)
