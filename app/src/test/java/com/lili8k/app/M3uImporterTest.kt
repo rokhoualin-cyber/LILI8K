@@ -80,4 +80,36 @@ https://example.com/episode.mp4"""
         }
     }
 
+    @Test
+    fun ignoresNonHttpEntriesAndRejectsPlaylistWithoutPlayableStreams() {
+        try {
+            M3uImporter.parse(
+                """#EXTM3U
+#EXTINF:-1,Unsupported
+ftp://example.com/channel
+#EXTINF:-1,Local file
+file:///storage/channel.mp4"""
+            )
+            throw AssertionError("Expected playlist without HTTP streams to be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message.orEmpty().contains("HTTP/HTTPS"))
+        }
+    }
+
+    @Test
+    fun resetsMetadataBetweenPlaylistEntries() {
+        val result = M3uImporter.parse(
+            """#EXTM3U
+#EXTINF:-1 group-title="News" tvg-logo="https://example.com/news.png",News
+https://example.com/news.m3u8
+#EXTINF:-1,Second channel
+https://example.com/second.m3u8"""
+        )
+
+        assertEquals("News", result.channels[0].group)
+        assertEquals("https://example.com/news.png", result.channels[0].logo)
+        assertEquals("", result.channels[1].group)
+        assertEquals("", result.channels[1].logo)
+    }
+
 }
