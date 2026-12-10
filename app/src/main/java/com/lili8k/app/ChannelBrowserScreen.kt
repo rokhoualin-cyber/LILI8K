@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -48,6 +50,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     var status by remember { mutableStateOf("Chargement de la playlist…") }
     var loading by remember { mutableStateOf(true) }
     var playbackError by remember { mutableStateOf("") }
+    var showFullScreenPlayer by remember { mutableStateOf(false) }
     var lastStreamUrl by remember { mutableStateOf("") }
     var lastHistoryKey by remember { mutableStateOf("") }
     val player = remember { ExoPlayer.Builder(context).build() }
@@ -63,6 +66,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
         epgPrograms = emptyList()
         epgStatus = ""
         playbackError = ""
+        showFullScreenPlayer = false
         player.stop()
         try {
             val source = latestBrowserSubscription(context)
@@ -253,6 +257,29 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                 update = { it.player = player },
                 modifier = Modifier.fillMaxWidth().height(210.dp).padding(top = 10.dp)
             )
+            TextButton(onClick = { showFullScreenPlayer = true }) {
+                Text("AGRANDIR LE LECTEUR", color = BrowserAccent)
+            }
+            if (showFullScreenPlayer) {
+                Dialog(
+                    onDismissRequest = { showFullScreenPlayer = false },
+                    properties = DialogProperties(usePlatformDefaultWidth = false)
+                ) {
+                    Box(Modifier.fillMaxSize().background(Color.Black)) {
+                        AndroidView(
+                            factory = { ctx -> PlayerView(ctx).apply { this.player = player; useController = true } },
+                            update = { it.player = player },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        TextButton(
+                            onClick = { showFullScreenPlayer = false },
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(12.dp)
+                        ) {
+                            Text("FERMER", color = BrowserAccent)
+                        }
+                    }
+                }
+            }
             Text(channels[selectedIndex].name, color = BrowserText, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
             if (playbackError.isNotBlank()) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF351C25), RoundedCornerShape(8.dp)).padding(10.dp)) {
