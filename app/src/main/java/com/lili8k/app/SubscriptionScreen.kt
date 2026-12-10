@@ -4,6 +4,10 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Handler
 import android.os.Looper
 import java.util.UUID
@@ -76,12 +80,71 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     }
     var selectedBackground by remember { mutableIntStateOf(context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, 59)) }
     val backgroundPalettes = remember { lili8kBackgroundPalettes() }
+    var language by remember { mutableStateOf(context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty()) }
+    var playbackSpeed by remember { mutableFloatStateOf(context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getFloat("speed", 1f).coerceIn(0.5f, 2f)) }
+    var audioLanguage by remember { mutableStateOf(context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getString("audio_language", "").orEmpty()) }
+    var subtitleLanguage by remember { mutableStateOf(context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getString("subtitle_language", "").orEmpty()) }
+    var subtitlesEnabled by remember { mutableStateOf(context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getBoolean("subtitles_enabled", true)) }
+    var favoritesCount by remember { mutableIntStateOf(runCatching { JSONArray(context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE).getString("urls", "[]")).length() }.getOrDefault(0)) }
+    var showClearFavoritesConfirm by remember { mutableStateOf(false) }
+    var showResetSettingsConfirm by remember { mutableStateOf(false) }
+    var backupMessage by remember { mutableStateOf("") }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var qrServer by remember { mutableStateOf<QrTransferServer?>(null) }
     var qrMessage by remember { mutableStateOf("Le transfert QR fonctionne sur le même réseau Wi-Fi.") }
     val scope = rememberCoroutineScope()
     DisposableEffect(qrServer) { onDispose { qrServer?.stop() } }
+    val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
+        if (uri != null) backupMessage = runCatching {
+            context.contentResolver.openOutputStream(uri)?.use { it.write(createLiliBackup(context, subscriptions).toByteArray(Charsets.UTF_8)) }
+                ?: error("Impossible d'écrire le fichier.")
+            "Sauvegarde créée. Le fichier contient les identifiants des abonnements : gardez-le en lieu sûr."
+        }.getOrElse { "Échec de la sauvegarde : ${it.message ?: "erreur"}" }
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) backupMessage = runCatching {
+            val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Fichier illisible.")
+            subscriptions = restoreLiliBackup(context, raw)
+            selectedBackground = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, 59)
+            language = context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty()
+            playbackSpeed = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getFloat("speed", 1f).coerceIn(0.5f, 2f)
+            audioLanguage = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getString("audio_language", "").orEmpty()
+            subtitleLanguage = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getString("subtitle_language", "").orEmpty()
+            subtitlesEnabled = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getBoolean("subtitles_enabled", true)
+            favoritesCount = runCatching { JSONArray(context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE).getString("urls", "[]")).length() }.getOrDefault(0)
+            "Restauration terminée."
+        }.getOrElse { "Échec de la restauration : ${it.message ?: "fichier invalide"}" }
+    }
 
+    if (showClearFavoritesConfirm) {
+        AlertDialog(onDismissRequest = { showClearFavoritesConfirm = false },
+            title = { Text("EFFACER LES FAVORIS ?") },
+            text = { Text("Les $favoritesCount favoris seront supprimés.") },
+            confirmButton = { TextButton(onClick = {
+                context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE).edit().clear().apply()
+                favoritesCount = 0
+                showClearFavoritesConfirm = false
+                message = "Favoris effacés."
+            }) { Text("EFFACER", color = Color(0xFFFF8A8A)) } },
+            dismissButton = { TextButton(onClick = { showClearFavoritesConfirm = false }) { Text("ANNULER") } })
+    }
+    if (showResetSettingsConfirm) {
+        AlertDialog(onDismissRequest = { showResetSettingsConfirm = false },
+            title = { Text("RÉINITIALISER LES PARAMÈTRES ?") },
+            text = { Text("Les préférences de langue, apparence, lecteur et contrôle parental seront réinitialisées. Abonnements, favoris et historique seront conservés.") },
+            confirmButton = { TextButton(onClick = {
+                context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).edit().clear().apply()
+                context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).edit().clear().apply()
+                context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).edit().clear().apply()
+                context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).edit().clear().apply()
+                selectedBackground = 0; language = "fr"; playbackSpeed = 1f
+                audioLanguage = ""; subtitleLanguage = ""; subtitlesEnabled = true
+                parentalEnabled = false; parentalPin = ""; parentalNewPin = ""
+                parentalMessage = "Paramètres réinitialisés. Abonnements et favoris conservés."
+                showResetSettingsConfirm = false
+            }) { Text("RÉINITIALISER", color = Color(0xFFFF8A8A)) } },
+            dismissButton = { TextButton(onClick = { showResetSettingsConfirm = false }) { Text("ANNULER") } })
+    }
     if (showClearHistoryConfirm) {
         AlertDialog(
             onDismissRequest = { showClearHistoryConfirm = false },
@@ -284,6 +347,49 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             }
         }
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
+        HorizontalDivider(color = Color.White.copy(alpha = .15f))
+        Text("LANGUE ET AFFICHAGE", color = SettingsWhite, fontSize = 15.sp)
+        Text("Langue préférée", color = SettingsWhite.copy(alpha = .7f), fontSize = 11.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("fr" to "Français", "ar" to "العربية", "en" to "English").forEach { (code, label) ->
+                FilterChip(selected = language == code, onClick = {
+                    language = code
+                    context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).edit().putString("language", code).apply()
+                }, label = { Text(label) })
+            }
+        }
+        Text("Préférence enregistrée. La traduction complète et le RTL nécessitent encore l'intégration des ressources multilingues.", color = SettingsWhite.copy(alpha = .5f), fontSize = 10.sp)
+        HorizontalDivider(color = Color.White.copy(alpha = .15f))
+        Text("PARAMÈTRES DU LECTEUR", color = SettingsWhite, fontSize = 15.sp)
+        Text("Vitesse : ${"%.2f".format(java.util.Locale.US, playbackSpeed)}×", color = SettingsWhite.copy(alpha = .75f), fontSize = 12.sp)
+        Slider(value = playbackSpeed, onValueChange = { playbackSpeed = it }, valueRange = 0.5f..2f, steps = 5,
+            onValueChangeFinished = { context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).edit().putFloat("speed", playbackSpeed).apply() })
+        Text("Langue audio préférée", color = SettingsWhite.copy(alpha = .7f), fontSize = 11.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("" to "Auto", "fr" to "FR", "ar" to "AR", "en" to "EN").forEach { (code, label) ->
+                FilterChip(selected = audioLanguage == code, onClick = {
+                    audioLanguage = code
+                    context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).edit().putString("audio_language", code).apply()
+                }, label = { Text(label) })
+            }
+        }
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Text("Activer les sous-titres", color = SettingsWhite, fontSize = 12.sp)
+            Switch(checked = subtitlesEnabled, onCheckedChange = {
+                subtitlesEnabled = it
+                context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).edit().putBoolean("subtitles_enabled", it).apply()
+            })
+        }
+        Text("Langue des sous-titres", color = SettingsWhite.copy(alpha = .7f), fontSize = 11.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("" to "Auto", "fr" to "FR", "ar" to "AR", "en" to "EN").forEach { (code, label) ->
+                FilterChip(selected = subtitleLanguage == code, onClick = {
+                    subtitleLanguage = code
+                    context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).edit().putString("subtitle_language", code).apply()
+                }, label = { Text(label) })
+            }
+        }
+        HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text("TRANSFERT D'ABONNEMENT PAR QR", color = SettingsWhite, fontSize = 15.sp)
         Text("Scannez le QR avec un téléphone connecté au même Wi-Fi pour envoyer un abonnement au téléviseur.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         Button(onClick = {
@@ -397,6 +503,10 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             }
         }
         if (parentalMessage.isNotBlank()) Text(parentalMessage, color = SettingsGreen, fontSize = 11.sp)
+        HorizontalDivider(color = Color.White.copy(alpha = .15f))
+        Text("FAVORIS ET HISTORIQUE", color = SettingsWhite, fontSize = 15.sp)
+        Text("$favoritesCount favori(s) enregistré(s).", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        OutlinedButton(onClick = { showClearFavoritesConfirm = true }, enabled = favoritesCount > 0, modifier = Modifier.fillMaxWidth()) { Text("EFFACER LES FAVORIS") }
         Text("HISTORIQUE DE LECTURE", color = SettingsWhite, fontSize = 15.sp)
         Text("$playbackHistoryCount position(s) de reprise enregistrée(s).", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedButton(
@@ -448,8 +558,77 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }
             }
         }
+        HorizontalDivider(color = Color.White.copy(alpha = .15f))
+        Text("SAUVEGARDE ET RESTAURATION", color = SettingsWhite, fontSize = 15.sp)
+        Text("Exportez les abonnements et préférences dans un fichier JSON. Les identifiants des abonnements sont inclus.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { backupLauncher.launch("LILI8K-sauvegarde.json") }, modifier = Modifier.weight(1f)) { Text("SAUVEGARDER") }
+            OutlinedButton(onClick = { restoreLauncher.launch(arrayOf("application/json", "text/json")) }, modifier = Modifier.weight(1f)) { Text("RESTAURER") }
+        }
+        if (backupMessage.isNotBlank()) Text(backupMessage, color = SettingsGreen, fontSize = 11.sp)
+        HorizontalDivider(color = Color.White.copy(alpha = .15f))
+        Text("INFORMATIONS DE L'APPLICATION", color = SettingsWhite, fontSize = 15.sp)
+        Text("LILI8K • Version ${BuildConfig.VERSION_NAME} (code ${BuildConfig.VERSION_CODE})", color = SettingsWhite, fontSize = 12.sp)
+        Text("Android API ${Build.VERSION.SDK_INT} • ${context.packageName}", color = SettingsWhite.copy(alpha = .6f), fontSize = 10.sp)
+        HorizontalDivider(color = Color.White.copy(alpha = .15f))
+        Text("RÉINITIALISATION DES PARAMÈTRES", color = SettingsWhite, fontSize = 15.sp)
+        Text("Réinitialise les préférences sans supprimer abonnements, favoris ou historique.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        OutlinedButton(onClick = { showResetSettingsConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text("RÉINITIALISER LES PARAMÈTRES") }
         TextButton(onClick = onBack) { Text("RETOUR À L'ACCUEIL", color = SettingsGreen) }
     }
+}
+
+private fun createLiliBackup(context: Context, subscriptions: List<SavedSubscription>): String {
+    val root = JSONObject().put("format", "LILI8K_BACKUP").put("version", 1)
+    val array = JSONArray()
+    subscriptions.forEach { item -> array.put(JSONObject().put("name", item.name).put("type", item.type)
+        .put("server", item.server).put("username", item.username).put("password", item.password).put("mac", item.mac)) }
+    root.put("subscriptions", array)
+    val appearance = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
+    val ui = context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE)
+    val player = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE)
+    val parental = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
+    root.put("settings", JSONObject().put("background_index", appearance.getInt("background_index", 0))
+        .put("language", ui.getString("language", "fr")).put("speed", player.getFloat("speed", 1f).toDouble())
+        .put("audio_language", player.getString("audio_language", "")).put("subtitle_language", player.getString("subtitle_language", ""))
+        .put("subtitles_enabled", player.getBoolean("subtitles_enabled", true)).put("adult_block", parental.getBoolean("adult_block", false)))
+    root.put("favorites", JSONArray(context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE).getString("urls", "[]") ?: "[]"))
+    val history = JSONObject()
+    context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE).all.filterKeys { it.startsWith("position_") }
+        .forEach { (key, value) -> history.put(key, value as? Number ?: 0) }
+    root.put("history", history)
+    return root.toString(2)
+}
+
+private fun restoreLiliBackup(context: Context, raw: String): List<SavedSubscription> {
+    val root = JSONObject(raw)
+    require(root.optString("format") == "LILI8K_BACKUP" && root.optInt("version") == 1) { "Format de sauvegarde LILI8K non reconnu." }
+    val array = root.optJSONArray("subscriptions") ?: JSONArray()
+    val restored = (0 until array.length()).map { i ->
+        val item = array.getJSONObject(i)
+        SavedSubscription(item.optString("name"), item.optString("type"), item.optString("server"),
+            item.optString("username"), item.optString("password"), item.optString("mac"))
+    }
+    require(restored.all { validateSubscriptionFields(it.type, it.name, it.server, it.username, it.password, it.mac) == null }) {
+        "Le fichier contient un abonnement invalide."
+    }
+    saveSubscriptions(context, restored)
+    val settings = root.optJSONObject("settings") ?: JSONObject()
+    context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).edit().putInt("background_index", settings.optInt("background_index", 0).coerceIn(0, 59)).apply()
+    context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).edit().putString("language", settings.optString("language", "fr").takeIf { it in listOf("fr", "ar", "en") } ?: "fr").apply()
+    context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).edit()
+        .putFloat("speed", settings.optDouble("speed", 1.0).toFloat().coerceIn(0.5f, 2f))
+        .putString("audio_language", settings.optString("audio_language", ""))
+        .putString("subtitle_language", settings.optString("subtitle_language", ""))
+        .putBoolean("subtitles_enabled", settings.optBoolean("subtitles_enabled", true)).apply()
+    context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).edit().putBoolean("adult_block", settings.optBoolean("adult_block", false)).apply()
+    val favoriteArray = root.optJSONArray("favorites") ?: JSONArray()
+    context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE).edit().putString("urls", favoriteArray.toString()).apply()
+    val history = root.optJSONObject("history") ?: JSONObject()
+    val editor = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE).edit().clear()
+    history.keys().forEach { key -> editor.putLong(key, history.optLong(key, 0L)) }
+    editor.apply()
+    return restored
 }
 
 private fun loadSubscriptions(context: Context): List<SavedSubscription> {
