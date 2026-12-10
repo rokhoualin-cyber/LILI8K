@@ -260,7 +260,7 @@ private fun LiliHome() {
                         }
                         Spacer(Modifier.width(18.dp))
                         Column(
-                            Modifier.width(94.dp).fillMaxHeight(),
+                            Modifier.width(82.dp).fillMaxHeight(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
@@ -275,17 +275,17 @@ private fun LiliHome() {
                                     else -> Icons.Filled.Replay
                                 }
                                 Column(
-                                    Modifier.fillMaxWidth().clickable { selected = item }.padding(vertical = 7.dp),
+                                    Modifier.fillMaxWidth().clickable { selected = item }.padding(vertical = 5.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
                                     Box(
-                                        Modifier.size(if (active) 42.dp else 36.dp)
+                                        Modifier.size(if (active) 38.dp else 31.dp)
                                             .background(if (active) Green.copy(alpha = .22f) else Color.Black.copy(alpha = .25f), CircleShape)
                                             .border(if (active) 1.5.dp else 0.7.dp, if (active) Green else SoftWhite.copy(alpha = .25f), CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(icon, contentDescription = item, tint = if (active) Green else SoftWhite, modifier = Modifier.size(18.dp))
+                                        Icon(icon, contentDescription = item, tint = if (active) Green else SoftWhite, modifier = Modifier.size(16.dp))
                                     }
                                     Text(
                                         when (item) { "LIVE TV" -> "LIVE"; "SERIES" -> "SÉRIES"; else -> item },
