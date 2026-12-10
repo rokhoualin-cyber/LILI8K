@@ -155,6 +155,55 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
         player.play()
     }
 
+    fun playChannelAt(index: Int) {
+        val item = channels.getOrNull(index) ?: return
+        selectedIndex = index
+        epgPrograms = emptyList()
+        val source = latestBrowserSubscription(context)
+        val raw = item.streamUrl
+        if (raw.startsWith("stalker-channel://") || raw.startsWith("stalker-vod://") ||
+            raw.startsWith("stalker-series://") || raw.startsWith("xtream-replay://")) {
+            scope.launch {
+                loading = true
+                try {
+                    val resolved = withContext(Dispatchers.IO) {
+                        when {
+                            raw.startsWith("stalker-channel://") -> {
+                                require(source?.type == "STALKER") { "Compte Stalker introuvable." }
+                                StalkerImporter.resolveStream(StalkerAccount(source.server, source.mac), raw.removePrefix("stalker-channel://"))
+                            }
+                            raw.startsWith("stalker-vod://") -> {
+                                require(source?.type == "STALKER") { "Compte Stalker introuvable." }
+                                StalkerImporter.resolveVodStream(StalkerAccount(source.server, source.mac), raw.removePrefix("stalker-vod://"))
+                            }
+                            raw.startsWith("stalker-series://") -> {
+                                require(source?.type == "STALKER") { "Compte Stalker introuvable." }
+                                StalkerImporter.resolveSeriesStream(StalkerAccount(source.server, source.mac), raw.removePrefix("stalker-series://"))
+                            }
+                            else -> {
+                                require(source?.type == "XTREAM") { "Compte Xtream introuvable." }
+                                XtreamImporter.buildReplayUrl(
+                                    XtreamAccount(source.server, source.username, source.password),
+                                    raw.removePrefix("xtream-replay://"),
+                                    minOf(2, item.archiveHours.takeIf { it > 0 } ?: 2)
+                                )
+                            }
+                        }
+                    }
+                    playSelectedStream(resolved, raw)
+                } catch (e: Exception) {
+                    status = "Lecture impossible : ${e.message ?: "erreur inconnue"}"
+                } finally {
+                    loading = false
+                }
+            }
+        } else if (raw.isBlank()) {
+            status = "Flux vidéo indisponible pour cet élément."
+        } else {
+            playSelectedStream(raw)
+        }
+    }
+
     val groups = remember(channels) { channels.map { it.group }.filter { it.isNotBlank() }.distinct().sorted() }
     val visibleChannels = remember(channels, query, favorites, showFavorites, selectedGroup, sortAlphabetically) {
         val filtered = channels.filter { channel ->
@@ -209,18 +258,10 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = {
-                    if (selectedIndex > 0) {
-                        selectedIndex--
-                        epgPrograms = emptyList()
-                        playSelectedStream(channels[selectedIndex].streamUrl)
-                    }
+                    if (selectedIndex > 0) playChannelAt(selectedIndex - 1)
                 }, enabled = selectedIndex > 0) { Text("PRÉCÉDENT") }
                 Button(onClick = {
-                    if (selectedIndex < channels.lastIndex) {
-                        selectedIndex++
-                        epgPrograms = emptyList()
-                        playSelectedStream(channels[selectedIndex].streamUrl)
-                    }
+                    if (selectedIndex < channels.lastIndex) playChannelAt(selectedIndex + 1)
                 }, enabled = selectedIndex < channels.lastIndex) { Text("SUIVANT") }
                 TextButton(onClick = { player.pause(); selectedIndex = -1; epgPrograms = emptyList() }) { Text("FERMER", color = BrowserAccent) }
             }
