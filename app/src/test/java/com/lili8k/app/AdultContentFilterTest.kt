@@ -19,3 +19,14 @@ class AdultContentFilterTest {
         assertFalse(isAdultContent(M3uChannel("Sports 1", "https://example.com/sport", "Football", "")))
     }
 }
+
+    @Test
+    fun parentalSettingFiltersAdultEntriesFromAnyCatalogIncludingEpisodes() {
+        val entries = listOf(
+            M3uChannel("Épisode 1", "https://example.com/episode", "Série", ""),
+            M3uChannel("Chaîne adulte", "https://example.com/adult", "Adultes", "")
+        )
+        assertTrue(filterAdultContent(entries, true).map { it.name } == listOf("Épisode 1"))
+        assertTrue(filterAdultContent(entries, false) == entries)
+    }
+}
