@@ -186,7 +186,7 @@ object StalkerImporter {
         try {
             val code = connection.responseCode
             if (code !in 200..299) throw IllegalStateException("Portail Stalker : HTTP $code")
-            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val body = connection.inputStream.use { readLimitedUtf8(it) }
             return try { JSONObject(body) } catch (_: Exception) {
                 throw IllegalStateException("Réponse JSON Stalker invalide.")
             }
