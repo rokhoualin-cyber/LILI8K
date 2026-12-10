@@ -143,6 +143,8 @@ private fun LiliHome() {
             IntroCinemaScreen()
         } else if (selectedPlatform != null) {
             ChannelBrowserScreen(section = "FILMS", onBack = { selectedPlatform = null }, platformBrand = selectedPlatform)
+        } else if (selected == "WORLD") {
+            WorldDiscoveryScreen(onBack = { selected = "HOME" })
         } else if (selected == "SETTINGS") {
             SubscriptionScreen(onBack = { selected = "HOME" })
         } else if (selected in listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY")) {
@@ -214,6 +216,14 @@ private fun LiliHome() {
                             Spacer(Modifier.height(24.dp))
                             Text("VOTRE UNIVERS CINÉMA", color = SoftWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                             Text("Retrouvez vos plateformes et vos contenus au même endroit.", color = SoftWhite.copy(alpha = .78f), fontSize = 13.sp)
+                            Text(
+                                "✦  LILI8K WORLD  ·  DÉCOUVRIR",
+                                color = Green,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.1.sp,
+                                modifier = Modifier.clickable { selected = "WORLD" }.padding(vertical = 5.dp)
+                            )
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("STREAMING", color = SoftWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                                 val platforms = listOf(
