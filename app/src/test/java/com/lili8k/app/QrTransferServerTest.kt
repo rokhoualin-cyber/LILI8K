@@ -27,4 +27,27 @@ class QrTransferServerTest {
         assertFalse(isQrTokenWithinLifetime(2_000L, 1_999L))
     }
 
+    @Test
+    fun qrTokenCanBeConsumedOnlyOnce() {
+        val used = java.util.concurrent.atomic.AtomicBoolean(false)
+        assertTrue(consumeQrToken(used))
+        assertFalse(consumeQrToken(used))
+    }
+
+    @Test
+    fun concurrentQrSubmissionsAllowOnlyOneWinner() {
+        val used = java.util.concurrent.atomic.AtomicBoolean(false)
+        val start = java.util.concurrent.CountDownLatch(1)
+        val winners = java.util.concurrent.atomic.AtomicInteger(0)
+        val workers = List(12) {
+            Thread {
+                start.await()
+                if (consumeQrToken(used)) winners.incrementAndGet()
+            }.apply { start() }
+        }
+        start.countDown()
+        workers.forEach { it.join() }
+        assertTrue(winners.get() == 1)
+    }
+
 }
