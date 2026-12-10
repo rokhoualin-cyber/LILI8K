@@ -1,0 +1,95 @@
+package com.lili8k.app
+
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.URL
+
+data class M3uChannel(
+    val name: String,
+    val streamUrl: String,
+    val group: String,
+    val logo: String
+)
+
+data class M3uImportResult(
+    val channels: List<M3uChannel>,
+    val liveCount: Int,
+    val movieCount: Int,
+    val seriesCount: Int
+)
+
+object M3uImporter {
+    fun downloadAndParse(playlistUrl: String): M3uImportResult {
+        val connection = (URL(playlistUrl).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 20000
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "LILI8K/0.2 Android")
+            instanceFollowRedirects = true
+        }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("Le serveur a répondu HTTP $code")
+            val contentType = connection.contentType.orEmpty()
+            if (contentType.contains("text/html", ignoreCase = true)) {
+                throw IllegalStateException("Le lien renvoie une page Web, pas une playlist M3U.")
+            }
+            val text = BufferedReader(InputStreamReader(connection.inputStream, Charsets.UTF_8)).use { reader ->
+                val output = StringBuilder()
+                val buffer = CharArray(8192)
+                var total = 0
+                while (true) {
+                    val count = reader.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > 15 * 1024 * 1024) throw IllegalStateException("Playlist trop volumineuse (limite 15 Mo).")
+                    output.append(buffer, 0, count)
+                }
+                output.toString().removePrefix("\uFEFF")
+            }
+            return parse(text)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    fun parse(content: String): M3uImportResult {
+        if (!content.lineSequence().any { it.trim().startsWith("#EXTM3U", ignoreCase = true) }) {
+            throw IllegalArgumentException("Format invalide : l'en-tête #EXTM3U est absent.")
+        }
+        val channels = mutableListOf<M3uChannel>()
+        var name = ""
+        var group = ""
+        var logo = ""
+        content.lineSequence().forEach { raw ->
+            val line = raw.trim()
+            when {
+                line.startsWith("#EXTINF", ignoreCase = true) -> {
+                    name = line.substringAfterLast(',', "").trim().ifBlank { "Chaîne sans nom" }
+                    group = attribute(line, "group-title")
+                    logo = attribute(line, "tvg-logo")
+                }
+                line.isNotEmpty() && !line.startsWith("#") &&
+                    (line.startsWith("http://", true) || line.startsWith("https://", true)) -> {
+                    channels += M3uChannel(name.ifBlank { line.substringAfterLast('/').substringBefore('?') }, line, group, logo)
+                    name = ""; group = ""; logo = ""
+                }
+            }
+        }
+        if (channels.isEmpty()) throw IllegalArgumentException("Aucun flux HTTP/HTTPS trouvé dans cette playlist.")
+        fun matches(channel: M3uChannel, terms: List<String>) =
+            (channel.group + " " + channel.name).containsAny(terms)
+        val series = channels.count { matches(it, listOf("series", "serie", "tv show", "saison", "episode")) }
+        val movies = channels.count { matches(it, listOf("movie", "movies", "film", "vod")) }
+        return M3uImportResult(channels, channels.size - movies - series, movies, series)
+    }
+
+    private fun String.containsAny(terms: List<String>): Boolean =
+        terms.any { contains(it, ignoreCase = true) }
+
+    private fun attribute(line: String, key: String): String {
+        val regex = Regex("""(?:^|\\s)$key="([^"]*)"""", RegexOption.IGNORE_CASE)
+        return regex.find(line)?.groupValues?.getOrNull(1).orEmpty()
+    }
+}
