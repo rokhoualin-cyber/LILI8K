@@ -149,7 +149,7 @@ object XtreamImporter {
         try {
             val code = connection.responseCode
             if (code !in 200..299) throw IllegalStateException("Serveur Xtream : HTTP $code")
-            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val body = connection.inputStream.use { readLimitedUtf8(it) }
             val root = org.json.JSONObject(body)
             val episodes = root.optJSONObject("episodes")
                 ?: throw IllegalStateException("Aucun épisode retourné pour cette série.")
@@ -188,7 +188,7 @@ object XtreamImporter {
         try {
             val code = connection.responseCode
             if (code !in 200..299) throw IllegalStateException("Serveur Xtream : HTTP $code")
-            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val body = connection.inputStream.use { readLimitedUtf8(it) }
             val array = try { JSONArray(body) } catch (_: Exception) {
                 throw IllegalStateException("Réponse Xtream invalide pour $action.")
             }
