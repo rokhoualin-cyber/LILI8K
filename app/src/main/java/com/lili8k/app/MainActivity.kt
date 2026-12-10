@@ -72,12 +72,8 @@ private fun LiliHome() {
             delay(10_000)
         }
     }
-    var backgroundIndex by remember { mutableIntStateOf(context.getSharedPreferences("lili8k_appearance", android.content.Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, 2)) }
-    val backgrounds = listOf(
-        listOf(Color(0xFF201044), Color(0xFF081D25)),
-        listOf(Color(0xFF30134A), Color(0xFF102B24)),
-        listOf(Color(0xFF171B48), Color(0xFF2B1534))
-    )
+    var backgroundIndex by remember { mutableIntStateOf(context.getSharedPreferences("lili8k_appearance", android.content.Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, 59)) }
+    val backgrounds = lili8kBackgroundPalettes()
     LaunchedEffect(Unit) {
         delay(7000)
         intro = false
@@ -202,3 +198,22 @@ internal fun isNetworkConnected(context: android.content.Context): Boolean {
 
 internal fun isSupportedNetworkConnected(hasWifi: Boolean, hasEthernet: Boolean): Boolean =
     hasWifi || hasEthernet
+
+
+/** 60 distinct full-screen cinematic color treatments; the home background advances every minute. */
+internal fun lili8kBackgroundPalettes(): List<List<Color>> {
+    val cinematicHues = listOf(
+        258f, 276f, 292f, 310f, 330f, 345f, 8f, 22f, 34f, 45f,
+        58f, 72f, 92f, 112f, 132f, 150f, 168f, 184f, 198f, 212f,
+        226f, 238f, 248f, 266f, 284f, 302f, 320f, 338f, 356f, 16f,
+        28f, 40f, 52f, 66f, 84f, 102f, 122f, 142f, 160f, 176f,
+        192f, 206f, 220f, 234f, 246f, 270f, 288f, 306f, 324f, 342f,
+        4f, 20f, 36f, 56f, 78f, 98f, 118f, 138f, 158f, 178f
+    )
+    return cinematicHues.mapIndexed { index, hue ->
+        val variation = (index % 3) * 5f
+        val deep = android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.72f, 0.19f + variation / 100f))
+        val glow = android.graphics.Color.HSVToColor(floatArrayOf((hue + 34f) % 360f, 0.78f, 0.34f + variation / 100f))
+        listOf(Color(deep), Color(glow))
+    }
+}
