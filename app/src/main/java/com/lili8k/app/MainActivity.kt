@@ -169,11 +169,11 @@ private fun LiliHome() {
                     modifier = Modifier.fillMaxSize().alpha(0.94f)
                 )
                 Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-                    0f to Color(0xF0090914), 0.42f to Color(0x99090914),
-                    0.72f to Color(0x33090914), 1f to Color(0xB0090914)
+                    0f to Color(0xF007101F), 0.42f to Color(0x9907101F),
+                    0.72f to Color(0x3307101F), 1f to Color(0xB007101F)
                 )))
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                    0f to Color(0x66090914), 0.42f to Color.Transparent, 1f to Color(0xE6090914)
+                    0f to Color(0x6607101F), 0.42f to Color.Transparent, 1f to Color(0xE607101F)
                 )))
                 Column(Modifier.fillMaxSize().padding(horizontal = 38.dp, vertical = 28.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -193,7 +193,7 @@ private fun LiliHome() {
                         Spacer(Modifier.weight(1f))
                         Text(
                             if (networkConnected) "●" else "○",
-                            color = if (networkConnected) Green else SoftWhite.copy(alpha = .55f),
+                            color = if (networkConnected) BlueGlow else SoftWhite.copy(alpha = .55f),
                             fontSize = 10.sp
                         )
                         Spacer(Modifier.width(12.dp))
@@ -229,7 +229,7 @@ private fun LiliHome() {
                             Text("Retrouvez vos plateformes et vos contenus au même endroit.", color = SoftWhite.copy(alpha = .78f), fontSize = 13.sp)
                             Text(
                                 "✦  LILI8K WORLD  ·  DÉCOUVRIR",
-                                color = Green,
+                                color = BlueGlow,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.1.sp,
@@ -291,12 +291,12 @@ private fun LiliHome() {
                             )
                             Text(
                                 "DOCUMENTAIRES  ·  NATURE, HISTOIRE, SCIENCES, ESPACE",
-                                color = Green, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.clickable { selected = "DOCUMENTAIRES" }.padding(vertical = 8.dp)
                             )
                             Text(
                                 "DOCUMENTAIRES SPORT  ·  JOUEURS, CLUBS, COMPÉTITIONS",
-                                color = Green, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.clickable { selected = "DOCUMENTAIRES SPORT" }.padding(vertical = 8.dp)
                             )
                             Spacer(Modifier.height(24.dp))
@@ -394,7 +394,7 @@ private fun HomeContentRow(
                 Text(title, color = SoftWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                 Text(subtitle, color = SoftWhite.copy(alpha = .62f), fontSize = 10.sp)
             }
-            Text("VOIR TOUT  ›", color = Green, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text("VOIR TOUT  ›", color = BlueGlow, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
         when {
             loading -> Text("Chargement du catalogue…", color = SoftWhite.copy(alpha = .65f), fontSize = 11.sp)
@@ -429,7 +429,7 @@ private fun HomeContentRow(
                             } else {
                                 Text(
                                     channel.name.take(1).uppercase(),
-                                    color = Green,
+                                    color = BlueGlow,
                                     fontSize = 34.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -539,18 +539,10 @@ internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
 
 /** Color palettes are a visual fallback only; they are not counted as photographic wallpapers. */
 internal fun lili8kBackgroundPalettes(): List<List<Color>> {
-    val cinematicHues = listOf(
-        258f, 276f, 292f, 310f, 330f, 345f, 8f, 22f, 34f, 45f,
-        58f, 72f, 92f, 112f, 132f, 150f, 168f, 184f, 198f, 212f,
-        226f, 238f, 248f, 266f, 284f, 302f, 320f, 338f, 356f, 16f,
-        28f, 40f, 52f, 66f, 84f, 102f, 122f, 142f, 160f, 176f,
-        192f, 206f, 220f, 234f, 246f, 270f, 288f, 306f, 324f, 342f,
-        4f, 20f, 36f, 56f, 78f, 98f, 118f, 138f, 158f, 178f
-    )
-    return cinematicHues.mapIndexed { index, hue ->
-        val variation = (index % 3) * 5f
-        val deep = android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.72f, 0.19f + variation / 100f))
-        val glow = android.graphics.Color.HSVToColor(floatArrayOf((hue + 34f) % 360f, 0.78f, 0.34f + variation / 100f))
+    return (0 until 60).map { index ->
+        val shift = (index % 5) * 2
+        val deep = android.graphics.Color.HSVToColor(floatArrayOf(218f + shift, 0.76f, 0.12f + shift / 100f))
+        val glow = android.graphics.Color.HSVToColor(floatArrayOf(211f + shift, 0.62f, 0.28f + shift / 100f))
         listOf(Color(deep), Color(glow))
     }
 }
