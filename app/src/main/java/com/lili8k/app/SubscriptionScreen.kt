@@ -448,14 +448,23 @@ fun SubscriptionScreen(onBack: () -> Unit) {
 }
 
 private fun loadSubscriptions(context: Context): List<SavedSubscription> {
-    val raw = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("items", "[]") ?: "[]"
+    val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+    val encrypted = prefs.getString("items_secure", null)
+    val raw = if (encrypted != null) {
+        runCatching { SubscriptionVault.decrypt(context, encrypted) }.getOrElse { return emptyList() }
+    } else {
+        prefs.getString("items", "[]") ?: "[]"
+    }
     return try {
         val array = JSONArray(raw)
-        (0 until array.length()).map { i ->
+        val items = (0 until array.length()).map { i ->
             val item = array.getJSONObject(i)
             SavedSubscription(item.optString("name"), item.optString("type"), item.optString("server"),
                 item.optString("username"), item.optString("password"), item.optString("mac"))
         }
+        // One-time migration: encrypt credentials already stored by older app versions.
+        if (encrypted == null) saveSubscriptions(context, items)
+        items
     } catch (_: Exception) { emptyList() }
 }
 
@@ -467,7 +476,11 @@ private fun saveSubscriptions(context: Context, items: List<SavedSubscription>) 
             put("username", item.username); put("password", item.password); put("mac", item.mac)
         })
     }
-    context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit().putString("items", array.toString()).apply()
+    val encrypted = SubscriptionVault.encrypt(context, array.toString())
+    context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
+        .putString("items_secure", encrypted)
+        .remove("items")
+        .apply()
 }
 
 private fun hashParentalPin(pin: String): String = MessageDigest.getInstance("SHA-256")
