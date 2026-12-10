@@ -1,0 +1,97 @@
+package com.lili8k.app
+
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+data class StalkerAccount(val portal: String, val mac: String)
+
+object StalkerImporter {
+    fun loadChannels(account: StalkerAccount): List<M3uChannel> {
+        validate(account)
+        val token = handshake(account)
+        val genres = runCatching { requestJson(account, token, "type=itv&action=get_genres") }
+            .getOrNull()
+            ?.let { root -> root.optJSONObject("js")?.optJSONArray("data") ?: root.optJSONArray("data") }
+            ?.let { array ->
+                (0 until array.length()).associate { i ->
+                    val item = array.optJSONObject(i) ?: JSONObject()
+                    item.optString("id") to item.optString("title")
+                }
+            }.orEmpty()
+
+        val root = requestJson(account, token, "type=itv&action=get_all_channels")
+        val js = root.optJSONObject("js") ?: root
+        val data = js.optJSONArray("data")
+            ?: throw IllegalStateException("Le portail Stalker n'a pas retourné de liste de chaînes.")
+        return (0 until data.length()).mapNotNull { index ->
+            val item = data.optJSONObject(index) ?: return@mapNotNull null
+            val name = item.optString("name").ifBlank { item.optString("title") }
+            val cmd = item.optString("cmd")
+            if (name.isBlank() || cmd.isBlank()) return@mapNotNull null
+            val genreId = item.optString("tv_genre_id").ifBlank { item.optString("category_id") }
+            val logo = item.optString("logo").ifBlank { item.optString("logo_url") }
+            M3uChannel(name, "stalker-channel://" + encode(cmd), genres[genreId].orEmpty(), logo)
+        }
+    }
+
+    fun resolveStream(account: StalkerAccount, encodedCommand: String): String {
+        validate(account)
+        val token = handshake(account)
+        val command = java.net.URLDecoder.decode(encodedCommand, Charsets.UTF_8.name())
+        val query = "type=itv&action=create_link&cmd=${encode(command)}&series=&forced_storage=undefined&disable_ad=0"
+        val root = requestJson(account, token, query)
+        val js = root.optJSONObject("js") ?: root
+        val raw = js.optString("cmd").ifBlank { js.optString("url") }
+        val stream = raw.lineSequence().map { it.trim() }
+            .firstOrNull { it.startsWith("http://", true) || it.startsWith("https://", true) }
+            ?: throw IllegalStateException("Le portail n'a pas fourni de lien vidéo valide.")
+        return stream.removePrefix("ffmpeg ")
+    }
+
+    private fun handshake(account: StalkerAccount): String {
+        val root = requestJson(account, "", "type=stb&action=handshake&token=")
+        val js = root.optJSONObject("js") ?: root
+        return js.optString("token").ifBlank {
+            throw IllegalStateException("Authentification Stalker refusée : jeton absent.")
+        }
+    }
+
+    private fun requestJson(account: StalkerAccount, token: String, query: String): JSONObject {
+        val base = account.portal.trimEnd('/')
+        val separator = if (base.contains("?")) "&" else "?"
+        val url = "${base}${separator}${query}&JsHttpRequest=1-xml"
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 25000
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "Mozilla/5.0 (QtEmbedded; U; Linux; C) MAG254")
+            setRequestProperty("X-User-Agent", "Model: MAG254; Link: Ethernet")
+            setRequestProperty("Cookie", "mac=${account.mac}; stb_lang=en; timezone=GMT")
+            if (token.isNotBlank()) setRequestProperty("Authorization", "Bearer $token")
+            instanceFollowRedirects = true
+        }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("Portail Stalker : HTTP $code")
+            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            return try { JSONObject(body) } catch (_: Exception) {
+                throw IllegalStateException("Réponse JSON Stalker invalide.")
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun validate(account: StalkerAccount) {
+        require(account.portal.startsWith("http://") || account.portal.startsWith("https://")) {
+            "L'adresse du portail doit commencer par http:// ou https://."
+        }
+        require(Regex("(?i)^([0-9a-f]{2}:){5}[0-9a-f]{2}$").matches(account.mac.trim())) {
+            "Adresse MAC invalide. Format attendu : 00:1A:79:XX:XX:XX."
+        }
+    }
+
+    private fun encode(value: String): String = URLEncoder.encode(value, Charsets.UTF_8.name())
+}
