@@ -419,7 +419,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                                                     .getBoolean("adult_block", false)
                                                 channels = filterAdultContent(episodes, blockAdult)
                                                 selectedIndex = -1
-                                                status = "${episodes.size} épisodes disponibles — ${channel.name}"
+                                                status = "${channels.size} épisodes disponibles — ${channel.name}"
                                             } catch (e: Exception) {
                                                 status = "Impossible de charger les épisodes : ${e.message ?: "erreur inconnue"}"
                                             } finally {
