@@ -1,48 +1,40 @@
 # LILI8K
 
-Application IPTV Android et Android TV — interface principale en français.
+Application IPTV Android et Android TV, interface utilisateur en français.
 
-## Fonctionnalités présentes dans le code
-- Importation et analyse des playlists M3U / M3U8.
+## Fonctionnalités implémentées
+
+- Importation et analyse des playlists M3U / M3U8, avec contrôle de l'en-tête, limite de téléchargement et prise en charge du BOM UTF-8.
 - Connexion Xtream Codes : Live TV, films, séries et épisodes.
-- Connexion Stalker Portal : chaînes Live, catalogue VOD et premiers essais de séries (selon middleware).
-- Lecteur vidéo Media3 avec commandes de lecture et navigation précédent/suivant.
-- Guide électronique des programmes (EPG) Xtream pour les chaînes Live, lorsque le serveur fournit les données.
-- Section Replay Xtream : repérage des chaînes dont l'archive est activée et tentative de lecture avec un retour de deux heures ; disponibilité et durée dépendent du fournisseur.
-- Recherche dans les listes et favoris locaux.
-- Gestion locale de plusieurs abonnements, suppression et sélection de l'abonnement actif par compte (type, serveur, utilisateur/MAC), y compris lorsque plusieurs comptes partagent la même URL de serveur.
-- Détection des attributs M3U `group-title` et `tvg-logo` pour classer les listes et afficher les logos lorsque la playlist les fournit.
-- Contrôle parental local par PIN et filtre de mots-clés pour contenus adultes.
-- Réception d'un abonnement par QR sur le même réseau Wi-Fi (M3U, Xtream, Stalker), avec jeton aléatoire à usage unique et validation des champs obligatoires.
-- Interface Compose avec navigation Home, Live TV, Films, Séries, Kids, Sport et Replay.
+- Connexion Stalker Portal : chaînes Live, catalogues VOD et séries, pagination avec protection contre les portails qui répètent la même page.
+- Lecteur vidéo AndroidX Media3 avec commandes, navigation précédent/suivant et reprise de lecture des films et épisodes.
+- Guide EPG Xtream pour les chaînes Live lorsque le fournisseur expose les données.
+- Détection des chaînes Xtream disposant d'une archive et tentative de lecture Replay / timeshift, selon la compatibilité du fournisseur.
+- Recherche, filtrage par catégories, tri alphabétique et favoris locaux.
+- Sections Kids et Sport alimentées par une détection de mots-clés en français, anglais et arabe.
+- Gestion de plusieurs abonnements M3U, Xtream et Stalker : ajout, test de connexion, modification, suppression et sélection du compte actif.
+- Affichage des logos et catégories lorsque la playlist ou le fournisseur les transmet.
+- Contrôle parental par code PIN et filtrage des libellés identifiés comme contenus adultes.
+- Historique local de reprise de lecture, avec possibilité de recommencer depuis le début et d'effacer l'historique.
+- Réception d'un abonnement depuis un téléphone en scannant un QR, sur le même réseau local, avec jeton aléatoire à usage unique.
+- Écran de paramètres défilant pour accéder aux réglages et à la liste des abonnements sur téléphone et Android TV.
+- Navigation d'accueil Home, Live TV, Films, Séries, Kids, Sport et Replay, avec indicateurs d'heure et de connexion Wi-Fi.
 
-## Limites et travaux de validation
-- Le transfert QR actuel est local au réseau Wi-Fi ; le jeton est à usage unique et les champs obligatoires sont contrôlés. Le transfert à distance par Internet n'est pas encore intégré.
-- Le Replay est actuellement implémenté pour les serveurs Xtream qui exposent l'archive ; le format timeshift et la fenêtre disponible varient selon le fournisseur. La durée d'archive annoncée par le serveur est prise en compte pour éviter de demander une période supérieure à celle déclarée.
-- Le filtre adulte repose sur des mots-clés et ne garantit pas une détection complète.
-- Les portails Stalker varient : VOD, séries et lecture doivent être testés avec plusieurs middleware réels.
-- Les catégories M3U sont estimées à partir des noms et groupes fournis par la playlist.
-- EPG, Replay/Catch-up, profils utilisateurs, synchronisation distante et tests de certification Smart TV restent à développer.
-- Les sections Kids, Sport et Replay ont encore besoin de leurs parcours de navigation et données dédiés.
-- L'application ne fournit aucun contenu : l'utilisateur ajoute ses propres sources autorisées.
+## Limites connues
+
+- Le transfert QR est limité au réseau local / même Wi-Fi. Le transfert à distance par Internet nécessite un service relais sécurisé qui n'est pas encore intégré.
+- Le Replay dépend entièrement du support timeshift et des durées d'archive annoncées par le fournisseur.
+- Le filtre adulte, Kids et Sport repose sur les noms et groupes fournis par les playlists ; il peut manquer des éléments ou classer certains libellés de manière imparfaite.
+- Les portails Stalker ne sont pas tous identiques. Les catalogues et liens de lecture doivent être validés avec plusieurs fournisseurs et middleware réels.
+- Les catégories M3U sont estimées à partir des noms et groupes, car le format des playlists varie.
+- EPG, Replay et certaines fonctions Stalker peuvent ne retourner aucun résultat si le fournisseur ne les expose pas.
+- L'application ne fournit aucun contenu : l'utilisateur ajoute ses propres sources et abonnements autorisés.
+- La compilation automatisée et les tests unitaires ne remplacent pas les essais de lecture sur de vrais téléphones, box et téléviseurs Android.
 
 ## Construction
-Le workflow GitHub Actions construit un APK debug Android. Une construction réussie ne remplace pas les tests sur téléphone et Android TV.
+
+GitHub Actions exécute les tests unitaires puis construit un APK debug Android. Les APK sont publiés comme artefacts du workflow.
 
 ## Dépôt
+
 https://github.com/rokhoualin-cyber/LILI8K
-
-
-### Historique de lecture
-- La position de lecture des films et épisodes est enregistrée automatiquement toutes les 5 secondes.
-- Lorsqu'un même film ou épisode est relancé, la lecture reprend à la dernière position enregistrée.
-- La progression est conservée localement sur l'appareil ; elle n'est pas synchronisée entre appareils.
-
-## Validation des abonnements et compatibilité réseau
-
-- Les formulaires locaux et les transferts QR utilisent la même validation des champs.
-- Les adresses de serveur doivent être des URL HTTP ou HTTPS valides avec un nom d'hôte.
-- Les comptes Xtream exigent un nom d'utilisateur et un mot de passe.
-- Les portails Stalker exigent une adresse MAC au format `00:1A:79:XX:XX:XX`.
-- Les liens M3U peuvent inclure leurs paramètres de requête; ils ne sont pas tronqués lors de l'enregistrement.
-- Le manifeste Android autorise le trafic HTTP pour rester compatible avec les fournisseurs IPTV qui ne proposent pas HTTPS. HTTPS reste préférable lorsque le fournisseur le prend en charge.
