@@ -1,6 +1,8 @@
 package com.lili8k.app
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
@@ -288,7 +290,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         Button(onClick = {
             try {
                 qrServer?.stop()
-                val ip = localWifiAddress()
+                val ip = localWifiAddress(context)
                 if (ip == null) {
                     qrMessage = "Adresse Wi-Fi introuvable. Connectez le téléviseur au Wi-Fi."
                     qrBitmap = null
@@ -485,12 +487,19 @@ private fun saveSubscriptions(context: Context, items: List<SavedSubscription>) 
 }
 
 
-private fun localWifiAddress(): String? {
+private fun localWifiAddress(context: Context): String? {
     return try {
-        NetworkInterface.getNetworkInterfaces().toList().asSequence()
-            .filter { it.isUp && !it.isLoopback }
-            .flatMap { it.inetAddresses.toList().asSequence() }
-            .firstOrNull { it is java.net.Inet4Address && !it.isLoopbackAddress }
+        val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = connectivity.activeNetwork ?: return null
+        val capabilities = connectivity.getNetworkCapabilities(network) ?: return null
+        if (!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+            !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) return null
+
+        connectivity.getLinkProperties(network)?.linkAddresses
+            ?.asSequence()
+            ?.map { it.address }
+            ?.filterIsInstance<java.net.Inet4Address>()
+            ?.firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }
             ?.hostAddress
     } catch (_: Exception) { null }
 }
