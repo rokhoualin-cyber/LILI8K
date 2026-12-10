@@ -40,6 +40,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -359,22 +360,26 @@ private fun HomeContentRow(
             )
             else -> LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(channels.take(18), key = { it.streamUrl }) { channel ->
+                    val isLive = section.equals("LIVE TV", ignoreCase = true) || section.equals("LIVE", ignoreCase = true)
+                    val artworkShape = if (isLive) CircleShape else RoundedCornerShape(10.dp)
+                    val artworkHeight = if (isLive) 92.dp else 142.dp
                     Column(
-                        Modifier.width(104.dp).clickable(onClick = onOpen),
+                        Modifier.width(if (isLive) 92.dp else 104.dp).clickable(onClick = onOpen),
+                        horizontalAlignment = if (isLive) Alignment.CenterHorizontally else Alignment.Start,
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Box(
-                            Modifier.fillMaxWidth().height(116.dp)
-                                .background(Color(0xAA10101B), RoundedCornerShape(10.dp))
-                                .border(1.dp, SoftWhite.copy(alpha = .13f), RoundedCornerShape(10.dp)),
+                            Modifier.fillMaxWidth().height(artworkHeight)
+                                .background(Color(0xAA10101B), artworkShape)
+                                .border(1.dp, SoftWhite.copy(alpha = .18f), artworkShape),
                             contentAlignment = Alignment.Center
                         ) {
                             if (channel.logo.isNotBlank()) {
                                 AsyncImage(
                                     model = channel.logo,
                                     contentDescription = channel.name,
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.fillMaxSize().padding(7.dp)
+                                    contentScale = if (isLive) ContentScale.Fit else ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize().clip(artworkShape).padding(if (isLive) 9.dp else 0.dp)
                                 )
                             } else {
                                 Text(
