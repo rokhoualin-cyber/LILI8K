@@ -21,22 +21,19 @@ data class EpgProgram(
 
 object XtreamImporter {
     fun testConnection(account: XtreamAccount) {
-        require(account.server.startsWith("http://", ignoreCase = true) || account.server.startsWith("https://", ignoreCase = true)) {
-            "L'adresse du serveur doit commencer par http:// ou https://."
-        }
-        require(account.username.isNotBlank() && account.password.isNotBlank()) {
-            "Identifiants Xtream manquants."
+        require(validateXtreamAccount(account) == null) {
+            validateXtreamAccount(account) ?: "Compte Xtream invalide."
         }
         // Fetching categories exercises both authentication and the player API.
         requestArray(account, "get_live_categories")
     }
 
     fun load(account: XtreamAccount, section: String): List<M3uChannel> {
-        require(account.server.startsWith("http://", ignoreCase = true) || account.server.startsWith("https://", ignoreCase = true)) {
-            "L'adresse du serveur doit commencer par http:// ou https://."
+        require(validateXtreamAccount(account) == null) {
+            validateXtreamAccount(account) ?: "Compte Xtream invalide."
         }
-        require(account.username.isNotBlank() && account.password.isNotBlank()) {
-            "Identifiants Xtream manquants."
+        require(section in setOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY", "LIVE")) {
+            "Section Xtream non prise en charge."
         }
         val action = when (section) {
             "FILMS" -> "get_vod_streams"
@@ -74,6 +71,7 @@ object XtreamImporter {
 
 
     fun loadReplayChannels(account: XtreamAccount): List<M3uChannel> {
+        require(validateXtreamAccount(account) == null) { validateXtreamAccount(account) ?: "Compte Xtream invalide." }
         val archived = requestArray(account, "get_live_streams").filter {
             it.optString("tv_archive") == "1" || it.optInt("tv_archive") > 0 ||
                 it.optInt("tv_archive_duration") > 0
@@ -92,6 +90,8 @@ object XtreamImporter {
     }
 
     fun buildReplayUrl(account: XtreamAccount, streamId: String, hoursAgo: Int = 2): String {
+        require(validateXtreamAccount(account) == null) { validateXtreamAccount(account) ?: "Compte Xtream invalide." }
+        require(hoursAgo in 1..168) { "La durée Replay doit être comprise entre 1 et 168 heures." }
         require(streamId.isNotBlank()) { "Identifiant de chaîne manquant." }
         val start = java.text.SimpleDateFormat("yyyy-MM-dd:HH-mm", java.util.Locale.US).format(
             java.util.Date(System.currentTimeMillis() - hoursAgo * 60L * 60L * 1000L)
@@ -100,6 +100,7 @@ object XtreamImporter {
     }
 
     fun loadShortEpg(account: XtreamAccount, streamId: String): List<EpgProgram> {
+        require(validateXtreamAccount(account) == null) { validateXtreamAccount(account) ?: "Compte Xtream invalide." }
         require(streamId.isNotBlank()) { "Identifiant de chaîne manquant." }
         val base = account.server.trimEnd('/') + "/player_api.php"
         val url = base + "?username=${encode(account.username)}&password=${encode(account.password)}" +
@@ -134,6 +135,7 @@ object XtreamImporter {
     }
 
     fun loadEpisodes(account: XtreamAccount, seriesId: String): List<M3uChannel> {
+        require(validateXtreamAccount(account) == null) { validateXtreamAccount(account) ?: "Compte Xtream invalide." }
         require(seriesId.isNotBlank()) { "Identifiant de série manquant." }
         val base = account.server.trimEnd('/') + "/player_api.php"
         val url = base + "?username=${encode(account.username)}&password=${encode(account.password)}" +
@@ -198,4 +200,25 @@ object XtreamImporter {
 
     private fun encode(value: String): String =
         URLEncoder.encode(value, Charsets.UTF_8.name())
+}
+
+internal fun validateXtreamAccount(account: XtreamAccount): String? {
+    val server = account.server.trim()
+    if (server.isBlank()) return "Adresse du serveur Xtream manquante."
+    if (server.length > 2048) return "Adresse du serveur Xtream trop longue."
+    val uri = runCatching { java.net.URI(server) }.getOrNull()
+        ?: return "Adresse du serveur Xtream invalide."
+    if (!uri.scheme.equals("http", true) && !uri.scheme.equals("https", true)) {
+        return "Le serveur Xtream doit utiliser HTTP ou HTTPS."
+    }
+    if (uri.host.isNullOrBlank() || uri.rawUserInfo != null) {
+        return "Adresse du serveur Xtream invalide."
+    }
+    if (account.username.isBlank() || account.password.isBlank()) {
+        return "Identifiants Xtream manquants."
+    }
+    if (account.username.length > 256 || account.password.length > 256) {
+        return "Identifiants Xtream trop longs."
+    }
+    return null
 }
