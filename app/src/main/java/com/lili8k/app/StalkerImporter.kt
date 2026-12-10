@@ -44,43 +44,67 @@ object StalkerImporter {
     fun loadVodMovies(account: StalkerAccount): List<M3uChannel> {
         validate(account)
         val token = handshake(account)
-        val root = requestJson(
-            account, token,
-            "type=vod&action=get_ordered_list&sortby=added&movie_id=0&category=*&p=1"
-        )
-        val js = root.optJSONObject("js") ?: root
-        val data = js.optJSONArray("data")
-            ?: throw IllegalStateException("Le portail Stalker n'a pas retourné de catalogue VOD.")
-        return (0 until data.length()).mapNotNull { index ->
-            val item = data.optJSONObject(index) ?: return@mapNotNull null
+        return loadPagedCatalog(
+            account, token, "vod", "Le portail Stalker n'a pas retourné de catalogue VOD."
+        ) { item ->
             val name = item.optString("name").ifBlank { item.optString("title") }
             val command = item.optString("cmd")
-            if (name.isBlank() || command.isBlank()) return@mapNotNull null
-            val category = item.optString("category_name").ifBlank { item.optString("genre") }
-            val logo = item.optString("screenshot_uri").ifBlank { item.optString("logo") }
-            M3uChannel(name, "stalker-vod://" + encode(command), category, logo)
+            if (name.isBlank() || command.isBlank()) null else {
+                val category = item.optString("category_name").ifBlank { item.optString("genre") }
+                val logo = item.optString("screenshot_uri").ifBlank { item.optString("logo") }
+                M3uChannel(name, "stalker-vod://" + encode(command), category, logo)
+            }
         }
     }
 
     fun loadSeries(account: StalkerAccount): List<M3uChannel> {
         validate(account)
         val token = handshake(account)
-        val root = requestJson(
-            account, token,
-            "type=series&action=get_ordered_list&sortby=added&movie_id=0&category=*&p=1"
-        )
-        val js = root.optJSONObject("js") ?: root
-        val data = js.optJSONArray("data")
-            ?: throw IllegalStateException("Le portail Stalker n'a pas retourné de catalogue séries.")
-        return (0 until data.length()).mapNotNull { index ->
-            val item = data.optJSONObject(index) ?: return@mapNotNull null
+        return loadPagedCatalog(
+            account, token, "series", "Le portail Stalker n'a pas retourné de catalogue séries."
+        ) { item ->
             val name = item.optString("name").ifBlank { item.optString("title") }
             val command = item.optString("cmd")
-            if (name.isBlank() || command.isBlank()) return@mapNotNull null
-            val category = item.optString("category_name").ifBlank { item.optString("genre") }
-            val logo = item.optString("screenshot_uri").ifBlank { item.optString("logo") }
-            M3uChannel(name, "stalker-series://" + encode(command), category, logo)
+            if (name.isBlank() || command.isBlank()) null else {
+                val category = item.optString("category_name").ifBlank { item.optString("genre") }
+                val logo = item.optString("screenshot_uri").ifBlank { item.optString("logo") }
+                M3uChannel(name, "stalker-series://" + encode(command), category, logo)
+            }
         }
+    }
+
+    private fun loadPagedCatalog(
+        account: StalkerAccount,
+        token: String,
+        type: String,
+        errorMessage: String,
+        transform: (JSONObject) -> M3uChannel?
+    ): List<M3uChannel> {
+        val result = mutableListOf<M3uChannel>()
+        var page = 1
+        var expectedPages = 1
+        while (page <= expectedPages && page <= 100) {
+            val root = requestJson(
+                account, token,
+                "type=$type&action=get_ordered_list&sortby=added&movie_id=0&category=*&p=$page"
+            )
+            val js = root.optJSONObject("js") ?: root
+            val data = js.optJSONArray("data")
+                ?: if (page == 1) throw IllegalStateException(errorMessage) else break
+            if (page == 1) {
+                val totalItems = js.optInt("total_items", 0)
+                val pageSize = js.optInt("max_page_items", data.length()).coerceAtLeast(1)
+                if (totalItems > 0) expectedPages = ((totalItems + pageSize - 1) / pageSize).coerceAtMost(100)
+            }
+            if (data.length() == 0) break
+            for (index in 0 until data.length()) {
+                val item = data.optJSONObject(index) ?: continue
+                transform(item)?.let(result::add)
+            }
+            if (data.length() == 0) break
+            page++
+        }
+        return result.distinctBy { it.url }
     }
 
     fun resolveSeriesStream(account: StalkerAccount, encodedCommand: String): String {
