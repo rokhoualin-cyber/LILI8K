@@ -285,7 +285,7 @@ private fun LiliHome() {
                                 platforms.forEach { name ->
                                     val brandColor = streamingBrandColor(name)
                                     Box(
-                                        Modifier.width(76.dp).height(42.dp)
+                                        Modifier.width(62.dp).height(40.dp)
                                             .clip(RoundedCornerShape(10.dp))
                                             .background(Color(0xAA07101F))
                                             .border(1.dp, Silver.copy(alpha = .18f), RoundedCornerShape(10.dp))
@@ -354,6 +354,8 @@ private fun LiliHome() {
             }
         }
     }
+}
+
 }
 
 private fun streamingLogoWordmark(name: String): String = when (name) {
