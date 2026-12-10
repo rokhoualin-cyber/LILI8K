@@ -112,4 +112,15 @@ https://example.com/second.m3u8"""
         assertEquals("", result.channels[1].logo)
     }
 
+
+    @Test
+    fun rejectsNonHttpPlaylistUrlBeforeOpeningConnection() {
+        try {
+            M3uImporter.downloadAndParse("file:///tmp/playlist.m3u")
+            throw AssertionError("Expected unsupported URL scheme to be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message.orEmpty().contains("http://"))
+        }
+    }
+
 }
