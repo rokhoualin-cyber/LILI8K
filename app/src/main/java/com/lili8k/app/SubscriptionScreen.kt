@@ -16,6 +16,9 @@ import com.google.zxing.qrcode.QRCodeWriter
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.DisposableEffect
 import org.json.JSONArray
 import org.json.JSONObject
@@ -196,7 +199,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             dismissButton = { TextButton(onClick = { pendingDeleteSubscription = null }) { Text("ANNULER") } }
         )
     }
-    Column(
+    CompositionLocalProvider(LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        Column(
         Modifier.fillMaxSize().background(Color(0xFF090914)).verticalScroll(rememberScrollState()).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -582,6 +586,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         Text("Réinitialise les préférences sans supprimer abonnements, favoris ou historique.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedButton(onClick = { showResetSettingsConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text("RÉINITIALISER LES PARAMÈTRES") }
         TextButton(onClick = onBack) { Text("RETOUR À L'ACCUEIL", color = SettingsGreen) }
+        }
     }
 }
 
