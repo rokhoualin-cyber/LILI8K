@@ -11,10 +11,10 @@ import com.google.zxing.qrcode.QRCodeWriter
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.runtime.DisposableEffect
 import org.json.JSONArray
-import org.json.JSONObject\nimport fi.iki.elonen.NanoHTTPD
+import org.json.JSONObject
+import fi.iki.elonen.NanoHTTPD
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -58,8 +58,12 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var importSummary by remember { mutableStateOf<M3uImportResult?>(null) }
     var parentalPin by remember { mutableStateOf("") }
     var parentalEnabled by remember { mutableStateOf(context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).getBoolean("adult_block", false)) }
-    var parentalMessage by remember { mutableStateOf("") }\n    var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }\n    var qrServer by remember { mutableStateOf<QrTransferServer?>(null) }\n    var qrMessage by remember { mutableStateOf("Le transfert QR fonctionne sur le même réseau Wi-Fi.") }
-    val scope = rememberCoroutineScope()\n    DisposableEffect(qrServer) { onDispose { qrServer?.stop() } }
+    var parentalMessage by remember { mutableStateOf("") }
+    var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var qrServer by remember { mutableStateOf<QrTransferServer?>(null) }
+    var qrMessage by remember { mutableStateOf("Le transfert QR fonctionne sur le même réseau Wi-Fi.") }
+    val scope = rememberCoroutineScope()
+    DisposableEffect(qrServer) { onDispose { qrServer?.stop() } }
 
     Column(
         Modifier.fillMaxSize().background(Color(0xFF090914)).padding(22.dp),
@@ -132,8 +136,6 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 Text("Les catégories sont estimées à partir des noms et groupes M3U.", color = SettingsWhite.copy(alpha = .55f), fontSize = 10.sp)
             }
         }
-        HorizontalDivider(color = Color.White.copy(alpha = .15f))
-
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text("TRANSFERT D'ABONNEMENT PAR QR", color = SettingsWhite, fontSize = 15.sp)
         Text("Scannez le QR avec un téléphone connecté au même Wi-Fi pour envoyer un abonnement au téléviseur.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
