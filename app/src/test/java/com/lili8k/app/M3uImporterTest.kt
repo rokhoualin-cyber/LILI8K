@@ -114,6 +114,14 @@ https://example.com/second.m3u8"""
 
 
     @Test
+    fun trimsWhitespaceAroundPlaylistUrlBeforeOpeningConnection() {
+        assertEquals(
+            "https://example.com/list.m3u",
+            M3uImporter.normalizePlaylistUrl("  https://example.com/list.m3u  ")
+        )
+    }
+
+    @Test
     fun rejectsNonHttpPlaylistUrlBeforeOpeningConnection() {
         try {
             M3uImporter.downloadAndParse("file:///tmp/playlist.m3u")
