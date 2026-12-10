@@ -292,13 +292,6 @@ private fun LiliHome() {
                                             .clickable { selectedPlatform = name },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text(
-                                            streamingLogoWordmark(name),
-                                            color = brandColor,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Black,
-                                            maxLines = 1
-                                        )
                                         AsyncImage(
                                             model = streamingLogoUrl(name),
                                             contentDescription = "$name logo",
