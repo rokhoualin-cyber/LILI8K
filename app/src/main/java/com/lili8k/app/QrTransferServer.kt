@@ -68,7 +68,7 @@ class QrTransferServer(
                 newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Échec de réception : ${e.message ?: "erreur"}")
             }
         } else {
-            newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "Introuvable")
+            return newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "Introuvable")
         }
     }
 }
