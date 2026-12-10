@@ -381,7 +381,126 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     } else if (parentalPin.length < 4 || !verifyParentalPin(parentalPin, savedHash)) {
                         parentalMessage = "Code PIN incorrect."
                     } else {
-                        if (!savedHash.startsWith("pbkdf2-sha1" + ') {
+                        if (!savedHash.startsWith("pbkdf2-sha1" + '
+                            prefs.edit().putString("pin_hash", hashParentalPin(parentalPin)).apply()
+                        }
+                        parentalEnabled = enabled
+                        prefs.edit().putBoolean("adult_block", enabled).apply()
+                        parentalMessage = if (enabled) "Blocage du contenu adulte activé." else "Blocage désactivé."
+                        parentalPin = ""
+                    }
+                })
+                Text("Bloquer adulte", color = SettingsWhite, fontSize = 11.sp)
+            }
+        }
+        if (parentalMessage.isNotBlank()) Text(parentalMessage, color = SettingsGreen, fontSize = 11.sp)
+        Text("HISTORIQUE DE LECTURE", color = SettingsWhite, fontSize = 15.sp)
+        Text("$playbackHistoryCount position(s) de reprise enregistrée(s).", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        OutlinedButton(
+            onClick = { showClearHistoryConfirm = true },
+            enabled = playbackHistoryCount > 0,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("EFFACER L'HISTORIQUE DE LECTURE") }
+        Text("MES ABONNEMENTS (${subscriptions.size})", color = SettingsWhite, fontSize = 15.sp)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (subscriptions.isEmpty()) {
+                Column(Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(10.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("AUCUN ABONNEMENT ENREGISTRÉ", color = SettingsWhite, fontSize = 13.sp)
+                    Text("Ajoutez une source M3U, Xtream ou Stalker avec le formulaire ci-dessus. Elle apparaîtra ici après son enregistrement.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+                }
+            }
+            subscriptions.forEach { item ->
+                Row(Modifier.fillMaxWidth().background(Color(0xFF191929), RoundedCornerShape(10.dp)).padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text(item.name, color = SettingsWhite, fontSize = 14.sp)
+                        Text(item.type + " • " + item.server, color = SettingsWhite.copy(alpha = .65f), fontSize = 10.sp, maxLines = 1)
+                    }
+                    Column {
+                        Text("MODIFIER", color = SettingsPurple, fontSize = 10.sp,
+                            modifier = Modifier.clickable {
+                                editingSubscriptionKey = subscriptionKey(item)
+                                name = item.name
+                                type = item.type
+                                server = item.server
+                                username = item.username
+                                password = item.password
+                                passwordVisible = false
+                                mac = item.mac
+                                message = "Modification de : ${item.name}"
+                                connectionMessage = ""
+                                importSummary = null
+                            }.padding(6.dp))
+                        Text(if (activeSubscriptionKey == subscriptionKey(item) || (activeSubscriptionKey.isBlank() && activeServer == item.server)) "ACTIF" else "UTILISER",
+                            color = if (activeSubscriptionKey == subscriptionKey(item) || (activeSubscriptionKey.isBlank() && activeServer == item.server)) SettingsGreen else SettingsWhite,
+                            fontSize = 10.sp, modifier = Modifier.clickable {
+                                activeServer = item.server
+                                activeSubscriptionKey = subscriptionKey(item)
+                                context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+                                    .edit().putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
+                            }.padding(6.dp))
+                        Text("SUPPRIMER", color = Color(0xFFFF8A8A), fontSize = 10.sp,
+                            modifier = Modifier.clickable { pendingDeleteSubscription = item }.padding(6.dp))
+                    }
+                }
+            }
+        }
+        TextButton(onClick = onBack) { Text("RETOUR À L'ACCUEIL", color = SettingsGreen) }
+    }
+}
+
+private fun loadSubscriptions(context: Context): List<SavedSubscription> {
+    val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+    val encrypted = prefs.getString("items_secure", null)
+    val raw = if (encrypted != null) {
+        runCatching { SubscriptionVault.decrypt(context, encrypted) }.getOrElse { return emptyList() }
+    } else {
+        prefs.getString("items", "[]") ?: "[]"
+    }
+    return try {
+        val array = JSONArray(raw)
+        val items = (0 until array.length()).map { i ->
+            val item = array.getJSONObject(i)
+            SavedSubscription(item.optString("name"), item.optString("type"), item.optString("server"),
+                item.optString("username"), item.optString("password"), item.optString("mac"))
+        }
+        // One-time migration: encrypt credentials already stored by older app versions.
+        if (encrypted == null) saveSubscriptions(context, items)
+        items
+    } catch (_: Exception) { emptyList() }
+}
+
+private fun saveSubscriptions(context: Context, items: List<SavedSubscription>) {
+    val array = JSONArray()
+    items.forEach { item ->
+        array.put(JSONObject().apply {
+            put("name", item.name); put("type", item.type); put("server", item.server)
+            put("username", item.username); put("password", item.password); put("mac", item.mac)
+        })
+    }
+    val encrypted = SubscriptionVault.encrypt(context, array.toString())
+    context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
+        .putString("items_secure", encrypted)
+        .remove("items")
+        .apply()
+}
+
+
+private fun localWifiAddress(): String? {
+    return try {
+        NetworkInterface.getNetworkInterfaces().toList().asSequence()
+            .filter { it.isUp && !it.isLoopback }
+            .flatMap { it.inetAddresses.toList().asSequence() }
+            .firstOrNull { it is java.net.Inet4Address && !it.isLoopbackAddress }
+            ?.hostAddress
+    } catch (_: Exception) { null }
+}
+
+private fun subscriptionKey(item: SavedSubscription): String = listOf(
+    item.type.uppercase(), item.server.trim().trimEnd('/').lowercase(),
+    item.username.trim(), item.mac.trim().uppercase()
+).joinToString("|")
+)) {
                             prefs.edit().putString("pin_hash", hashParentalPin(parentalPin)).apply()
                         }
                         parentalEnabled = enabled
