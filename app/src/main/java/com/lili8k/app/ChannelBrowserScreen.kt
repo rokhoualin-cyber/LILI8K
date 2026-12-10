@@ -51,7 +51,17 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     val player = remember { ExoPlayer.Builder(context).build() }
 
     LaunchedEffect(section) {
+        loading = true
+        channels = emptyList()
+        parentChannels = null
+        selectedIndex = -1
         selectedGroup = null
+        query = ""
+        showFavorites = false
+        epgPrograms = emptyList()
+        epgStatus = ""
+        playbackError = ""
+        player.stop()
         try {
             val source = latestBrowserSubscription(context)
             if (source == null) {
