@@ -19,12 +19,12 @@ internal fun hashParentalPin(pin: String): String {
         PIN_HASH_ITERATIONS.toString(),
         Base64.getEncoder().encodeToString(salt),
         Base64.getEncoder().encodeToString(hash)
-    ).joinToString("$")
+    ).joinToString("\\$")
 }
 
 internal fun verifyParentalPin(pin: String, storedHash: String): Boolean {
     if (pin.length !in 4..8 || !pin.all(Char::isDigit)) return false
-    if (!storedHash.startsWith("$PIN_HASH_PREFIX$")) {
+    if (!storedHash.startsWith(PIN_HASH_PREFIX + "\\$")) {
         // Compatibility with the original unsalted SHA-256 hashes; callers upgrade on success.
         val legacy = MessageDigest.getInstance("SHA-256")
             .digest(pin.toByteArray(Charsets.UTF_8))
@@ -33,7 +33,7 @@ internal fun verifyParentalPin(pin: String, storedHash: String): Boolean {
         }.getOrNull() ?: return false
         return MessageDigest.isEqual(legacy, expected)
     }
-    val parts = storedHash.split("$")
+    val parts = storedHash.split("\\$")
     if (parts.size != 4 || parts[0] != PIN_HASH_PREFIX) return false
     val iterations = parts[1].toIntOrNull()?.takeIf { it in 10_000..1_000_000 } ?: return false
     val salt = runCatching { Base64.getDecoder().decode(parts[2]) }.getOrNull() ?: return false
