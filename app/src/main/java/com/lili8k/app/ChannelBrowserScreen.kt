@@ -65,6 +65,18 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     var lastStreamUrl by remember { mutableStateOf("") }
     var lastHistoryKey by remember { mutableStateOf("") }
     val player = remember { ExoPlayer.Builder(context).build() }
+    LaunchedEffect(player) {
+        val preferences = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE)
+        player.setPlaybackSpeed(preferences.getFloat("speed", 1f).coerceIn(0.5f, 2f))
+        val audioLanguage = preferences.getString("audio_language", "").orEmpty().ifBlank { null }
+        val subtitleLanguage = preferences.getString("subtitle_language", "").orEmpty().ifBlank { null }
+        val subtitlesEnabled = preferences.getBoolean("subtitles_enabled", true)
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setPreferredAudioLanguage(audioLanguage)
+            .setPreferredTextLanguage(subtitleLanguage)
+            .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT, !subtitlesEnabled)
+            .build()
+    }
     val browserFocusRequester = remember { FocusRequester() }
 
     BackHandler {
