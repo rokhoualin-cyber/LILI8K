@@ -68,10 +68,9 @@ class QrTransferServer(
                 )
                 val validFields = incoming.name.length <= 80 && incoming.server.length <= 2048 &&
                     incoming.username.length <= 256 && incoming.password.length <= 256 &&
-                    incoming.mac.length <= 32 && incoming.name.isNotBlank() && incoming.server.isNotBlank() &&
-                    incoming.type in setOf("M3U", "XTREAM", "STALKER") &&
-                    (incoming.type != "XTREAM" || (incoming.username.isNotBlank() && incoming.password.isNotBlank())) &&
-                    (incoming.type != "STALKER" || incoming.mac.isNotBlank())
+                    incoming.mac.length <= 32 &&
+                    validateSubscriptionFields(incoming.type, incoming.name, incoming.server,
+                        incoming.username, incoming.password, incoming.mac) == null
                 if (!validFields) {
                     newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Informations invalides ou champs obligatoires manquants.")
                 } else if (!tokenUsed.compareAndSet(false, true)) {
