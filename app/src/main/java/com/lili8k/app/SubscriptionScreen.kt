@@ -198,7 +198,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         if (uri != null) backupMessage = runCatching {
             context.contentResolver.openOutputStream(uri)?.use { it.write(createLiliBackup(context, subscriptions).toByteArray(Charsets.UTF_8)) }
                 ?: error("Impossible d'écrire le fichier.")
-            "Sauvegarde créée. Le fichier contient les identifiants des abonnements : gardez-le en lieu sûr."
+            "Sauvegarde créée. ATTENTION : ce fichier n’est pas chiffré et contient les identifiants des abonnements. Ne le partagez pas et conservez-le dans un emplacement sécurisé."
         }.getOrElse { "Échec de la sauvegarde : ${it.message ?: "erreur"}" }
     }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -674,12 +674,12 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         }
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text(settingsCopy(language, "SAUVEGARDE ET RESTAURATION"), color = SettingsWhite, fontSize = 15.sp)
-        Text(settingsCopy(language, "Exportez les abonnements et préférences dans un fichier JSON. Les identifiants des abonnements sont inclus."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        Text(settingsCopy(language, "Exportez les abonnements et préférences dans un fichier JSON. ATTENTION : les identifiants sont inclus en clair, sans chiffrement. Ne partagez pas ce fichier et conservez-le en lieu sûr."), color = Color(0xFFFFC078), fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             Button(onClick = { backupLauncher.launch("LILI8K-sauvegarde.json") }, modifier = Modifier.weight(1f)) { Text(settingsCopy(language, "SAUVEGARDER")) }
             OutlinedButton(onClick = { restoreLauncher.launch(arrayOf("application/json", "text/json")) }, modifier = Modifier.weight(1f)) { Text(settingsCopy(language, "RESTAURER")) }
         }
-        if (backupMessage.isNotBlank()) Text(backupMessage, color = SettingsGreen, fontSize = 11.sp)
+        if (backupMessage.isNotBlank()) Text(backupMessage, color = if (backupMessage.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsGreen, fontSize = 11.sp)
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text(settingsCopy(language, "ÉTAT DE L'APPAREIL"), color = SettingsWhite, fontSize = 15.sp)
         Text(diagnosticsText, color = SettingsWhite.copy(alpha = .72f), fontSize = 11.sp, lineHeight = 17.sp)
