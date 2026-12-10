@@ -22,6 +22,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.paint
+import coil.compose.rememberAsyncImagePainter
 import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -43,6 +45,16 @@ import java.security.MessageDigest
 private val BrowserBg = Color(0xFF090914)
 private val BrowserText = Color(0xFFF4F1FF)
 private val BrowserAccent = Color(0xFF45E0A2)
+
+private fun sectionPhoto(section: String): String = when (section.uppercase()) {
+    "LIVE TV", "LIVE" -> "https://images.unsplash.com/photo-1769755031467-1553dd467c9e?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
+    "FILMS" -> "https://images.unsplash.com/photo-1761502479994-3a5e07ec243e?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
+    "SERIES" -> "https://images.unsplash.com/photo-1761344580244-767bc4e2e8c8?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
+    "KIDS" -> "https://images.unsplash.com/photo-1751256088683-f97151341fe9?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
+    "SPORT" -> "https://images.unsplash.com/photo-1786892898954-190756624b5c?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
+    "REPLAY" -> "https://images.unsplash.com/photo-1755445477650-a362f70cc718?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
+    else -> "https://images.unsplash.com/photo-1761344580244-767bc4e2e8c8?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
+}
 
 private fun sectionBackground(section: String): List<Color> = when (section.uppercase()) {
     "LIVE TV", "LIVE" -> listOf(Color(0xFF071B2B), Color(0xFF102F46), Color(0xFF090914))
@@ -289,6 +301,11 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
     Column(
         Modifier.fillMaxSize()
             .background(Brush.verticalGradient(sectionBackground(section)))
+            .paint(
+                painter = rememberAsyncImagePainter(sectionPhoto(section)),
+                contentScale = ContentScale.Crop,
+                alpha = 0.42f
+            )
             .padding(16.dp)
             .focusRequester(browserFocusRequester)
             .onPreviewKeyEvent { event ->

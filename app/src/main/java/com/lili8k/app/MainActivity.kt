@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -114,6 +116,12 @@ private fun LiliHome() {
         modifier = Modifier.fillMaxSize()
             .background(Brush.linearGradient(backgrounds[backgroundIndex]))
     ) {
+        AsyncImage(
+            model = lili8kHomeBackgroundImages()[backgroundIndex % lili8kHomeBackgroundImages().size],
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().alpha(0.48f)
+        )
         if (intro) {
             Column(
                 modifier = Modifier.align(Alignment.Center),
@@ -261,7 +269,17 @@ internal fun isSupportedNetworkConnected(hasWifi: Boolean, hasEthernet: Boolean)
     hasWifi || hasEthernet
 
 
-/** 60 distinct full-screen cinematic color treatments; the home background advances every minute. */
+/** Free-to-use Unsplash photo URLs; existing palettes remain as the offline fallback. */
+internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
+    "https://images.unsplash.com/photo-1761344580244-767bc4e2e8c8?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400",
+    "https://images.unsplash.com/photo-1769755031467-1553dd467c9e?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400",
+    "https://images.unsplash.com/photo-1761502479994-3a5e07ec243e?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400",
+    "https://images.unsplash.com/photo-1751256088683-f97151341fe9?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400",
+    "https://images.unsplash.com/photo-1786892898954-190756624b5c?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400",
+    "https://images.unsplash.com/photo-1755445477650-a362f70cc718?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
+)
+
+/** 60 distinct full-screen color treatments remain as the offline fallback. */
 internal fun lili8kBackgroundPalettes(): List<List<Color>> {
     val cinematicHues = listOf(
         258f, 276f, 292f, 310f, 330f, 345f, 8f, 22f, 34f, 45f,
