@@ -34,6 +34,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.border
+import coil.compose.AsyncImage
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -177,8 +181,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         mutableIntStateOf(context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
             .all.keys.count { it.startsWith("position_") })
     }
-    var selectedBackground by remember { mutableIntStateOf(context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, 59)) }
-    val backgroundPalettes = remember { lili8kBackgroundPalettes() }
+    val homeBackgroundImages = remember { lili8kHomeBackgroundImages() }
+    var selectedBackground by remember { mutableIntStateOf(context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, homeBackgroundImages.lastIndex)) }
     var language by remember { mutableStateOf(context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty()) }
     var playbackSpeed by remember { mutableFloatStateOf(context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getFloat("speed", 1f).coerceIn(0.5f, 2f)) }
     var audioLanguage by remember { mutableStateOf(context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getString("audio_language", "").orEmpty()) }
@@ -522,25 +526,30 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text(settingsCopy(language, "APPARENCE DE L'ACCUEIL"), color = SettingsWhite, fontSize = 15.sp)
         Text(settingsCopy(language, "Choisissez l'ambiance de départ. Le fond continue de changer automatiquement chaque minute."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            items((0 until 60).toList()) { index ->
-                val palette = backgroundPalettes[index]
-                Surface(
-                    color = if (selectedBackground == index) SettingsPurple else Color(0xFF202033),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.width(104.dp).clickable {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            items(homeBackgroundImages.indices.toList()) { index ->
+                Column(
+                    Modifier.width(116.dp).clickable {
                         selectedBackground = index
                         context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
                             .edit().putInt("background_index", index).apply()
-                    }
+                    },
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(Modifier.fillMaxWidth().height(38.dp).background(
-                            androidx.compose.ui.graphics.Brush.linearGradient(palette), RoundedCornerShape(6.dp)
-                        ))
-                        Text("FOND ${index + 1}", color = SettingsWhite, fontSize = 9.sp)
-                        if (selectedBackground == index) Text(settingsCopy(language, "SÉLECTIONNÉ"), color = SettingsGreen, fontSize = 8.sp)
-                    }
+                    AsyncImage(
+                        model = homeBackgroundImages[index],
+                        contentDescription = "Photo de fond ${index + 1}",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(64.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .border(
+                                if (selectedBackground == index) 2.dp else 1.dp,
+                                if (selectedBackground == index) SettingsGreen else Color.White.copy(alpha = .2f),
+                                RoundedCornerShape(8.dp)
+                            )
+                    )
+                    Text("PHOTO ${index + 1}", color = SettingsWhite, fontSize = 9.sp)
+                    if (selectedBackground == index) Text(settingsCopy(language, "SÉLECTIONNÉ"), color = SettingsGreen, fontSize = 8.sp)
                 }
             }
         }
