@@ -7,17 +7,19 @@ import org.junit.Test
 class NetworkConnectivityTest {
     @Test
     fun wifiConnectionIsRecognized() {
-        assertTrue(isSupportedNetworkConnected(hasWifi = true, hasEthernet = false))
+        assertTrue(isUsableInternetConnection(true, true, hasWifi = true, hasEthernet = false))
     }
 
     @Test
     fun ethernetConnectionIsRecognized() {
-        assertTrue(isSupportedNetworkConnected(hasWifi = false, hasEthernet = true))
+        assertTrue(isUsableInternetConnection(true, true, hasWifi = false, hasEthernet = true))
     }
 
     @Test
     fun mobileDataConnectionIsRecognized() {
-        assertTrue(isSupportedNetworkConnected(
+        assertTrue(isUsableInternetConnection(
+            hasInternetCapability = true,
+            isValidated = true,
             hasWifi = false,
             hasEthernet = false,
             hasMobileData = true
@@ -25,8 +27,30 @@ class NetworkConnectivityTest {
     }
 
     @Test
+    fun wifiWithoutInternetValidationIsDisconnected() {
+        assertFalse(isUsableInternetConnection(
+            hasInternetCapability = true,
+            isValidated = false,
+            hasWifi = true,
+            hasEthernet = false
+        ))
+    }
+
+    @Test
+    fun networkWithoutInternetCapabilityIsDisconnected() {
+        assertFalse(isUsableInternetConnection(
+            hasInternetCapability = false,
+            isValidated = true,
+            hasWifi = true,
+            hasEthernet = false
+        ))
+    }
+
+    @Test
     fun noSupportedNetworkIsDisconnected() {
-        assertFalse(isSupportedNetworkConnected(
+        assertFalse(isUsableInternetConnection(
+            hasInternetCapability = false,
+            isValidated = false,
             hasWifi = false,
             hasEthernet = false,
             hasMobileData = false
