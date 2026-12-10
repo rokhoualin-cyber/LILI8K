@@ -216,6 +216,43 @@ private fun LiliHome() {
                         }
                     }
 
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp)
+                            .background(Color(0xAA07101F), RoundedCornerShape(16.dp))
+                            .border(1.dp, Silver.copy(alpha = .22f), RoundedCornerShape(16.dp))
+                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY").forEach { item ->
+                            val active = selected == item
+                            val icon = when (item) {
+                                "LIVE TV" -> Icons.Filled.LiveTv
+                                "FILMS" -> Icons.Filled.Movie
+                                "SERIES" -> Icons.Filled.Tv
+                                "KIDS" -> Icons.Filled.ChildCare
+                                "SPORT" -> Icons.Filled.SportsSoccer
+                                else -> Icons.Filled.Replay
+                            }
+                            Column(
+                                Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(11.dp))
+                                    .clickable { selected = item }.padding(vertical = 2.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(icon, contentDescription = item,
+                                    tint = if (active) BlueGlow else Silver.copy(alpha = .86f),
+                                    modifier = Modifier.size(17.dp))
+                                Text(
+                                    when (item) { "LIVE TV" -> "LIVE"; "SERIES" -> "SÉRIES"; else -> item },
+                                    color = if (active) BlueGlow else Silver.copy(alpha = .82f),
+                                    fontSize = 8.sp,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
                     Column(
                         Modifier.fillMaxWidth().weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -235,27 +272,38 @@ private fun LiliHome() {
                                 letterSpacing = 1.1.sp,
                                 modifier = Modifier.clickable { selected = "WORLD" }.padding(vertical = 5.dp)
                             )
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text("STREAMING", color = SoftWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                            Row(
+                                Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp)
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 val platforms = listOf(
                                     "NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV",
                                     "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE"
                                 )
-                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    platforms.forEach { name ->
-                                        val brandColor = streamingBrandColor(name)
-                                        Column(
-                                            Modifier.width(112.dp).height(58.dp)
-                                                .clickable { selectedPlatform = name }
-                                                .padding(horizontal = 5.dp, vertical = 5.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center
-                                        ) {
-                                            Text(name, color = brandColor, fontSize = if (name.length > 9) 10.sp else 14.sp,
-                                                fontWeight = FontWeight.Black, maxLines = 1, letterSpacing = 0.35.sp)
-                                            Spacer(Modifier.height(5.dp))
-                                            Box(Modifier.width(28.dp).height(2.dp).background(brandColor.copy(alpha = .85f), CircleShape))
-                                        }
+                                platforms.forEach { name ->
+                                    val brandColor = streamingBrandColor(name)
+                                    Box(
+                                        Modifier.width(76.dp).height(42.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(Color(0xAA07101F))
+                                            .border(1.dp, Silver.copy(alpha = .18f), RoundedCornerShape(10.dp))
+                                            .clickable { selectedPlatform = name },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            streamingLogoWordmark(name),
+                                            color = brandColor,
+                                            fontSize = when (name) {
+                                                "PRIME VIDEO", "PARAMOUNT+", "CRUNCHYROLL" -> 9.sp
+                                                "APPLE TV", "DISNEY+" -> 11.sp
+                                                else -> 13.sp
+                                            },
+                                            fontWeight = FontWeight.Black,
+                                            maxLines = 1,
+                                            letterSpacing = if (name == "NETFLIX") 0.2.sp else 0.sp
+                                        )
                                     }
                                 }
                             }
@@ -301,49 +349,25 @@ private fun LiliHome() {
                             )
                             Spacer(Modifier.height(24.dp))
                         }
-                        Row(
-                            Modifier.fillMaxWidth().height(54.dp)
-                                .background(Color(0xAA07101F), RoundedCornerShape(18.dp))
-                                .border(1.dp, Silver.copy(alpha = .22f), RoundedCornerShape(18.dp))
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY").forEach { item ->
-                                val active = selected == item
-                                val icon = when (item) {
-                                    "LIVE TV" -> Icons.Filled.LiveTv
-                                    "FILMS" -> Icons.Filled.Movie
-                                    "SERIES" -> Icons.Filled.Tv
-                                    "KIDS" -> Icons.Filled.ChildCare
-                                    "SPORT" -> Icons.Filled.SportsSoccer
-                                    else -> Icons.Filled.Replay
-                                }
-                                Column(
-                                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp))
-                                        .clickable { selected = item }.padding(vertical = 2.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        icon, contentDescription = item,
-                                        tint = if (active) BlueGlow else Silver.copy(alpha = .86f),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Text(
-                                        when (item) { "LIVE TV" -> "LIVE"; "SERIES" -> "SÉRIES"; else -> item },
-                                        color = if (active) BlueGlow else Silver.copy(alpha = .82f),
-                                        fontSize = 8.sp,
-                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
+
                 }
             }
         }
     }
+}
+
+private fun streamingLogoWordmark(name: String): String = when (name) {
+    "NETFLIX" -> "N"
+    "PRIME VIDEO" -> "prime"
+    "DISNEY+" -> "Disney+"
+    "MAX" -> "max"
+    "APPLE TV" -> "tv"
+    "PARAMOUNT+" -> "P+"
+    "HULU" -> "hulu"
+    "PEACOCK" -> "peacock"
+    "CRUNCHYROLL" -> "CR"
+    "YOUTUBE" -> "▶"
+    else -> name
 }
 
 internal fun streamingBrandColor(name: String): Color = when (name.uppercase()) {
