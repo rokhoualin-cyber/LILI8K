@@ -13,6 +13,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -117,8 +119,9 @@ private fun LiliHome() {
                 modifier = Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("LILI", color = SoftWhite, fontSize = 42.sp, fontWeight = FontWeight.Black, letterSpacing = 8.sp)
-                Text("8K", color = Green, fontSize = 48.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
+                Image(painter = painterResource(id = R.drawable.lili8k_logo_mark), contentDescription = "LILI8K", modifier = Modifier.size(112.dp))
+                Spacer(Modifier.height(14.dp))
+                Text("LILI8K", color = SoftWhite, fontSize = 38.sp, fontWeight = FontWeight.Black, letterSpacing = 6.sp)
                 Text("YOUR CINEMA WORLD", color = SoftWhite.copy(alpha = .72f), fontSize = 11.sp, letterSpacing = 3.sp)
             }
         } else if (selected == "SETTINGS") {
