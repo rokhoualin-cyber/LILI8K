@@ -1,7 +1,9 @@
 package com.lili8k.app
 
 import android.os.Bundle
+import android.app.Activity
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -13,6 +15,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,9 +52,14 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun LiliHome() {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val sections = listOf("HOME", "LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY")
     var selected by remember { mutableStateOf("HOME") }
+    var showExitConfirmation by remember { mutableStateOf(false) }
     var intro by remember { mutableStateOf(true) }
+    BackHandler(enabled = !intro) {
+        if (selected != "HOME") selected = "HOME" else showExitConfirmation = true
+    }
     var currentTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -73,6 +82,20 @@ private fun LiliHome() {
             delay(60_000)
             backgroundIndex = (backgroundIndex + 1) % backgrounds.size
         }
+    }
+
+    if (showExitConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showExitConfirmation = false },
+            title = { Text("QUITTER LILI8K ?") },
+            text = { Text("Voulez-vous vraiment quitter l’application ?") },
+            confirmButton = {
+                TextButton(onClick = { (context as? Activity)?.finish() }) { Text("QUITTER") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExitConfirmation = false }) { Text("ANNULER") }
+            }
+        )
     }
 
     Box(
