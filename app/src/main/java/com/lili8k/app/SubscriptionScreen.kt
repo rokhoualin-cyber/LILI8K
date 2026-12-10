@@ -54,6 +54,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var mac by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var editingSubscriptionKey by remember { mutableStateOf<String?>(null) }
+    var pendingDeleteSubscription by remember { mutableStateOf<SavedSubscription?>(null) }
     var subscriptions by remember { mutableStateOf(loadSubscriptions(context)) }
     var activeServer by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_server", "").orEmpty()) }
     var activeSubscriptionKey by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_subscription_key", "").orEmpty()) }
@@ -71,6 +72,36 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     DisposableEffect(qrServer) { onDispose { qrServer?.stop() } }
 
+    pendingDeleteSubscription?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteSubscription = null },
+            title = { Text("CONFIRMER LA SUPPRESSION ?") },
+            text = { Text("Voulez-vous vraiment supprimer " + target.name + " ? Cette action ne peut pas être annulée.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val wasActive = activeSubscriptionKey == subscriptionKey(target) ||
+                        (activeSubscriptionKey.isBlank() && activeServer == target.server)
+                    subscriptions = subscriptions.filterNot { it == target }
+                    saveSubscriptions(context, subscriptions)
+                    if (wasActive) {
+                        val fallback = subscriptions.lastOrNull()
+                        activeServer = fallback?.server.orEmpty()
+                        activeSubscriptionKey = fallback?.let { subscriptionKey(it) }.orEmpty()
+                        context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
+                            .putString("active_server", activeServer)
+                            .putString("active_subscription_key", activeSubscriptionKey).apply()
+                    }
+                    if (editingSubscriptionKey == subscriptionKey(target)) {
+                        editingSubscriptionKey = null
+                        name = ""; server = ""; username = ""; password = ""; mac = ""
+                    }
+                    pendingDeleteSubscription = null
+                    message = "Abonnement supprimé."
+                }) { Text("SUPPRIMER", color = Color(0xFFFF8A8A)) }
+            },
+            dismissButton = { TextButton(onClick = { pendingDeleteSubscription = null }) { Text("ANNULER") } }
+        )
+    }
     Column(
         Modifier.fillMaxSize().background(Color(0xFF090914)).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -337,18 +368,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                     .edit().putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
                             }.padding(6.dp))
                         Text("SUPPRIMER", color = Color(0xFFFF8A8A), fontSize = 10.sp,
-                            modifier = Modifier.clickable {
-                                val wasActive = activeSubscriptionKey == subscriptionKey(item) || (activeSubscriptionKey.isBlank() && activeServer == item.server)
-                                subscriptions = subscriptions.filterNot { it == item }
-                                saveSubscriptions(context, subscriptions)
-                                if (wasActive) {
-                                    val fallback = subscriptions.lastOrNull()
-                                    activeServer = fallback?.server.orEmpty()
-                                    activeSubscriptionKey = fallback?.let { subscriptionKey(it) }.orEmpty()
-                                    context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
-                                        .edit().putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
-                                }
-                            }.padding(6.dp))
+                            modifier = Modifier.clickable { pendingDeleteSubscription = item }.padding(6.dp))
                     }
                 }
             }
