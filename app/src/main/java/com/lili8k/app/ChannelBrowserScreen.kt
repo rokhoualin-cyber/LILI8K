@@ -60,7 +60,11 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                         "XTREAM" -> XtreamImporter.load(
                             XtreamAccount(source.server, source.username, source.password), section
                         )
-                        else -> throw IllegalStateException("Le connecteur Stalker sera ajouté dans la prochaine étape.")
+                        "STALKER" -> {
+                            if (section != "LIVE TV" && section != "LIVE") emptyList()
+                            else StalkerImporter.loadChannels(StalkerAccount(source.server, source.mac))
+                        }
+                        else -> throw IllegalStateException("Type de source non pris en charge.")
                     }
                 }
                 status = if (channels.isEmpty()) "Aucun élément dans cette catégorie." else "${channels.size} éléments disponibles"
