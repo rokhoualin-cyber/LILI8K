@@ -21,6 +21,8 @@ data class M3uImportResult(
 
 object M3uImporter {
     fun downloadAndParse(playlistUrl: String): M3uImportResult {
+        val validation = validateSubscriptionFields("M3U", "Playlist", playlistUrl, "", "", "")
+        require(validation == null) { validation ?: "Adresse de playlist invalide." }
         val connection = (URL(playlistUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15000
             readTimeout = 20000
