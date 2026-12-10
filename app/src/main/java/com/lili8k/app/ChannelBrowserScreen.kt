@@ -398,8 +398,9 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                 factory = { ctx -> PlayerView(ctx).apply { this.player = player; useController = true } },
                 update = { it.player = player },
                 modifier = Modifier.fillMaxWidth().height(210.dp).padding(top = 10.dp)
+                    .clip(RoundedCornerShape(24.dp)).background(Color.Black)
             )
-            TextButton(onClick = { showFullScreenPlayer = true }) {
+            TextButton(onClick = { showFullScreenPlayer = true }, shape = CircleShape) {
                 Text("AGRANDIR LE LECTEUR", color = BrowserAccent)
             }
             if (showFullScreenPlayer) {
@@ -443,10 +444,10 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = {
                     if (selectedIndex > 0) playChannelAt(selectedIndex - 1)
-                }, enabled = selectedIndex > 0) { Text("PRÉCÉDENT") }
+                }, enabled = selectedIndex > 0, shape = CircleShape) { Text("PRÉCÉDENT") }
                 Button(onClick = {
                     if (selectedIndex < channels.lastIndex) playChannelAt(selectedIndex + 1)
-                }, enabled = selectedIndex < channels.lastIndex) { Text("SUIVANT") }
+                }, enabled = selectedIndex < channels.lastIndex, shape = CircleShape) { Text("SUIVANT") }
                 TextButton(onClick = { player.pause(); selectedIndex = -1; epgPrograms = emptyList() }) { Text("FERMER", color = BrowserAccent) }
             }
             if (section in listOf("LIVE TV", "LIVE")) {
@@ -484,11 +485,12 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-            FilterChip(selected = !showFavorites, onClick = { showFavorites = false }, label = { Text("TOUS") })
-            FilterChip(selected = showFavorites, onClick = { showFavorites = true }, label = { Text("FAVORIS") })
+            FilterChip(selected = !showFavorites, onClick = { showFavorites = false }, shape = CircleShape, label = { Text("TOUS") })
+            FilterChip(selected = showFavorites, onClick = { showFavorites = true }, shape = CircleShape, label = { Text("FAVORIS") })
             FilterChip(
                 selected = sortAlphabetically,
                 onClick = { sortAlphabetically = !sortAlphabetically },
+                shape = CircleShape,
                 label = { Text(if (sortAlphabetically) "TRI A-Z" else "ORDRE SOURCE") }
             )
         }
@@ -501,6 +503,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                     FilterChip(
                         selected = selectedGroup == null,
                         onClick = { selectedGroup = null },
+                        shape = CircleShape,
                         label = { Text("TOUTES LES CATÉGORIES") }
                     )
                 }
@@ -508,6 +511,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit) {
                     FilterChip(
                         selected = selectedGroup == group,
                         onClick = { selectedGroup = if (selectedGroup == group) null else group },
+                        shape = CircleShape,
                         label = { Text(group, maxLines = 1) }
                     )
                 }
