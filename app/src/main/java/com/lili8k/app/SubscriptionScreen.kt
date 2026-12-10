@@ -109,7 +109,7 @@ private fun settingsCopy(language: String, french: String): String {
         "RÉINITIALISER LES PARAMÈTRES ?" to ("إعادة ضبط الإعدادات؟" to "RESET SETTINGS?"),
         "Les préférences de langue, apparence, lecteur et contrôle parental seront réinitialisées. Abonnements, favoris et historique seront conservés." to ("ستتم إعادة ضبط اللغة والمظهر والمشغل والحماية الأبوية. ستبقى الاشتراكات والمفضلة والسجل محفوظة." to "Language, appearance, player and parental settings will reset. Subscriptions, favorites and history will be kept."),
         "Cette action est irréversible." to ("هذا الإجراء لا يمكن التراجع عنه." to "This action cannot be undone."),
-        "Voulez-vous vraiment supprimer " to ("هل تريد بالتأكيد حذف " to "Are you sure you want to delete ")
+        "Voulez-vous vraiment supprimer " to ("هل تريد بالتأكيد حذف " to "Are you sure you want to delete "),
         "Ajoutez une source IPTV que vous êtes autorisé à utiliser." to ("أضف مصدر IPTV تملك حق استخدامه." to "Add an IPTV source you are authorized to use."),
         "PLAYLIST ANALYSÉE" to ("تم تحليل قائمة التشغيل" to "PLAYLIST ANALYZED"),
         "Les catégories sont estimées à partir des noms et groupes M3U." to ("يتم تقدير الفئات من الأسماء ومجموعات M3U." to "Categories are estimated from M3U names and groups."),
