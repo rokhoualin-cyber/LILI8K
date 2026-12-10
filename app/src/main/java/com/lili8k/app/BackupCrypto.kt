@@ -2,7 +2,7 @@ package com.lili8k.app
 
 import java.nio.charset.StandardCharsets
 import java.security.SecureRandom
-import java.util.Base64
+import com.google.common.io.BaseEncoding
 import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.SecretKeyFactory
@@ -29,14 +29,14 @@ internal object BackupCrypto {
         cipher.init(Cipher.ENCRYPT_MODE, deriveKey(password, salt), GCMParameterSpec(TAG_BITS, nonce))
         cipher.updateAAD(aad)
         val encrypted = cipher.doFinal(plainText.toByteArray(StandardCharsets.UTF_8))
-        return PREFIX + Base64.getEncoder().encodeToString(salt + nonce + encrypted)
+        return PREFIX + BaseEncoding.base64().encode(salt + nonce + encrypted)
     }
 
     fun decrypt(encoded: String, password: CharArray): String {
         require(password.size >= 10) { "Mot de passe invalide." }
         require(encoded.startsWith(PREFIX)) { "Format de sauvegarde chiffrée non reconnu." }
         val payload = try {
-            Base64.getDecoder().decode(encoded.removePrefix(PREFIX))
+            BaseEncoding.base64().decode(encoded.removePrefix(PREFIX))
         } catch (_: IllegalArgumentException) {
             throw IllegalArgumentException("Fichier de sauvegarde chiffrée invalide.")
         }
