@@ -203,7 +203,20 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) backupMessage = runCatching {
-            val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Fichier illisible.")
+            val raw = context.contentResolver.openInputStream(uri)?.use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= 2 * 1024 * 1024) { "Fichier de sauvegarde trop volumineux." }
+                    output.write(buffer, 0, count)
+                }
+                require(total > 0) { "Fichier de sauvegarde vide." }
+                output.toString(Charsets.UTF_8.name())
+            } ?: error("Fichier illisible.")
             subscriptions = restoreLiliBackup(context, raw)
             selectedBackground = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, 59)
             language = context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty()
