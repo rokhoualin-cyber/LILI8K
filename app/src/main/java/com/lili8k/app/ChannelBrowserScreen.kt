@@ -594,10 +594,14 @@ private fun latestBrowserSubscription(context: Context): BrowserSubscription? {
 }
 
 private fun isFilm(channel: M3uChannel) =
-    (channel.group + " " + channel.name).contains(Regex("movie|movies|film|vod", RegexOption.IGNORE_CASE))
+    (channel.group + " " + channel.name).contains(
+        Regex("movie|movies|film|vod|cinéma|cinema|أفلام|افلام|فيلم", RegexOption.IGNORE_CASE)
+    )
 
 private fun isSeries(channel: M3uChannel) =
-    (channel.group + " " + channel.name).contains(Regex("series|serie|tv show|saison|episode", RegexOption.IGNORE_CASE))
+    (channel.group + " " + channel.name).contains(
+        Regex("series|serie|tv show|saison|season|episode|مسلسل|مسلسلات|موسم|حلقة", RegexOption.IGNORE_CASE)
+    )
 
 internal fun filterAdultContent(channels: List<M3uChannel>, blockAdult: Boolean): List<M3uChannel> =
     if (blockAdult) channels.filterNot { isAdultContent(it) } else channels
