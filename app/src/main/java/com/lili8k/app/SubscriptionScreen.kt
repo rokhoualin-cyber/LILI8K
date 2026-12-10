@@ -97,6 +97,15 @@ private fun settingsCopy(language: String, french: String): String {
         "PIN actuel / vérification" to ("رمز PIN الحالي / التحقق" to "Current PIN / verification"),
         "Aucun abonnement enregistré" to ("لا يوجد اشتراك محفوظ" to "No subscription saved"),
         "Connexion Wi-Fi" to ("اتصال Wi-Fi" to "Wi-Fi connection"),
+        "Préférence enregistrée. La traduction complète et le RTL nécessitent encore l'intégration des ressources multilingues." to ("تم حفظ تفضيل اللغة. بعض الرسائل الإضافية ما زالت قيد الترجمة." to "Language preference saved. Some additional messages are still being translated."),
+        "Exportez les abonnements et préférences dans un fichier JSON. Les identifiants des abonnements sont inclus." to ("صدّر الاشتراكات والتفضيلات في ملف JSON. يتضمن الملف بيانات تسجيل الدخول." to "Export subscriptions and preferences to a JSON file. Subscription credentials are included."),
+        "TESTER LA CONNEXION" to ("اختبار الاتصال" to "TEST CONNECTION"),
+        "Le nouveau PIN doit contenir au moins 4 chiffres." to ("يجب أن يتكون رمز PIN الجديد من 4 أرقام على الأقل." to "The new PIN must contain at least 4 digits."),
+        "Veuillez saisir le PIN actuel." to ("أدخل رمز PIN الحالي." to "Enter the current PIN."),
+        "PIN incorrect." to ("رمز PIN غير صحيح." to "Incorrect PIN."),
+        "PIN enregistré." to ("تم حفظ رمز PIN." to "PIN saved."),
+        "Vitesse de lecture" to ("سرعة التشغيل" to "Playback speed"),
+        "Auto" to ("تلقائي" to "Auto")
         "Ajoutez une source IPTV que vous êtes autorisé à utiliser." to ("أضف مصدر IPTV تملك حق استخدامه." to "Add an IPTV source you are authorized to use."),
         "PLAYLIST ANALYSÉE" to ("تم تحليل قائمة التشغيل" to "PLAYLIST ANALYZED"),
         "Les catégories sont estimées à partir des noms et groupes M3U." to ("يتم تقدير الفئات من الأسماء ومجموعات M3U." to "Categories are estimated from M3U names and groups."),
@@ -438,7 +447,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }, label = { Text(label) })
             }
         }
-        Text("Préférence enregistrée. La traduction complète et le RTL nécessitent encore l'intégration des ressources multilingues.", color = SettingsWhite.copy(alpha = .5f), fontSize = 10.sp)
+        Text(settingsCopy(language, "Préférence enregistrée. La traduction complète et le RTL nécessitent encore l'intégration des ressources multilingues."), color = SettingsWhite.copy(alpha = .5f), fontSize = 10.sp)
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text(settingsCopy(language, "PARAMÈTRES DU LECTEUR"), color = SettingsWhite, fontSize = 15.sp)
         Text("Vitesse : ${"%.2f".format(java.util.Locale.US, playbackSpeed)}×", color = SettingsWhite.copy(alpha = .75f), fontSize = 12.sp)
@@ -640,13 +649,12 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         }
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text(settingsCopy(language, "SAUVEGARDE ET RESTAURATION"), color = SettingsWhite, fontSize = 15.sp)
-        Text("Exportez les abonnements et préférences dans un fichier JSON. Les identifiants des abonnements sont inclus.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        Text(settingsCopy(language, "Exportez les abonnements et préférences dans un fichier JSON. Les identifiants des abonnements sont inclus."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             Button(onClick = { backupLauncher.launch("LILI8K-sauvegarde.json") }, modifier = Modifier.weight(1f)) { Text(settingsCopy(language, "SAUVEGARDER")) }
             OutlinedButton(onClick = { restoreLauncher.launch(arrayOf("application/json", "text/json")) }, modifier = Modifier.weight(1f)) { Text(settingsCopy(language, "RESTAURER")) }
         }
         if (backupMessage.isNotBlank()) Text(backupMessage, color = SettingsGreen, fontSize = 11.sp)
-        HorizontalDivider(color = Color.White.copy(alpha = .15f))
         HorizontalDivider(color = Color.White.copy(alpha = .15f))
         Text(settingsCopy(language, "ÉTAT DE L'APPAREIL"), color = SettingsWhite, fontSize = 15.sp)
         Text(diagnosticsText, color = SettingsWhite.copy(alpha = .72f), fontSize = 11.sp, lineHeight = 17.sp)
