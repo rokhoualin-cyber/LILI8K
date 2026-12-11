@@ -174,7 +174,7 @@ object StalkerImporter {
         val separator = if (base.contains("?")) "&" else "?"
         val url = "${base}${separator}${query}&JsHttpRequest=1-xml"
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15000
+            connectTimeout = 30000
             readTimeout = 25000
             requestMethod = "GET"
             setRequestProperty("User-Agent", "Mozilla/5.0 (QtEmbedded; U; Linux; C) MAG254")
