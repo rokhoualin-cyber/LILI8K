@@ -2,6 +2,9 @@ package com.lili8k.app
 
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
+import android.os.Build
+import android.app.AlarmManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -55,6 +58,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
     var prayerTimes by remember { mutableStateOf<List<PrayerTime>>(emptyList()) }
     var prayerLoading by remember { mutableStateOf(false) }
     var prayerError by remember { mutableStateOf<String?>(null) }
+    var prayerAlarmEnabled by remember { mutableStateOf(PrayerAlarmScheduler.prayers.associate { it.id to PrayerAlarmScheduler.isEnabled(context, it.id) }) }
     var playing by remember { mutableStateOf(false) }
     var reciterIndex by remember { mutableIntStateOf(0) }
     var selectedDuaAudio by remember { mutableIntStateOf(-1) }
@@ -218,41 +222,109 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     color = IslamInk.copy(alpha = .7f), fontSize = 13.sp)
             }
             "الصلاة" -> {
-                Text("مواقيت الصلاة", color = IslamInk, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = city, onValueChange = { city = it },
-                    label = { Text("المدينة") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Button(
-                    onClick = {
-                        prayerLoading = true
-                        prayerError = null
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)
-                ) { Text("تحديث المواقيت") }
-                LaunchedEffect(prayerLoading) {
-                    if (prayerLoading) {
-                        try {
-                            prayerTimes = withContext(Dispatchers.IO) { loadPrayerTimes(city.trim()) }
-                        } catch (e: Exception) {
-                            prayerError = "تعذر جلب المواقيت. تحقق من اسم المدينة والإنترنت."
-                        } finally {
-                            prayerLoading = false
+                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item {
+                        Text("مواقيت الصلاة ومنبّه الأذان", color = IslamInk, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(value = city, onValueChange = { city = it },
+                            label = { Text("المدينة") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        Button(
+                            onClick = { prayerLoading = true; prayerError = null },
+                            colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)
+                        ) { Text("تحديث المواقيت") }
+                        LaunchedEffect(prayerLoading) {
+                            if (prayerLoading) {
+                                try {
+                                    val loaded = withContext(Dispatchers.IO) { loadPrayerTimes(city.trim()) }
+                                    prayerTimes = loaded
+                                    loaded.forEach { item ->
+                                        val alarm = PrayerAlarmScheduler.prayers.firstOrNull { it.name == item.name }
+                                        if (alarm != null && prayerAlarmEnabled[alarm.id] == true) {
+                                            PrayerAlarmScheduler.setPrayer(context, alarm, item.time, true)
+                                        }
+                                    }
+                                } catch (e: Exception) {
+                                    prayerError = "تعذر جلب المواقيت. تحقق من اسم المدينة والإنترنت."
+                                } finally {
+                                    prayerLoading = false
+                                }
+                            }
+                        }
+                        if (prayerLoading) CircularProgressIndicator(color = IslamGreen)
+                        prayerError?.let { Text(it, color = Color(0xFF9D382F)) }
+                        Text("منبّه الأذان", color = IslamGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("فعّل الأذان لكل صلاة على حدة. الفجر له تسجيل خاص، وبقية الصلوات لها تسجيلاتها.",
+                            color = IslamInk.copy(alpha = .75f), fontSize = 12.sp)
+                    }
+                    items(prayerTimes.filter { it.name != "الشروق" }) { p ->
+                        val alarm = PrayerAlarmScheduler.prayers.firstOrNull { it.name == p.name }
+                        Card(
+                            Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .92f))
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column {
+                                    Text(p.name, color = IslamGreen, fontWeight = FontWeight.Bold)
+                                    Text(p.time, color = IslamInk, fontWeight = FontWeight.Bold)
+                                }
+                                if (alarm != null) {
+                                    Switch(
+                                        checked = prayerAlarmEnabled[alarm.id] == true,
+                                        onCheckedChange = { enabled ->
+                                            prayerAlarmEnabled = prayerAlarmEnabled + (alarm.id to enabled)
+                                            PrayerAlarmScheduler.setPrayer(context, alarm, p.time, enabled)
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
-                }
-                if (prayerLoading) CircularProgressIndicator(color = IslamGreen)
-                prayerError?.let { Text(it, color = Color(0xFF9D382F)) }
-                prayerTimes.forEach { p ->
-                    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .9f))) {
-                        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(p.name, color = IslamGreen, fontWeight = FontWeight.Bold)
-                            Text(p.time, color = IslamInk, fontWeight = FontWeight.Bold)
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                        runCatching {
+                                            context.startActivity(Intent(
+                                                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                                Uri.parse("package:${context.packageName}")
+                                            ))
+                                        }
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)
+                            ) { Text("ضبط دقة المنبّه") }
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+                                    }
+                                }
+                            ) { Text("إعدادات الإشعارات") }
                         }
+                        Button(
+                            onClick = {
+                                val test = Intent(context, AdhanPlaybackService::class.java).apply {
+                                    action = PrayerAlarmScheduler.ACTION_PLAY
+                                    putExtra(PrayerAlarmScheduler.EXTRA_PRAYER_NAME, "تجربة الأذان")
+                                    putExtra(PrayerAlarmScheduler.EXTRA_AUDIO_URL, PrayerAlarmScheduler.prayers.first().audioUrl)
+                                }
+                                runCatching {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(test)
+                                    else context.startService(test)
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = IslamGold)
+                        ) { Text("تجربة أذان الفجر") }
+                        Text("عند تغيير المدينة، حدّث المواقيت ثم تأكد من تفعيل منبّه كل صلاة تريدها. يحتاج تشغيل الأذان إلى الإنترنت.",
+                            color = IslamInk.copy(alpha = .72f), fontSize = 12.sp)
+                        Text("قد تختلف الحسابات عن توقيت المسجد المحلي؛ اعتمد توقيت الجهة الدينية الرسمية في منطقتك عند الاختلاف.",
+                            color = IslamInk.copy(alpha = .7f), fontSize = 12.sp)
                     }
                 }
-                Text("قد تختلف الحسابات عن توقيت المسجد المحلي؛ اعتمد توقيت الجهة الدينية الرسمية في منطقتك عند الاختلاف.",
-                    color = IslamInk.copy(alpha = .7f), fontSize = 12.sp)
             }
             "الدعاء والرقية" -> {
                 LazyColumn(
