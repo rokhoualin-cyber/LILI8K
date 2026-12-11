@@ -114,7 +114,7 @@ internal fun isQrPayloadSizeAllowed(contentLength: Long): Boolean =
     contentLength in 1L..16_384L
 
 
-internal const val QR_TOKEN_LIFETIME_MILLIS = 5 * 60 * 1000L
+internal const val QR_TOKEN_LIFETIME_MILLIS = 30 * 60 * 1000L
 
 internal fun isQrTokenWithinLifetime(createdAtMillis: Long, nowMillis: Long): Boolean =
     nowMillis >= createdAtMillis && nowMillis - createdAtMillis < QR_TOKEN_LIFETIME_MILLIS
