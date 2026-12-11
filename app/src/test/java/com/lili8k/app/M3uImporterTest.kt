@@ -62,6 +62,21 @@ https://example.com/episode.mp4"""
     }
 
     @Test
+    fun classifiesVODFromExplicitPlaylistTypeMetadata() {
+        val result = M3uImporter.parse(
+            """#EXTM3U
+#EXTINF:-1 tvg-type="movie",Untitled Feature
+https://example.com/a.mp4
+#EXTINF:-1 content-type="series",Untitled Episode
+https://example.com/b.mp4"""
+        )
+
+        assertEquals(1, result.movieCount)
+        assertEquals(1, result.seriesCount)
+        assertEquals("movie", result.channels[0].contentType)
+        assertEquals("series", result.channels[1].contentType)
+    }
+    @Test
     fun acceptsUtf8BomBeforePlaylistHeader() {
         val result = M3uImporter.parse(
             "\uFEFF#EXTM3U\n#EXTINF:-1,Channel\nhttps://example.com/live.m3u8"
