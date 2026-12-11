@@ -3,7 +3,7 @@ package com.lili8k.app
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 
-internal const val MAX_API_RESPONSE_BYTES = 16 * 1024 * 1024
+internal const val MAX_API_RESPONSE_BYTES = 64 * 1024 * 1024
 
 /** Reads UTF-8 API responses with a hard byte limit to avoid unbounded memory use. */
 internal fun readLimitedUtf8(input: InputStream, maxBytes: Int = MAX_API_RESPONSE_BYTES): String {
