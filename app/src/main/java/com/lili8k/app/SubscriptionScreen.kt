@@ -686,8 +686,25 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     }
                     withContext(Dispatchers.IO) {
                         serverInstance.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
-                        java.net.Socket().use { socket ->
-                            socket.connect(java.net.InetSocketAddress(ip, 8765), 1800)
+                        try {
+                            val healthUrl = java.net.URL("http://127.0.0.1:8765/health?token=$token")
+                            val health = (healthUrl.openConnection() as java.net.HttpURLConnection).apply {
+                                connectTimeout = 3000
+                                readTimeout = 3000
+                                requestMethod = "GET"
+                                setRequestProperty("Cache-Control", "no-cache")
+                            }
+                            try {
+                                check(health.responseCode == 200 &&
+                                    health.inputStream.bufferedReader().use { it.readText() } == "LILI8K-QR-READY") {
+                                    "Le serveur QR local n'a pas répondu correctement."
+                                }
+                            } finally {
+                                health.disconnect()
+                            }
+                        } catch (error: Exception) {
+                            serverInstance.stop()
+                            throw error
                         }
                     }
                     qrServer = serverInstance
