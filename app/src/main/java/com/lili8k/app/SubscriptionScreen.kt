@@ -60,6 +60,11 @@ private val SettingsRed = Color(0xFFC83D52)
 
 private fun settingsCopy(language: String, french: String): String {
     val translations = mapOf(
+        "Abonnements" to ("الاشتراكات" to "Subscriptions"),
+        "Apparence" to ("المظهر" to "Appearance"),
+        "Lecteur" to ("المشغّل" to "Player"),
+        "Sécurité" to ("الأمان" to "Security"),
+        "Données" to ("البيانات" to "Data"),
         "GESTION DES ABONNEMENTS" to ("إدارة الاشتراكات" to "SUBSCRIPTION MANAGEMENT"),
         "APPARENCE DE L'ACCUEIL" to ("مظهر الواجهة الرئيسية" to "HOME APPEARANCE"),
         "LANGUE ET AFFICHAGE" to ("اللغة والعرض" to "LANGUAGE & DISPLAY"),
@@ -496,7 +501,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }
                 Text("Choisissez une rubrique pour accéder directement à ses réglages.", color = SettingsWhite.copy(alpha = .62f), fontSize = 11.sp)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    items(settingsTabs) { (key, label) ->
+                    items(settingsTabs) { (key, frenchLabel) ->
+                        val label = settingsCopy(language, frenchLabel)
                         FilterChip(selected = settingsTab == key, onClick = { settingsTab = key }, label = { Text(label) },
                             colors = FilterChipDefaults.filterChipColors(selectedContainerColor = SettingsRoyalBlue, selectedLabelColor = Color.White,
                                 containerColor = Color.White, labelColor = SettingsWhite))
