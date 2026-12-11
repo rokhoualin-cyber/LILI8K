@@ -7,6 +7,11 @@ import org.junit.Test
 
 class NetworkResponseReaderTest {
     @Test
+    fun defaultApiResponseLimitSupportsCatalogsLargerThanSixteenMegabytes() {
+        assertEquals(64 * 1024 * 1024, MAX_API_RESPONSE_BYTES)
+    }
+
+    @Test
     fun readsUtf8WithinLimit() {
         val result = readLimitedUtf8(ByteArrayInputStream("chaîne العربية".toByteArray(Charsets.UTF_8)), 64)
         assertEquals("chaîne العربية", result)
