@@ -46,7 +46,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -245,11 +244,10 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var diagnosticsBusy by remember { mutableStateOf(false) }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var qrUrl by remember { mutableStateOf("") }
-    var qrRelayUrl by remember { mutableStateOf(context.getSharedPreferences("lili8k_qr", Context.MODE_PRIVATE).getString("relay_url", "").orEmpty()) }
-    var qrPollingJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    var qrMessage by remember { mutableStateOf("Configurez l'adresse de votre Worker Cloudflare pour activer le QR Internet.") }
+    var qrServer by remember { mutableStateOf<QrTransferServer?>(null) }
+    var qrMessage by remember { mutableStateOf("Le transfert QR fonctionne sur le même réseau Wi-Fi.") }
     val scope = rememberCoroutineScope()
-    DisposableEffect(Unit) { onDispose { qrPollingJob?.cancel() } }
+    DisposableEffect(qrServer) { onDispose { qrServer?.stop() } }
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri != null) {
             backupMessage = runCatching {
@@ -691,64 +689,106 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         }
         HorizontalDivider(color = Color(0xFFB9C1D0))
         SettingsSectionHeader(settingsCopy(language, "TRANSFERT D'ABONNEMENT PAR QR"), SettingsRoyalBlue)
-        Text("Transfert Internet : le téléphone peut envoyer un abonnement depuis un autre réseau. Le téléviseur est le seul à pouvoir le recevoir.", color = SettingsWhite.copy(alpha = .72f), fontSize = 11.sp)
-        OutlinedTextField(value = qrRelayUrl, onValueChange = { value ->
-            qrRelayUrl = value
-            context.getSharedPreferences("lili8k_qr", Context.MODE_PRIVATE).edit().putString("relay_url", value.trim()).apply()
-        }, label = { Text("Adresse Worker Cloudflare (https://...)") }, placeholder = { Text("https://votre-worker.workers.dev") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Text(settingsCopy(language, "Ce QR est réservé à LILI8K : l’abonnement sera enregistré dans cette application uniquement."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         Button(onClick = {
             scope.launch {
-                try {
+            try {
+                qrServer?.stop()
+                qrBitmap = null
+                qrUrl = ""
+                val ip = withContext(Dispatchers.IO) { localWifiAddress(context) }
+                if (ip == null) {
+                    qrMessage = "Adresse Wi-Fi introuvable. Connectez le téléviseur au Wi-Fi."
                     qrBitmap = null
                     qrUrl = ""
-                    qrMessage = "Création d'une session QR sécurisée..."
-                    val base = qrRelayUrl.trim().trimEnd('/')
-                    check(base.startsWith("https://")) { "Entrez l'adresse HTTPS du Worker Cloudflare." }
-                    val session = withContext(Dispatchers.IO) { InternetQrRelayClient.createSession(base) }
-                    val matrix = QRCodeWriter().encode(session.url, BarcodeFormat.QR_CODE, 640, 640)
-                    qrBitmap = Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888).also { bitmap ->
-                        for (y in 0 until matrix.height) for (x in 0 until matrix.width) bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
-                    }
-                    qrUrl = session.url
-                    qrMessage = "QR Internet prêt pour 10 minutes. Scannez-le depuis n'importe quel réseau."
-                    qrPollingJob?.cancel()
-                    qrPollingJob = scope.launch {
-                        val deadline = System.currentTimeMillis() + 600000L
-                        while (System.currentTimeMillis() < deadline) {
-                            val incoming = withContext(Dispatchers.IO) { InternetQrRelayClient.takeSubscription(base, session.phoneToken, session.tvSecret) }
-                            if (incoming != null) {
-                                val item = SavedSubscription(incoming.name, incoming.type, incoming.server, incoming.username, incoming.password, incoming.mac)
-                                subscriptions = subscriptions.filterNot { subscriptionKey(it) == subscriptionKey(item) } + item
-                                saveSubscriptions(context, subscriptions)
-                                activeServer = item.server
-                                activeSubscriptionKey = subscriptionKey(item)
-                                context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
-                                    .putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
-                                qrBitmap = null
-                                qrUrl = ""
-                                qrMessage = "Abonnement reçu et enregistré : " + item.name
-                                break
-                            }
-                            delay(2000)
-                        }
-                        if (qrBitmap != null && System.currentTimeMillis() >= deadline) {
+                } else {
+                    val token = UUID.randomUUID().toString().replace("-", "")
+                    val serverInstance = QrTransferServer(0, token) { incoming ->
+                        Handler(Looper.getMainLooper()).post {
+                            val item = SavedSubscription(incoming.name, incoming.type, incoming.server,
+                                incoming.username, incoming.password, incoming.mac)
+                            subscriptions = subscriptions.filterNot { subscriptionKey(it) == subscriptionKey(item) } + item
+                            saveSubscriptions(context, subscriptions)
+                            activeServer = item.server
+                            activeSubscriptionKey = subscriptionKey(item)
+                            context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
+                                .putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
+                            qrServer?.stop()
+                            qrServer = null
                             qrBitmap = null
-                            qrUrl = ""
-                            qrMessage = "Session QR expirée. Générez un nouveau code."
+                            qrMessage = "Abonnement reçu : ${item.name}. Réception arrêtée automatiquement."
                         }
                     }
-                } catch (e: Exception) {
-                    qrBitmap = null
-                    qrUrl = ""
-                    qrMessage = "Échec du transfert Internet : " + (e.message ?: "vérifiez l'adresse Worker")
+                    val qrPort = withContext(Dispatchers.IO) {
+                        serverInstance.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
+                        try {
+                            val listeningPort = serverInstance.listeningPort
+                            check(listeningPort in 1..65535) { "Port QR local indisponible." }
+                            val healthUrl = java.net.URL("http://127.0.0.1:$listeningPort/health?token=$token")
+                            val health = (healthUrl.openConnection() as java.net.HttpURLConnection).apply {
+                                connectTimeout = 3000
+                                readTimeout = 3000
+                                requestMethod = "GET"
+                                setRequestProperty("Cache-Control", "no-cache")
+                            }
+                            try {
+                                check(health.responseCode == 200 &&
+                                    health.inputStream.bufferedReader().use { it.readText() } == "LILI8K-QR-READY") {
+                                    "Le serveur QR local n'a pas répondu correctement."
+                                }
+                            } finally {
+                                health.disconnect()
+                            }
+                            listeningPort
+                        } catch (error: Exception) {
+                            serverInstance.stop()
+                            throw error
+                        }
+                    }
+                    qrServer = serverInstance
+                    val url = "http://$ip:$qrPort/?token=$token"
+                    qrUrl = url
+                    // Keep the bitmap dimensions identical to the encoded matrix.
+                    // Previously a 640x640 QR matrix was cropped into a 480x480 bitmap,
+                    // cutting off the right and bottom edges and making scans fail.
+                    val matrix = QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 640, 640)
+                    val qrWidth = matrix.width
+                    val qrHeight = matrix.height
+                    qrBitmap = Bitmap.createBitmap(qrWidth, qrHeight, Bitmap.Config.ARGB_8888).also { bitmap ->
+                        for (y in 0 until qrHeight) {
+                            for (x in 0 until qrWidth) {
+                                bitmap.setPixel(
+                                    x, y,
+                                    if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+                                )
+                            }
+                        }
+                    }
+                    qrMessage = "QR prêt : serveur local joignable sur le port $qrPort. Ce QR ajoute l’abonnement à LILI8K uniquement."
                 }
+            } catch (e: Exception) {
+                qrMessage = "Impossible de démarrer : ${e.message ?: "erreur"}"
+                qrBitmap = null
+                qrUrl = ""
             }
-        }, colors = ButtonDefaults.buttonColors(containerColor = SettingsRoyalBlue, contentColor = SettingsWhite)) { Text("CRÉER UN QR INTERNET") }
+            }
+        }, colors = ButtonDefaults.buttonColors(containerColor = SettingsRoyalBlue, contentColor = SettingsWhite)) {
+            Text(settingsCopy(language, "AFFICHER LE QR DE RÉCEPTION"))
+        }
         qrBitmap?.let { bitmap ->
-            Image(bitmap = bitmap.asImageBitmap(), contentDescription = "QR Internet LILI8K", modifier = Modifier.size(240.dp).align(Alignment.CenterHorizontally))
+            Image(bitmap = bitmap.asImageBitmap(), contentDescription = "QR de transfert LILI8K",
+                modifier = Modifier.size(240.dp).align(Alignment.CenterHorizontally))
             Text(qrUrl, color = SettingsWhite, fontSize = 10.sp)
-            TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(qrUrl)) }) { Text("COPIER LE LIEN", color = SettingsBlue) }
-            TextButton(onClick = { qrPollingJob?.cancel(); qrPollingJob = null; qrBitmap = null; qrUrl = ""; qrMessage = "Transfert arrêté." }) { Text("ARRÊTER LE TRANSFERT", color = Color(0xFFFF8A8A)) }
+            TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(qrUrl)) }) {
+                Text("COPIER LE LIEN", color = SettingsBlue)
+            }
+            TextButton(onClick = {
+                qrServer?.stop()
+                qrServer = null
+                qrBitmap = null
+                qrUrl = ""
+                qrMessage = "Transfert arrêté."
+            }) { Text(settingsCopy(language, "ARRÊTER LE TRANSFERT"), color = Color(0xFFFF8A8A)) }
         }
         if (qrMessage.isNotBlank()) Text(qrMessage, color = SettingsBlue, fontSize = 10.sp)
 
