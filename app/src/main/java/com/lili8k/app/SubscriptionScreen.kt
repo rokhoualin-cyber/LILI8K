@@ -654,7 +654,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 ) {
                     AsyncImage(
                         model = homeBackgroundImages[index],
-                        contentDescription = "Photo de fond ${index + 1}",
+                        contentDescription = "Fond cinéma ${index + 1}",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxWidth().height(64.dp)
                             .clip(RoundedCornerShape(8.dp))
@@ -664,7 +664,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                 RoundedCornerShape(8.dp)
                             )
                     )
-                    Text("PHOTO ${index + 1}", color = SettingsWhite, fontSize = 9.sp)
+                    Text("CINÉMA ${index + 1}", color = SettingsWhite, fontSize = 9.sp)
                     if (selectedBackground == index) Text(settingsCopy(language, "SÉLECTIONNÉ"), color = SettingsBlue, fontSize = 8.sp)
                 }
             }
