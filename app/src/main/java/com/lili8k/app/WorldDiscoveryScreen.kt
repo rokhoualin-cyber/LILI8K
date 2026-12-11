@@ -350,8 +350,8 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                                     if (entry.kind == "CHANNEL" && entry.guideUrl != null && entry.guideChannelId != null) {
                                         Text("GUIDE TV", color = WorldAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold,
                                             modifier = Modifier.clickable {
-                                                val channelId = entry.guideChannelId
-                                                val guideUrl = entry.guideUrl
+                                                val channelId = entry.guideChannelId.orEmpty()
+                                                val guideUrl = entry.guideUrl.orEmpty()
                                                 guideTitle = entry.title
                                                 runLoad { loadWorldEpg(channelId, guideUrl) }
                                             }.padding(vertical = 3.dp))
