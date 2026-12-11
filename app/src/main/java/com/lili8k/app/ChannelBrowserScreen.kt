@@ -87,6 +87,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
     var epgStatus by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Chargement de la playlist…") }
     var loading by remember { mutableStateOf(true) }
+    var platformCatalogFallback by remember { mutableStateOf(false) }
     var playbackError by remember { mutableStateOf("") }
     var showFullScreenPlayer by remember { mutableStateOf(false) }
     var fullScreenControlsVisible by remember { mutableStateOf(true) }
@@ -134,6 +135,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
         loading = true
         channels = emptyList()
         parentChannels = null
+        platformCatalogFallback = false
         selectedIndex = -1
         selectedGroup = null
         query = ""
@@ -182,13 +184,20 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 }
                 // A streaming shortcut only shows entries whose playlist metadata names that platform.
                 if (platformBrand != null) {
-                    channels = channels.filter { isPlatformCatalogMatch(it, platformBrand) }
+                    val platformMatches = channels.filter { isPlatformCatalogMatch(it, platformBrand) }
+                    if (platformMatches.isNotEmpty()) {
+                        channels = platformMatches
+                    } else if (channels.isNotEmpty()) {
+                        // Keep subscription titles distinct from verified platform availability.
+                        platformCatalogFallback = true
+                    }
                 }
                 val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
                     .getBoolean("adult_block", false)
                 channels = filterAdultContent(channels, blockAdult)
                 status = when {
-                    channels.isEmpty() && platformBrand != null -> "Aucun contenu associé à $platformBrand n’a été identifié dans votre abonnement."
+                    channels.isNotEmpty() && platformCatalogFallback -> "Catalogue de votre abonnement · disponibilité sur $platformBrand non confirmée."
+                    channels.isEmpty() && platformBrand != null -> "Aucun film disponible dans votre abonnement."
                     channels.isEmpty() && section == "REPLAY" && source.type != "XTREAM" -> "Le Replay nécessite un abonnement Xtream compatible."
                     channels.isEmpty() && section == "REPLAY" -> "Aucune chaîne avec Replay activé sur ce serveur."
                     channels.isEmpty() -> "Aucun élément dans cette catégorie."
