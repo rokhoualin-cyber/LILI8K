@@ -2,6 +2,7 @@ package com.lili8k.app
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +28,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +44,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -73,12 +82,37 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
     var tmdbKey by remember { mutableStateOf(prefs.getString("tmdb_key", "").orEmpty()) }
     var watchmodeKey by remember { mutableStateOf(prefs.getString("watchmode_key", "").orEmpty()) }
     var guideTitle by remember { mutableStateOf("") }
+    var playingEntry by remember { mutableStateOf<WorldEntry?>(null) }
+    var worldPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
     var entries by remember { mutableStateOf<List<WorldEntry>>(emptyList()) }
     var favorites by remember { mutableStateOf<List<WorldEntry>>(loadWorldFavorites(prefs)) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Sources prêtes à être actualisées.") }
     var requestId by remember { mutableStateOf(0) }
+
+    BackHandler(enabled = playingEntry != null) { playingEntry = null }
+
+    DisposableEffect(playingEntry) {
+        val item = playingEntry
+        val created = if (item != null && item.kind == "CHANNEL") {
+            val headers = linkedMapOf<String, String>()
+            item.referrer?.let { headers["Referer"] = it }
+            item.userAgent?.let { headers["User-Agent"] = it }
+            val httpFactory = DefaultHttpDataSource.Factory().setDefaultRequestProperties(headers)
+            val sourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(context, httpFactory))
+            ExoPlayer.Builder(context).setMediaSourceFactory(sourceFactory).build().also { exo ->
+                exo.setMediaItem(MediaItem.fromUri(item.actionUrl))
+                exo.prepare()
+                exo.playWhenReady = true
+            }
+        } else null
+        worldPlayer = created
+        onDispose {
+            created?.release()
+            if (worldPlayer === created) worldPlayer = null
+        }
+    }
 
     fun runLoad(action: suspend () -> List<WorldEntry>) {
         val id = requestId + 1
@@ -150,6 +184,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                     put("summary", item.summary); put("image", item.imageUrl ?: "")
                     put("url", item.actionUrl); put("kind", item.kind); put("country", item.country)
                     put("guideUrl", item.guideUrl ?: ""); put("guideChannelId", item.guideChannelId ?: "")
+                    put("referrer", item.referrer ?: ""); put("userAgent", item.userAgent ?: "")
                 })
             }
         }.toString()).apply()
@@ -344,8 +379,10 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                                             else -> "OUVRIR LA FICHE ↗"
                                         },
                                         color = WorldAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.clickable { launchWorldUrl(context, entry.actionUrl, entry.kind == "CHANNEL") }
-                                            .padding(vertical = 4.dp)
+                                        modifier = Modifier.clickable {
+                                            if (entry.kind == "CHANNEL") playingEntry = entry
+                                            else launchWorldUrl(context, entry.actionUrl)
+                                        }.padding(vertical = 4.dp)
                                     )
                                     if (entry.kind == "CHANNEL" && entry.guideUrl != null && entry.guideChannelId != null) {
                                         Text("GUIDE TV", color = WorldAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold,
@@ -368,6 +405,30 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                 }
                 Text("Données externes actualisées à la demande. Les flux dépendent de leur diffuseur et peuvent être indisponibles selon le pays.",
                     color = WorldText.copy(alpha = .4f), fontSize = 8.sp)
+            }
+        }
+    }
+
+    if (playingEntry != null) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            val activePlayer = worldPlayer
+            if (activePlayer != null) {
+                AndroidView(
+                    factory = { viewContext -> PlayerView(viewContext).apply { useController = true; player = activePlayer } },
+                    modifier = Modifier.fillMaxSize(),
+                    update = { it.player = activePlayer }
+                )
+            } else {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = WorldAccent)
+                }
+            }
+            Column(Modifier.align(Alignment.TopStart).padding(14.dp)) {
+                Text("‹  FERMER LE LECTEUR", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = .55f))
+                        .clickable { playingEntry = null }.padding(12.dp))
+                Text(playingEntry?.title.orEmpty(), color = Color.White, fontSize = 11.sp,
+                    modifier = Modifier.padding(start = 8.dp, top = 6.dp))
             }
         }
     }
@@ -407,7 +468,9 @@ private fun loadWorldFavorites(prefs: android.content.SharedPreferences): List<W
                 actionUrl = item.optString("url"), kind = item.optString("kind"),
                 country = item.optString("country"),
                 guideUrl = item.optString("guideUrl").takeIf { it.startsWith("http") },
-                guideChannelId = item.optString("guideChannelId").takeIf { it.isNotBlank() }
+                guideChannelId = item.optString("guideChannelId").takeIf { it.isNotBlank() },
+                referrer = item.optString("referrer").takeIf { it.isNotBlank() },
+                userAgent = item.optString("userAgent").takeIf { it.isNotBlank() }
             )
         }
     }.getOrDefault(emptyList())
