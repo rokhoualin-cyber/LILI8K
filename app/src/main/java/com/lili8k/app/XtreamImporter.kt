@@ -74,6 +74,7 @@ object XtreamImporter {
 
     fun loadReplayChannels(account: XtreamAccount): List<M3uChannel> {
         require(validateXtreamAccount(account) == null) { validateXtreamAccount(account) ?: "Compte Xtream invalide." }
+        checkKnownExpiry(account)
         val archived = requestArray(account, "get_live_streams").filter {
             it.optString("tv_archive") == "1" || it.optInt("tv_archive") > 0 ||
                 it.optInt("tv_archive_duration") > 0
@@ -103,6 +104,7 @@ object XtreamImporter {
 
     fun loadShortEpg(account: XtreamAccount, streamId: String): List<EpgProgram> {
         require(validateXtreamAccount(account) == null) { validateXtreamAccount(account) ?: "Compte Xtream invalide." }
+        checkKnownExpiry(account)
         require(streamId.isNotBlank()) { "Identifiant de chaîne manquant." }
         val base = account.server.trimEnd('/') + "/player_api.php"
         val url = base + "?username=${encode(account.username)}&password=${encode(account.password)}" +
@@ -140,6 +142,7 @@ object XtreamImporter {
 
     fun loadEpisodes(account: XtreamAccount, seriesId: String): List<M3uChannel> {
         require(validateXtreamAccount(account) == null) { validateXtreamAccount(account) ?: "Compte Xtream invalide." }
+        checkKnownExpiry(account)
         require(seriesId.isNotBlank()) { "Identifiant de série manquant." }
         val base = account.server.trimEnd('/') + "/player_api.php"
         val url = base + "?username=${encode(account.username)}&password=${encode(account.password)}" +
