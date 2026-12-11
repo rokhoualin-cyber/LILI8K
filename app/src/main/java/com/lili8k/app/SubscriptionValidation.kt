@@ -31,7 +31,7 @@ internal fun validateSubscriptionFields(
     }
 
     return when (type.uppercase()) {
-        "M3U" -> null
+        "M3U", "M3U8" -> null
         "XTREAM" -> when {
             username.isBlank() -> "Saisissez le nom d'utilisateur Xtream."
             password.isBlank() -> "Saisissez le mot de passe Xtream."
