@@ -272,6 +272,11 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                             textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                         )
                         Text(
+                            "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ",
+                            color = IslamInk, fontSize = 19.sp, lineHeight = 34.sp,
+                            textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                        )
+                        Text(
                             "أَسْأَلُ اللَّهَ الْعَظِيمَ رَبَّ الْعَرْشِ الْعَظِيمِ أَنْ يَشْفِيَكَ.",
                             color = IslamInk, fontSize = 19.sp, lineHeight = 34.sp,
                             textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
@@ -304,8 +309,13 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                                     color = IslamGold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)
                                 )
                                 Text(
-                                    "المصدر: IslamHouse",
-                                    color = IslamInk.copy(alpha = .55f), fontSize = 10.sp
+                                    "فتح صفحة المصدر والتوثيق",
+                                    color = IslamGreen, fontSize = 11.sp,
+                                    modifier = Modifier.clickable {
+                                        runCatching {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(track.sourceUrl)))
+                                        }
+                                    }.padding(top = 5.dp)
                                 )
                             }
                         }
