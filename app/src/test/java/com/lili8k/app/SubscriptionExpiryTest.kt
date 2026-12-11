@@ -17,6 +17,14 @@ class SubscriptionExpiryTest {
     }
 
     @Test
+    fun malformedOrPartiallyParsedCalendarExpiryIsAcceptedAsUnknown() {
+        val now = System.currentTimeMillis()
+        assertFalse(isKnownSubscriptionExpired("2026-02-30", now))
+        assertFalse(isKnownSubscriptionExpired("2026-01-01-extra", now))
+        assertFalse(isKnownSubscriptionExpired("2026/01/01", now))
+    }
+
+    @Test
     fun pastEpochExpiryIsExpiredAndFutureEpochIsAccepted() {
         val now = 1_800_000_000_000L
         assertTrue(isKnownSubscriptionExpired(((now / 1000) - 60).toString(), now))
