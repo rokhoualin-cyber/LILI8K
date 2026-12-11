@@ -55,6 +55,18 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
     var prayerLoading by remember { mutableStateOf(false) }
     var prayerError by remember { mutableStateOf<String?>(null) }
     var playing by remember { mutableStateOf(false) }
+    var reciterIndex by remember { mutableIntStateOf(0) }
+    val reciters = listOf(
+        "ar.alafasy" to "مشاري العفاسي",
+        "ar.husary" to "محمود خليل الحصري",
+        "ar.minshawi" to "محمد صديق المنشاوي",
+        "ar.sudais" to "عبدالرحمن السديس",
+        "ar.shuraim" to "سعود الشريم",
+        "ar.abdulbasit" to "عبد الباسط عبد الصمد",
+        "ar.ajamy" to "أحمد العجمي",
+        "ar.hudhaify" to "علي الحذيفي",
+        "ar.mahermuaiqly" to "ماهر المعيقلي"
+    )
 
     val player = remember {
         ExoPlayer.Builder(context).build()
@@ -89,7 +101,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
     }
 
     fun playSelectedSurah() {
-        val media = MediaItem.fromUri("https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/$selectedSurah.mp3")
+        val media = MediaItem.fromUri("https://cdn.islamic.network/quran/audio-surah/128/${reciters[reciterIndex].first}/$selectedSurah.mp3")
         player.setMediaItem(media)
         player.prepare()
         player.play()
@@ -168,7 +180,17 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
             }
             "الاستماع" -> {
                 Spacer(Modifier.height(14.dp))
-                Text("استمع إلى تلاوة السورة كاملة بصوت الشيخ مشاري العفاسي", color = IslamInk, fontSize = 16.sp)
+                Text("استمع إلى تلاوة السورة كاملة", color = IslamInk, fontSize = 16.sp)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "القارئ: ${reciters[reciterIndex].second}  ·  اضغط لتغيير القارئ",
+                    color = IslamGreen,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable {
+                        reciterIndex = (reciterIndex + 1) % reciters.size
+                        playing = false
+                    }.padding(vertical = 8.dp)
+                )
                 Spacer(Modifier.height(12.dp))
                 Box {
                     Button(onClick = { menuExpanded = true }, colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)) {
