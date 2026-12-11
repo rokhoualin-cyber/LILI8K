@@ -281,6 +281,45 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                             color = IslamInk, fontSize = 19.sp, lineHeight = 34.sp,
                             textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                         )
+                        Text("أدعية البيت والتحصين", color = IslamGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "عند دخول البيت: التسمية وذكر الله والسلام على أهله. وعند الخروج: بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ.",
+                            color = IslamInk, fontSize = 17.sp, lineHeight = 31.sp,
+                            textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)
+                        )
+                        Text(
+                            "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ.",
+                            color = IslamInk, fontSize = 19.sp, lineHeight = 34.sp,
+                            textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)
+                        )
+                        Text(
+                            "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ.",
+                            color = IslamInk, fontSize = 18.sp, lineHeight = 32.sp,
+                            textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)
+                        )
+                        Text("أدعية مشهورة ومسموعة", color = IslamGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "مجموعة صوتية للأدعية، دعاء القنوت، دعاء ختم القرآن، أدعية الأنبياء وأدعية لعدد من القراء.",
+                            color = IslamInk.copy(alpha = .75f), fontSize = 13.sp
+                        )
+                        Text(
+                            "فتح مكتبة الأدعية الصوتية",
+                            color = IslamGreen, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable {
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ourquraan.com/audios/")))
+                                }
+                            }.padding(vertical = 8.dp)
+                        )
+                        Text(
+                            "مصادر الأذكار وأدعية البيت والتحصين",
+                            color = IslamGreen, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable {
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sh.mta.sa/adhkar/home")))
+                                }
+                            }.padding(vertical = 8.dp)
+                        )
                         Text("تلاوات الرقية الشرعية والأدعية الصوتية", color = IslamGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Text(
                             "اختر التسجيل لتشغيله داخل التطبيق. التسجيلات من مصادرها الأصلية وتحتاج إلى الإنترنت.",
