@@ -668,7 +668,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     qrUrl = ""
                 } else {
                     val token = UUID.randomUUID().toString().replace("-", "")
-                    val serverInstance = QrTransferServer(8765, token) { incoming ->
+                    val serverInstance = QrTransferServer(0, token) { incoming ->
                         Handler(Looper.getMainLooper()).post {
                             val item = SavedSubscription(incoming.name, incoming.type, incoming.server,
                                 incoming.username, incoming.password, incoming.mac)
@@ -684,10 +684,12 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             qrMessage = "Abonnement reçu : ${item.name}. Réception arrêtée automatiquement."
                         }
                     }
-                    withContext(Dispatchers.IO) {
+                    val qrPort = withContext(Dispatchers.IO) {
                         serverInstance.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
                         try {
-                            val healthUrl = java.net.URL("http://127.0.0.1:8765/health?token=$token")
+                            val listeningPort = serverInstance.listeningPort
+                            check(listeningPort in 1..65535) { "Port QR local indisponible." }
+                            val healthUrl = java.net.URL("http://127.0.0.1:$listeningPort/health?token=$token")
                             val health = (healthUrl.openConnection() as java.net.HttpURLConnection).apply {
                                 connectTimeout = 3000
                                 readTimeout = 3000
@@ -702,13 +704,14 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             } finally {
                                 health.disconnect()
                             }
+                            listeningPort
                         } catch (error: Exception) {
                             serverInstance.stop()
                             throw error
                         }
                     }
                     qrServer = serverInstance
-                    val url = "http://$ip:8765/?token=$token"
+                    val url = "http://$ip:$qrPort/?token=$token"
                     qrUrl = url
                     // Keep the bitmap dimensions identical to the encoded matrix.
                     // Previously a 640x640 QR matrix was cropped into a 480x480 bitmap,
