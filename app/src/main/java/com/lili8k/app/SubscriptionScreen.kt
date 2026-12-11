@@ -39,6 +39,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.border
 import coil.compose.AsyncImage
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -400,11 +401,57 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         )
     }
     CompositionLocalProvider(LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
-        Column(
-        Modifier.fillMaxSize().background(Color(0xFF07101F)).verticalScroll(rememberScrollState()).padding(22.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(settingsCopy(language, "GESTION DES ABONNEMENTS"), color = SettingsWhite, fontSize = 22.sp)
+        Box(
+            modifier = Modifier.fillMaxSize()
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xFF080D1B),
+                            Color(0xFF101A32),
+                            Color(0xFF11152A),
+                            Color(0xFF080D1B)
+                        )
+                    )
+                )
+        ) {
+            Box(
+                Modifier.align(Alignment.TopEnd).size(300.dp)
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(Color(0x554B8DFF), Color.Transparent)
+                        )
+                    )
+            )
+            Box(
+                Modifier.align(Alignment.BottomStart).size(260.dp)
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(Color(0x334B5C9A), Color.Transparent)
+                        )
+                    )
+            )
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(Color(0xCC151F36))
+                        .border(1.dp, Color(0x554B8DFF), RoundedCornerShape(22.dp))
+                        .padding(start = 18.dp, end = 10.dp, top = 15.dp, bottom = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("LILI8K  •  ESPACE PREMIUM", color = SettingsBlue, fontSize = 9.sp, letterSpacing = 2.sp)
+                        Text("PARAMÈTRES", color = SettingsWhite, fontSize = 23.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 1.sp)
+                        Text("Personnalisez votre expérience", color = SettingsWhite.copy(alpha = .68f), fontSize = 11.sp)
+                    }
+                    TextButton(onClick = onBack) {
+                        Text("RETOUR", color = SettingsWhite, fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    }
+                }
+                Text(settingsCopy(language, "GESTION DES ABONNEMENTS"), color = SettingsWhite, fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
         Text(settingsCopy(language, "Ajoutez une source IPTV que vous êtes autorisé à utiliser."), color = SettingsWhite.copy(alpha = .7f), fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("M3U", "XTREAM", "STALKER").forEach { option ->
@@ -797,7 +844,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         Text(settingsCopy(language, "RÉINITIALISATION DES PARAMÈTRES"), color = SettingsWhite, fontSize = 15.sp)
         Text(settingsCopy(language, "Réinitialise les préférences sans supprimer abonnements, favoris ou historique."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedButton(onClick = { showResetSettingsConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text(settingsCopy(language, "RÉINITIALISER LES PARAMÈTRES")) }
-        TextButton(onClick = onBack) { Text(settingsCopy(language, "RETOUR À L'ACCUEIL"), color = SettingsBlue) }
+                TextButton(onClick = onBack) { Text(settingsCopy(language, "RETOUR À L'ACCUEIL"), color = SettingsBlue) }
+            }
         }
     }
 }
