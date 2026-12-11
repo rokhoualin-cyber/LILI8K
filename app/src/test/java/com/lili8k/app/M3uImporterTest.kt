@@ -74,7 +74,7 @@ https://example.com/episode.mp4"""
     @Test
     fun parsesPlaylistFromBufferedReaderWithoutBuildingOneLargeString() {
         val reader = java.io.BufferedReader(java.io.StringReader(
-            "\uFEFF#EXTM3U\\n#EXTINF:-1 group-title=\\"Films\\",Film\\nhttps://example.com/film.mp4"
+            "\uFEFF#EXTM3U\n#EXTINF:-1 group-title=\"Films\",Film\nhttps://example.com/film.mp4"
         ))
         val result = M3uImporter.parse(reader)
         assertEquals(1, result.movieCount)
