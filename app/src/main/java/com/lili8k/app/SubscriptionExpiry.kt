@@ -1,5 +1,6 @@
 package com.lili8k.app
 
+import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -19,10 +20,13 @@ internal fun isKnownSubscriptionExpired(expiryValue: String?, nowMillis: Long): 
         return expiryMillis < nowMillis
     }
 
-    val parsedDate = runCatching {
-        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
-        parser.parse(value)
-    }.getOrNull() ?: return false
+    // Require the complete value to be a valid calendar date. SimpleDateFormat.parse(String)
+    // alone can accept trailing garbage, which must be treated as unknown metadata.
+    val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
+    val position = ParsePosition(0)
+    val parsedDate = parser.parse(value, position)
+        ?.takeIf { position.errorIndex < 0 && position.index == value.length }
+        ?: return false
 
     val expiryDay = Calendar.getInstance().apply {
         time = parsedDate
