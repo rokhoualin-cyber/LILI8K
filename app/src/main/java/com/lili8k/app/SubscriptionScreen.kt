@@ -495,7 +495,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 SettingsSectionHeader(settingsCopy(language, "GESTION DES ABONNEMENTS"), SettingsRoyalBlue, large = true)
         Text(settingsCopy(language, "Ajoutez une source IPTV que vous êtes autorisé à utiliser."), color = SettingsWhite.copy(alpha = .7f), fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("M3U", "XTREAM", "STALKER").forEach { option ->
+            listOf("M3U", "M3U8", "XTREAM", "STALKER").forEach { option ->
                 Surface(color = if (type == option) SettingsRoyalBlue else Color(0xFFE8EAF1),
                     shape = RoundedCornerShape(20.dp), modifier = Modifier.clickable { type = option }) {
                     Text(option, color = if (type == option) Color(0xFFFFFFFF) else SettingsWhite, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp), fontSize = 12.sp)
@@ -503,7 +503,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             }
         }
         OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(settingsCopy(language, "Nom de l'abonnement")) }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(name)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { name = it } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(value = server, onValueChange = { server = it }, label = { Text(if (type == "M3U") "URL M3U / M3U8" else if (type == "XTREAM") "URL du serveur" else "URL du portail") }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(server)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { server = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(value = server, onValueChange = { server = it }, label = { Text(if (type == "M3U" || type == "M3U8") "URL M3U / M3U8" else if (type == "XTREAM") "URL du serveur" else "URL du portail") }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(server)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { server = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         if (type == "XTREAM") {
             OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(settingsCopy(language, "Nom d'utilisateur")) }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(username)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { username = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(settingsCopy(language, "Mot de passe")) }, visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(password)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { password = it.trim() } }) { Text("COLLER") }; TextButton(onClick = { passwordVisible = !passwordVisible }) { Text(if (passwordVisible) "MASQUER" else "AFFICHER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -511,7 +511,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         if (type == "STALKER") {
             OutlinedTextField(value = mac, onValueChange = { mac = it }, label = { Text(settingsCopy(language, "Adresse MAC de l'appareil")) }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(mac)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { mac = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         }
-        if (type == "M3U") {
+        if (type == "M3U" || type == "M3U8") {
             Button(
                 enabled = !isImporting && server.isNotBlank(),
                 onClick = {
@@ -522,9 +522,9 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             val result = withContext(Dispatchers.IO) { M3uImporter.downloadAndParse(server.trim()) }
                             importSummary = result
                             val entryName = name.trim().ifBlank { "Playlist M3U" }
-                            val m3uKey = listOf("M3U", server.trim().trimEnd('/').lowercase(), "", "").joinToString("|")
+                            val m3uKey = listOf(type, server.trim().trimEnd('/').lowercase(), "", "").joinToString("|")
                             val existing = subscriptions.filterNot { subscriptionKey(it) == m3uKey || subscriptionKey(it) == editingSubscriptionKey }
-                            subscriptions = existing + SavedSubscription(entryName, "M3U", server.trim(), "", "", "")
+                            subscriptions = existing + SavedSubscription(entryName, type, server.trim(), "", "", "")
                             saveSubscriptions(context, subscriptions)
                             activeServer = server.trim()
                             activeSubscriptionKey = subscriptionKey(subscriptions.last())
