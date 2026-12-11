@@ -138,6 +138,22 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                 }
                 y += step
             }
+            // Faint mosque silhouette at the lower edge, blended into the parchment backdrop.
+            val mosque = Color(0xFF28634C).copy(alpha = 0.055f)
+            val centerX = size.width * 0.5f
+            val baseY = size.height + 18.dp.toPx()
+            drawRect(mosque, topLeft = androidx.compose.ui.geometry.Offset(centerX - 112.dp.toPx(), baseY - 94.dp.toPx()),
+                size = androidx.compose.ui.geometry.Size(224.dp.toPx(), 112.dp.toPx()))
+            drawCircle(mosque, radius = 72.dp.toPx(),
+                center = androidx.compose.ui.geometry.Offset(centerX, baseY - 94.dp.toPx()))
+            drawRect(mosque, topLeft = androidx.compose.ui.geometry.Offset(centerX - 170.dp.toPx(), baseY - 148.dp.toPx()),
+                size = androidx.compose.ui.geometry.Size(25.dp.toPx(), 166.dp.toPx()))
+            drawRect(mosque, topLeft = androidx.compose.ui.geometry.Offset(centerX + 145.dp.toPx(), baseY - 148.dp.toPx()),
+                size = androidx.compose.ui.geometry.Size(25.dp.toPx(), 166.dp.toPx()))
+            drawCircle(mosque, radius = 13.dp.toPx(),
+                center = androidx.compose.ui.geometry.Offset(centerX - 157.dp.toPx(), baseY - 151.dp.toPx()))
+            drawCircle(mosque, radius = 13.dp.toPx(),
+                center = androidx.compose.ui.geometry.Offset(centerX + 157.dp.toPx(), baseY - 151.dp.toPx()))
         }.padding(16.dp)
     ) {
         Card(
