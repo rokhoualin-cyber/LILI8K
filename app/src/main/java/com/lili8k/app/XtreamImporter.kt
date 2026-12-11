@@ -34,7 +34,7 @@ object XtreamImporter {
             validateXtreamAccount(account) ?: "Compte Xtream invalide."
         }
         checkKnownExpiry(account)
-        require(section in setOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY", "LIVE"))
+        require(section in setOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY", "LIVE")) {
             "Section Xtream non prise en charge."
         }
         val action = when (section) {
