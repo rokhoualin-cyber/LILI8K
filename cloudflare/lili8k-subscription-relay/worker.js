@@ -114,19 +114,39 @@ export class PairingStore {
       const body = await request.json().catch(() => null);
       if (!body || !safeEqual(await sha256(String(body.phoneToken || "")), state.phoneTokenHash))
         return json({ error: "Invalid session" }, 403);
-      if (state.submitted) return json({ error: "Session already used" }, 409);
       if (!validSubscription(body.subscription)) return json({ error: "Invalid subscription" }, 400);
-      await this.state.storage.put({ submitted: true, subscription: body.subscription });
+      const outcome = await this.state.storage.transaction(async txn => {
+        const current = await txn.get(["phoneTokenHash", "expiresAt", "submitted"]);
+        if (!current.expiresAt || Date.now() >= current.expiresAt) return "expired";
+        if (!safeEqual(await sha256(String(body.phoneToken || "")), current.phoneTokenHash)) return "invalid";
+        if (current.submitted) return "used";
+        await txn.put({ submitted: true, subscription: body.subscription });
+        return "stored";
+      });
+      if (outcome === "expired") return json({ error: "Session expired" }, 410);
+      if (outcome === "invalid") return json({ error: "Invalid session" }, 403);
+      if (outcome === "used") return json({ error: "Session already used" }, 409);
       return json({ success: true });
     }
     if (url.pathname === "/__take" && request.method === "POST") {
       const body = await request.json().catch(() => null);
-      if (!body || !safeEqual(await sha256(String(body.tvSecret || "")), state.tvSecretHash))
-        return json({ error: "Invalid receiver" }, 403);
-      if (!state.submitted || !state.subscription) return json({ pending: true }, 202);
-      const subscription = state.subscription;
-      await this.state.storage.deleteAll();
-      return json({ subscription });
+      const outcome = await this.state.storage.transaction(async txn => {
+        const current = await txn.get(["tvSecretHash", "expiresAt", "submitted", "subscription"]);
+        if (!current.expiresAt || Date.now() >= current.expiresAt) return { kind: "expired" };
+        if (!safeEqual(await sha256(String(body.tvSecret || "")), current.tvSecretHash)) return { kind: "invalid" };
+        if (!current.submitted || !current.subscription) return { kind: "pending" };
+        const subscription = current.subscription;
+        await txn.delete("phoneTokenHash");
+        await txn.delete("tvSecretHash");
+        await txn.delete("expiresAt");
+        await txn.delete("submitted");
+        await txn.delete("subscription");
+        return { kind: "ready", subscription };
+      });
+      if (outcome.kind === "expired") return json({ error: "Session expired" }, 410);
+      if (outcome.kind === "invalid") return json({ error: "Invalid receiver" }, 403);
+      if (outcome.kind === "pending") return json({ pending: true }, 202);
+      return json({ subscription: outcome.subscription });
     }
     return json({ error: "Not found" }, 404);
   }
@@ -176,7 +196,11 @@ export default {
       const declaredLength = Number(request.headers.get("Content-Length") || 0);
       if (declaredLength > MAX_BODY_BYTES) return html("<h2>Formulaire trop volumineux.</h2>", 413);
       let form;
-      try { form = await request.formData(); } catch { return html("<h2>Formulaire invalide.</h2>", 400); }
+      try {
+        const rawBody = await request.arrayBuffer();
+        if (rawBody.byteLength > MAX_BODY_BYTES) return html("<h2>Formulaire trop volumineux.</h2>", 413);
+        form = await new Request(request.url, { method: "POST", headers: request.headers, body: rawBody }).formData();
+      } catch { return html("<h2>Formulaire invalide.</h2>", 400); }
       const phoneToken = String(form.get("token") || "");
       if (!/^[a-f0-9]{64}$/.test(phoneToken)) return html("<h2>Session invalide.</h2>", 403);
       const subscription = {
@@ -202,7 +226,9 @@ export default {
     if (url.pathname === "/api/take" && request.method === "POST") {
       const declaredLength = Number(request.headers.get("Content-Length") || 0);
       if (declaredLength > 2048) return json({ error: "Request too large" }, 413);
-      const body = await request.json().catch(() => null);
+      const rawBody = await request.arrayBuffer();
+      if (rawBody.byteLength > 2048) return json({ error: "Request too large" }, 413);
+      const body = await (async () => { try { return JSON.parse(new TextDecoder().decode(rawBody)); } catch { return null; } })();
       if (!body || !/^[a-f0-9]{64}$/.test(String(body.phoneToken || "")) ||
           !/^[a-f0-9]{64}$/.test(String(body.tvSecret || "")))
         return json({ error: "Invalid receiver request" }, 400);
