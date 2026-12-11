@@ -13,7 +13,8 @@ data class M3uChannel(
     val streamUrl: String,
     val group: String,
     val logo: String,
-    val archiveHours: Int = 0
+    val archiveHours: Int = 0,
+    val contentType: String = ""
 )
 
 data class M3uImportResult(
@@ -95,6 +96,7 @@ object M3uImporter {
         var name = ""
         var group = ""
         var logo = ""
+        var contentType = ""
         var headerSeen = false
         while (true) {
             val raw = reader.readLine() ?: break
@@ -105,11 +107,13 @@ object M3uImporter {
                     name = displayTitle(line).ifBlank { attribute(line, "tvg-name").ifBlank { "Chaîne sans nom" } }
                     group = attribute(line, "group-title")
                     logo = attribute(line, "tvg-logo")
+                    contentType = listOf("tvg-type", "content-type", "type", "vod").asSequence()
+                        .map { attribute(line, it) }.firstOrNull { it.isNotBlank() }.orEmpty()
                 }
                 line.isNotEmpty() && !line.startsWith("#") &&
                     (line.startsWith("http://", true) || line.startsWith("https://", true)) -> {
-                    channels += M3uChannel(name.ifBlank { line.substringAfterLast('/').substringBefore('?') }, line, group, logo)
-                    name = ""; group = ""; logo = ""
+                    channels += M3uChannel(name.ifBlank { line.substringAfterLast('/').substringBefore('?') }, line, group, logo, contentType = contentType)
+                    name = ""; group = ""; logo = ""; contentType = ""
                 }
             }
         }
