@@ -32,6 +32,14 @@ import androidx.compose.material.icons.filled.ChildCare
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.MovieFilter
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.focusable
+import coil.ImageLoader
+import coil.decode.SvgDecoder
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -84,6 +92,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun LiliHome() {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val brandImageLoader = remember(context) {
+        ImageLoader.Builder(context).components { add(SvgDecoder.Factory()) }.build()
+    }
     val sections = listOf("HOME", "LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY")
     var selected by remember { mutableStateOf("HOME") }
     var selectedPlatform by remember { mutableStateOf<String?>(null) }
@@ -300,21 +311,37 @@ private fun LiliHome() {
                             Spacer(Modifier.height(24.dp))
                             Text("VOTRE UNIVERS CINÉMA", color = SoftWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                             Text("Retrouvez vos plateformes et vos contenus au même endroit.", color = SoftWhite.copy(alpha = .78f), fontSize = 13.sp)
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                LiliHomeFeatureCard(
+                                    title = "LILI WORLD",
+                                    subtitle = "TV • Films • Séries • Épisodes",
+                                    eyebrow = "DIVERTISSEMENT",
+                                    icon = Icons.Filled.MovieFilter,
+                                    accent = Color(0xFF61A8FF),
+                                    surface = Color(0xFF102746),
+                                    onClick = { selected = "WORLD" },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                LiliHomeFeatureCard(
+                                    title = "LILI ISLAM",
+                                    subtitle = "Coran • Écoute • Adhkar • Prière",
+                                    eyebrow = "ESPACE SPIRITUEL",
+                                    icon = Icons.Filled.MenuBook,
+                                    accent = Color(0xFFD8B978),
+                                    surface = Color(0xFF193A35),
+                                    onClick = { selected = "ISLAM" },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                             Text(
-                                "✦  LILI8K WORLD  ·  DÉCOUVRIR",
-                                color = BlueGlow,
-                                fontSize = 13.sp,
+                                "VOS PLATEFORMES",
+                                color = SoftWhite.copy(alpha = .88f),
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.1.sp,
-                                modifier = Modifier.clickable { selected = "WORLD" }.padding(vertical = 5.dp)
-                            )
-                            Text(
-                                "✦  LILI ISLAM  ·  القرآن الكريم والعبادات",
-                                color = Color(0xFFE7D3A4),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.5.sp,
-                                modifier = Modifier.clickable { selected = "ISLAM" }.padding(vertical = 5.dp)
+                                letterSpacing = 1.6.sp
                             )
                             Row(
                                 Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp)
@@ -328,8 +355,18 @@ private fun LiliHome() {
                                 )
                                 platforms.forEach { name ->
                                     var logoFailed by remember(name) { mutableStateOf(false) }
+                                    var focused by remember(name) { mutableStateOf(false) }
                                     Box(
-                                        Modifier.width(66.dp).height(48.dp)
+                                        Modifier.width(112.dp).height(62.dp)
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .background(Color(0xD90B1422))
+                                            .border(
+                                                if (focused) 2.dp else 1.dp,
+                                                if (focused) BlueGlow else SoftWhite.copy(alpha = .16f),
+                                                RoundedCornerShape(13.dp)
+                                            )
+                                            .onFocusChanged { focused = it.isFocused }
+                                            .focusable()
                                             .clickable { selectedPlatform = name },
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -341,25 +378,21 @@ private fun LiliHome() {
                                                     .diskCachePolicy(CachePolicy.ENABLED)
                                                     .crossfade(true)
                                                     .build(),
+                                                imageLoader = brandImageLoader,
                                                 contentDescription = "$name logo",
                                                 contentScale = ContentScale.Fit,
                                                 onError = { logoFailed = true },
-                                                modifier = Modifier.size(width = 58.dp, height = 40.dp)
+                                                modifier = Modifier.fillMaxWidth().height(42.dp).padding(horizontal = 10.dp)
                                             )
                                         } else {
-                                            Box(
-                                                Modifier.size(36.dp).clip(CircleShape)
-                                                    .background(streamingBrandColor(name)),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    streamingLogoFallbackMark(name),
-                                                    color = Color.White,
-                                                    fontSize = 22.sp,
-                                                    fontWeight = FontWeight.Black,
-                                                    maxLines = 1
-                                                )
-                                            }
+                                            Text(
+                                                name,
+                                                color = streamingBrandColor(name),
+                                                fontSize = if (name.length > 10) 10.sp else 13.sp,
+                                                fontWeight = FontWeight.Black,
+                                                letterSpacing = .3.sp,
+                                                maxLines = 1
+                                            )
                                         }
                                     }
                                 }
@@ -469,6 +502,59 @@ internal fun streamingBrandColor(name: String): Color = when (name.uppercase()) 
     "PEACOCK" -> Color(0xFFFFB44A)
     "CRUNCHYROLL" -> Color(0xFFFF8A24)
     else -> Color(0xFFFF3030)
+}
+
+
+@Composable
+private fun LiliHomeFeatureCard(
+    title: String,
+    subtitle: String,
+    eyebrow: String,
+    icon: ImageVector,
+    accent: Color,
+    surface: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier.fillMaxWidth()
+            .height(142.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(surface, surface.copy(red = (surface.red + 0.08f).coerceAtMost(1f)))
+                )
+            )
+            .border(
+                if (focused) 2.dp else 1.dp,
+                if (focused) accent else Color.White.copy(alpha = .20f),
+                RoundedCornerShape(20.dp)
+            )
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .clickable(onClick = onClick)
+            .padding(16.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = accent.copy(alpha = .20f),
+            modifier = Modifier.align(Alignment.TopEnd).size(66.dp)
+        )
+        Column(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(eyebrow, color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+            Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = .6.sp)
+            Text(subtitle, color = Color.White.copy(alpha = .74f), fontSize = 9.sp, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("DÉCOUVRIR", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Icon(Icons.Filled.ArrowForward, contentDescription = null, tint = accent, modifier = Modifier.size(12.dp))
+            }
+        }
+    }
 }
 
 @Composable
