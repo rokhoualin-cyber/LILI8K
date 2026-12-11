@@ -227,7 +227,7 @@ class AdhanPlaybackService : Service() {
         mediaPlayer = null
         if (wakeLock?.isHeld == true) wakeLock?.release()
         wakeLock = null
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE) else { @Suppress("DEPRECATION") stopForeground(true) }
         super.onDestroy()
     }
 
