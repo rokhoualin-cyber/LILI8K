@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -88,9 +89,16 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
     var loading by remember { mutableStateOf(true) }
     var playbackError by remember { mutableStateOf("") }
     var showFullScreenPlayer by remember { mutableStateOf(false) }
+    var fullScreenControlsVisible by remember { mutableStateOf(true) }
     var lastStreamUrl by remember { mutableStateOf("") }
     var lastHistoryKey by remember { mutableStateOf("") }
     val player = remember { ExoPlayer.Builder(context).build() }
+    LaunchedEffect(showFullScreenPlayer, fullScreenControlsVisible) {
+        if (showFullScreenPlayer && fullScreenControlsVisible) {
+            delay(3_500L)
+            fullScreenControlsVisible = false
+        }
+    }
     LaunchedEffect(player) {
         val preferences = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE)
         player.setPlaybackSpeed(preferences.getFloat("speed", 1f).coerceIn(0.5f, 2f))
@@ -414,35 +422,42 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                     onDismissRequest = { showFullScreenPlayer = false },
                     properties = DialogProperties(usePlatformDefaultWidth = false)
                 ) {
-                    Box(Modifier.fillMaxSize().background(Color.Black)) {
+                    Box(
+                        Modifier.fillMaxSize().background(Color.Black).clickable(
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() }
+                        ) { fullScreenControlsVisible = true }
+                    ) {
                         AndroidView(
                             factory = { ctx -> PlayerView(ctx).apply { this.player = player; useController = true } },
                             update = { it.player = player },
                             modifier = Modifier.fillMaxSize()
                         )
-                        IconButton(
-                            onClick = { showFullScreenPlayer = false },
-                            modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(12.dp)
-                                .size(44.dp).background(Color(0xAA17202A), CircleShape)
-                                .border(1.dp, BrowserAccent.copy(alpha = .75f), CircleShape)
-                        ) { Text("×", color = BrowserAccent, fontSize = 25.sp) }
-                        Row(
+                        if (fullScreenControlsVisible) {
+                            IconButton(
+                                onClick = { showFullScreenPlayer = false },
+                                modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(12.dp)
+                                    .size(44.dp).background(Color(0xAA17202A), CircleShape)
+                                    .border(1.dp, BrowserAccent.copy(alpha = .75f), CircleShape)
+                            ) { Text("×", color = BrowserAccent, fontSize = 25.sp) }
+                            Row(
                             modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
                                 .padding(bottom = 22.dp)
                                 .background(Color(0xAA10141C), RoundedCornerShape(28.dp))
                                 .border(1.dp, BrowserAccent.copy(alpha = .55f), RoundedCornerShape(28.dp))
                                 .padding(horizontal = 12.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(18.dp),
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                        ) {
-                            IconButton(
-                                onClick = { if (selectedIndex > 0) playChannelAt(selectedIndex - 1) },
+                                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                            ) {
+                                IconButton(
+                                    onClick = { if (selectedIndex > 0) playChannelAt(selectedIndex - 1) },
                                 enabled = selectedIndex > 0
-                            ) { Text("‹ PRÉCÉDENT", color = if (selectedIndex > 0) BrowserText else BrowserText.copy(alpha = .35f), fontSize = 12.sp) }
-                            IconButton(
-                                onClick = { if (selectedIndex < channels.lastIndex) playChannelAt(selectedIndex + 1) },
-                                enabled = selectedIndex < channels.lastIndex
-                            ) { Text("SUIVANT ›", color = if (selectedIndex < channels.lastIndex) BrowserAccent else BrowserText.copy(alpha = .35f), fontSize = 12.sp) }
+                                ) { Text("‹ PRÉCÉDENT", color = if (selectedIndex > 0) BrowserText else BrowserText.copy(alpha = .35f), fontSize = 12.sp) }
+                                IconButton(
+                                    onClick = { if (selectedIndex < channels.lastIndex) playChannelAt(selectedIndex + 1) },
+                                    enabled = selectedIndex < channels.lastIndex
+                                ) { Text("SUIVANT ›", color = if (selectedIndex < channels.lastIndex) BrowserAccent else BrowserText.copy(alpha = .35f), fontSize = 12.sp) }
+                            }
                         }
                     }
                 }
