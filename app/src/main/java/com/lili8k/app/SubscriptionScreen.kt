@@ -206,6 +206,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var restorePassword by remember { mutableStateOf("") }
     var pendingEncryptedRestore by remember { mutableStateOf<String?>(null) }
     var diagnosticsText by remember { mutableStateOf(readLiliDiagnostics(context)) }
+    var diagnosticsBusy by remember { mutableStateOf(false) }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var qrUrl by remember { mutableStateOf("") }
     var qrServer by remember { mutableStateOf<QrTransferServer?>(null) }
@@ -834,11 +835,18 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                 connectionMessage = ""
                                 importSummary = null
                             }.padding(6.dp))
-                        Text(if (activeSubscriptionKey == subscriptionKey(item) || (activeSubscriptionKey.isBlank() && activeServer == item.server)) "ACTIF" else "UTILISER",
-                            color = if (activeSubscriptionKey == subscriptionKey(item) || (activeSubscriptionKey.isBlank() && activeServer == item.server)) SettingsBlue else SettingsWhite,
+                        val isSelectedSubscription = activeSubscriptionKey == subscriptionKey(item) ||
+                            (activeSubscriptionKey.isBlank() && activeServer == item.server)
+                        Text(if (isSelectedSubscription) "ACTIF" else "UTILISER",
+                            color = if (isSelectedSubscription) SettingsBlue else SettingsWhite,
                             fontSize = 10.sp, modifier = Modifier.clickable {
-                                activeServer = item.server
-                                activeSubscriptionKey = subscriptionKey(item)
+                                if (!isSelectedSubscription) {
+                                    activeServer = item.server
+                                    activeSubscriptionKey = subscriptionKey(item)
+                                } else {
+                                    activeServer = ""
+                                    activeSubscriptionKey = ""
+                                }
                                 context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
                                     .edit().putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
                             }.padding(6.dp))
@@ -859,8 +867,19 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         HorizontalDivider(color = Color(0xFFB9C1D0))
         Text(settingsCopy(language, "ÉTAT DE L'APPAREIL"), color = SettingsWhite, fontSize = 15.sp)
         Text(diagnosticsText, color = SettingsWhite.copy(alpha = .72f), fontSize = 11.sp, lineHeight = 17.sp)
-        OutlinedButton(onClick = { diagnosticsText = readLiliDiagnostics(context) }, modifier = Modifier.fillMaxWidth()) {
-            Text(settingsCopy(language, "ACTUALISER LE DIAGNOSTIC"))
+        OutlinedButton(
+            enabled = !diagnosticsBusy,
+            onClick = {
+                diagnosticsBusy = true
+                diagnosticsText = "Diagnostic complet en cours…"
+                scope.launch {
+                    diagnosticsText = runLiliDiagnostics(context, subscriptions, activeSubscriptionKey)
+                    diagnosticsBusy = false
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (diagnosticsBusy) "DIAGNOSTIC EN COURS…" else settingsCopy(language, "ACTUALISER LE DIAGNOSTIC"))
         }
         Text(settingsCopy(language, "INFORMATIONS DE L'APPLICATION"), color = SettingsWhite, fontSize = 15.sp)
         Text("LILI8K • Version ${BuildConfig.VERSION_NAME} (code ${BuildConfig.VERSION_CODE})", color = SettingsWhite, fontSize = 12.sp)
@@ -903,6 +922,36 @@ private fun readLiliDiagnostics(context: Context): String {
     val activeState = if (activeKey.isBlank()) "Aucun abonnement sélectionné" else "Abonnement sélectionné : oui (état fournisseur à vérifier)"
     val expiryState = if (subscriptionCount == 0) "Expiration : aucun abonnement" else "Expiration : inconnue tant que le fournisseur ne communique pas sa date"
     return "Connexion : $connection\\nAbonnements enregistrés : $subscriptionCount\\n$activeState\\n$expiryState\\nFavoris : $favoriteCount\\nReprises de lecture : $historyCount\\nDonnées locales de l’application : $appMb Mo"
+}
+
+private suspend fun runLiliDiagnostics(
+    context: Context,
+    subscriptions: List<SavedSubscription>,
+    activeSubscriptionKey: String
+): String = withContext(Dispatchers.IO) {
+    val base = readLiliDiagnostics(context)
+    if (subscriptions.isEmpty()) return@withContext "$base\nDiagnostic fournisseur : aucun abonnement à tester."
+    val report = StringBuilder(base)
+    report.append("\n\nTESTS FOURNISSEURS")
+    subscriptions.take(12).forEachIndexed { index, item ->
+        val selected = activeSubscriptionKey == subscriptionKey(item)
+        val result = runCatching {
+            kotlinx.coroutines.withTimeout(15_000L) {
+                when (item.type.uppercase()) {
+                    "XTREAM" -> XtreamImporter.testConnection(XtreamAccount(item.server, item.username, item.password))
+                    "STALKER" -> StalkerImporter.testConnection(StalkerAccount(item.server, item.mac))
+                    "M3U", "M3U8" -> M3uImporter.downloadAndParse(item.server)
+                    else -> error("Type d'abonnement non reconnu")
+                }
+            }
+        }
+        val status = if (result.isSuccess) "ACCESSIBLE" else "ERREUR : ${result.exceptionOrNull()?.message?.take(140) ?: "test impossible"}"
+        report.append("\n${index + 1}. ${item.name} (${item.type}) — ${if (selected) "SÉLECTIONNÉ / " else ""}$status")
+    }
+    if (subscriptions.size > 12) report.append("\nAutres abonnements non testés dans cette session : ${subscriptions.size - 12}.")
+    report.append("\nExpiration : inconnue si le fournisseur ne fournit pas de date vérifiable.")
+    report.append("\nQR : transfert local Wi-Fi uniquement ; testez le scan depuis un second appareil.")
+    report.toString()
 }
 
 private fun createLiliBackup(context: Context, subscriptions: List<SavedSubscription>): String {
