@@ -954,15 +954,23 @@ internal fun filterHomeSection(
     }
 }
 
-private fun isFilm(channel: M3uChannel) =
-    (channel.group + " " + channel.name).contains(
+private fun isFilm(channel: M3uChannel): Boolean {
+    val type = channel.contentType.trim().lowercase()
+    if (type in listOf("movie", "movies", "film", "films", "vod", "video")) return true
+    if (type in listOf("series", "serie", "tv", "show", "episode")) return false
+    return (channel.group + " " + channel.name).contains(
         Regex("movie|movies|film|vod|cinéma|cinema|أفلام|افلام|فيلم", RegexOption.IGNORE_CASE)
     )
+}
 
-private fun isSeries(channel: M3uChannel) =
-    (channel.group + " " + channel.name).contains(
+private fun isSeries(channel: M3uChannel): Boolean {
+    val type = channel.contentType.trim().lowercase()
+    if (type in listOf("series", "serie", "tv show", "shows", "episode")) return true
+    if (type in listOf("movie", "movies", "film", "films", "vod", "video")) return false
+    return (channel.group + " " + channel.name).contains(
         Regex("series|serie|tv show|saison|season|episode|مسلسل|مسلسلات|موسم|حلقة", RegexOption.IGNORE_CASE)
     )
+}
 
 internal fun filterAdultContent(channels: List<M3uChannel>, blockAdult: Boolean): List<M3uChannel> =
     if (blockAdult) channels.filterNot { isAdultContent(it) } else channels
