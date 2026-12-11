@@ -822,6 +822,8 @@ internal fun isPlatformCatalogMatch(channel: M3uChannel, platformBrand: String):
         "PEACOCK" -> listOf("peacock")
         "CRUNCHYROLL" -> listOf("crunchyroll")
         "YOUTUBE" -> listOf("youtube")
+        "OSN+" -> listOf("osn+", "osn plus", "osnplus")
+        "CANAL+" -> listOf("canal+", "canal plus", "canalplus")
         else -> listOf(platformBrand.lowercase())
     }
     return aliases.any { alias -> metadata.contains(alias) }

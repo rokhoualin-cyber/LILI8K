@@ -32,6 +32,14 @@ import androidx.compose.material.icons.filled.ChildCare
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.MovieFilter
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.focusable
+import coil.ImageLoader
+import coil.decode.SvgDecoder
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -84,6 +92,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun LiliHome() {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val brandImageLoader = remember(context) {
+        ImageLoader.Builder(context).components { add(SvgDecoder.Factory()) }.build()
+    }
     val sections = listOf("HOME", "LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY")
     var selected by remember { mutableStateOf("HOME") }
     var selectedPlatform by remember { mutableStateOf<String?>(null) }
@@ -300,21 +311,37 @@ private fun LiliHome() {
                             Spacer(Modifier.height(24.dp))
                             Text("VOTRE UNIVERS CINÉMA", color = SoftWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                             Text("Retrouvez vos plateformes et vos contenus au même endroit.", color = SoftWhite.copy(alpha = .78f), fontSize = 13.sp)
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                LiliHomeFeatureCard(
+                                    title = "LILI WORLD",
+                                    subtitle = "TV • Films • Séries • Épisodes",
+                                    eyebrow = "DIVERTISSEMENT",
+                                    icon = Icons.Filled.MovieFilter,
+                                    accent = Color(0xFF61A8FF),
+                                    surface = Color(0xFF102746),
+                                    onClick = { selected = "WORLD" },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                LiliHomeFeatureCard(
+                                    title = "LILI ISLAM",
+                                    subtitle = "Coran • Écoute • Adhkar • Prière",
+                                    eyebrow = "ESPACE SPIRITUEL",
+                                    icon = Icons.Filled.MenuBook,
+                                    accent = Color(0xFFD8B978),
+                                    surface = Color(0xFF193A35),
+                                    onClick = { selected = "ISLAM" },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                             Text(
-                                "✦  LILI8K WORLD  ·  DÉCOUVRIR",
-                                color = BlueGlow,
-                                fontSize = 13.sp,
+                                "VOS PLATEFORMES",
+                                color = SoftWhite.copy(alpha = .88f),
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.1.sp,
-                                modifier = Modifier.clickable { selected = "WORLD" }.padding(vertical = 5.dp)
-                            )
-                            Text(
-                                "✦  LILI ISLAM  ·  القرآن الكريم والعبادات",
-                                color = Color(0xFFE7D3A4),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.5.sp,
-                                modifier = Modifier.clickable { selected = "ISLAM" }.padding(vertical = 5.dp)
+                                letterSpacing = 1.6.sp
                             )
                             Row(
                                 Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp)
@@ -324,12 +351,22 @@ private fun LiliHome() {
                             ) {
                                 val platforms = listOf(
                                     "NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV",
-                                    "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE"
+                                    "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE", "OSN+", "CANAL+"
                                 )
                                 platforms.forEach { name ->
                                     var logoFailed by remember(name) { mutableStateOf(false) }
+                                    var focused by remember(name) { mutableStateOf(false) }
                                     Box(
-                                        Modifier.width(66.dp).height(48.dp)
+                                        Modifier.width(112.dp).height(62.dp)
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .background(Color(0xD90B1422))
+                                            .border(
+                                                if (focused) 2.dp else 1.dp,
+                                                if (focused) BlueGlow else SoftWhite.copy(alpha = .16f),
+                                                RoundedCornerShape(13.dp)
+                                            )
+                                            .onFocusChanged { focused = it.isFocused }
+                                            .focusable()
                                             .clickable { selectedPlatform = name },
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -341,25 +378,21 @@ private fun LiliHome() {
                                                     .diskCachePolicy(CachePolicy.ENABLED)
                                                     .crossfade(true)
                                                     .build(),
+                                                imageLoader = brandImageLoader,
                                                 contentDescription = "$name logo",
                                                 contentScale = ContentScale.Fit,
                                                 onError = { logoFailed = true },
-                                                modifier = Modifier.size(width = 58.dp, height = 40.dp)
+                                                modifier = Modifier.fillMaxWidth().height(42.dp).padding(horizontal = 10.dp)
                                             )
                                         } else {
-                                            Box(
-                                                Modifier.size(36.dp).clip(CircleShape)
-                                                    .background(streamingBrandColor(name)),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    streamingLogoFallbackMark(name),
-                                                    color = Color.White,
-                                                    fontSize = 22.sp,
-                                                    fontWeight = FontWeight.Black,
-                                                    maxLines = 1
-                                                )
-                                            }
+                                            Text(
+                                                name,
+                                                color = streamingBrandColor(name),
+                                                fontSize = if (name.length > 10) 10.sp else 13.sp,
+                                                fontWeight = FontWeight.Black,
+                                                letterSpacing = .3.sp,
+                                                maxLines = 1
+                                            )
                                         }
                                     }
                                 }
@@ -427,6 +460,8 @@ private fun streamingLogoUrl(name: String): String {
         "PEACOCK" -> "peacock"
         "CRUNCHYROLL" -> "crunchyroll"
         "YOUTUBE" -> "youtube"
+        "OSN+" -> return "https://commons.wikimedia.org/wiki/Special:FilePath/OSN%2B_logo.svg"
+        "CANAL+" -> return "https://thumb.canalplus.pro/http/unsafe/%7BresolutionXY%7D/filters%3Aquality%28%7BimageQualityPercentage%7D%29/canalplus-cdn.canal-plus.io/p1/channel/40052/canal-ouah/CHN43FN/CHN43FN_301_29082023"
         else -> return ""
     }
     val color = when (name) {
@@ -455,6 +490,8 @@ private fun streamingLogoFallbackMark(name: String): String = when (name.upperca
     "PEACOCK" -> "●"
     "CRUNCHYROLL" -> "◉"
     "YOUTUBE" -> "▶"
+    "OSN+" -> "OSN+"
+    "CANAL+" -> "CANAL+"
     else -> "•"
 }
 
@@ -468,7 +505,62 @@ internal fun streamingBrandColor(name: String): Color = when (name.uppercase()) 
     "HULU" -> Color(0xFF1CE783)
     "PEACOCK" -> Color(0xFFFFB44A)
     "CRUNCHYROLL" -> Color(0xFFFF8A24)
+    "OSN+" -> Color(0xFFE600A9)
+    "CANAL+" -> Color(0xFFFFFFFF)
     else -> Color(0xFFFF3030)
+}
+
+
+@Composable
+private fun LiliHomeFeatureCard(
+    title: String,
+    subtitle: String,
+    eyebrow: String,
+    icon: ImageVector,
+    accent: Color,
+    surface: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier.fillMaxWidth()
+            .height(142.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(surface, surface.copy(red = (surface.red + 0.08f).coerceAtMost(1f)))
+                )
+            )
+            .border(
+                if (focused) 2.dp else 1.dp,
+                if (focused) accent else Color.White.copy(alpha = .20f),
+                RoundedCornerShape(20.dp)
+            )
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .clickable(onClick = onClick)
+            .padding(16.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = accent.copy(alpha = .20f),
+            modifier = Modifier.align(Alignment.TopEnd).size(66.dp)
+        )
+        Column(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(eyebrow, color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+            Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = .6.sp)
+            Text(subtitle, color = Color.White.copy(alpha = .74f), fontSize = 9.sp, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("DÉCOUVRIR", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Icon(Icons.Filled.ArrowForward, contentDescription = null, tint = accent, modifier = Modifier.size(12.dp))
+            }
+        }
+    }
 }
 
 @Composable
@@ -603,46 +695,14 @@ internal fun isSupportedNetworkConnected(
 
 /** Free-to-use Unsplash photo URLs; existing palettes remain as the offline fallback. */
 internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
-    "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1530789253388-582c481c54b0?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1473116763249-2faaef81ccda?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1482192596544-9eb780fc7f66?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1475924156734-496f6cac6ec1?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1472214103451-9374bd1c798e?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1534081333815-ae5019106622?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1477346611705-65d1883cee1e?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1485470733090-0aae1788d5af?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1523712999610-f77fbcfc3843?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1465146344425-f00d5f5c8f07?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1483728642387-6c3bdd6c93e5?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1497436072909-60f36e1d4b1c?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&fm=jpg&q=85&w=2400"
+    "https://images.unsplash.com/photo-1643553517154-24eb7fd86437?auto=format&fit=crop&fm=jpg&q=85&w=2400",
+    "https://images.unsplash.com/photo-1643753072748-cac34c448e3f?auto=format&fit=crop&fm=jpg&q=85&w=2400",
+    "https://images.unsplash.com/photo-1774619755413-7c31ab3aabc3?auto=format&fit=crop&fm=jpg&q=85&w=2400",
+    "https://images.unsplash.com/photo-1762541693135-fb989de961e1?auto=format&fit=crop&fm=jpg&q=85&w=2400",
+    "https://images.unsplash.com/photo-1781127445140-969397fa151c?auto=format&fit=crop&fm=jpg&q=85&w=2400",
+    "https://images.unsplash.com/photo-1781127445188-3b05a9316dde?auto=format&fit=crop&fm=jpg&q=85&w=2400",
+    "https://images.unsplash.com/photo-1781127445402-0527c66c6446?auto=format&fit=crop&fm=jpg&q=85&w=2400",
+    "https://images.unsplash.com/photo-1723972458192-2291ece4097e?auto=format&fit=crop&fm=jpg&q=85&w=2400"
 )
 
 /** Color palettes follow the wallpaper catalogue so every saved index remains safe. */
