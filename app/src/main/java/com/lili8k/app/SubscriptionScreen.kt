@@ -853,6 +853,76 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             },
             colors = ButtonDefaults.buttonColors(containerColor = SettingsRoyalBlue, contentColor = SettingsWhite)
         ) { Text(settingsCopy(language, "AFFICHER LE QR DE RÉCEPTION")) }
+        OutlinedButton(
+            onClick = {
+                scope.launch {
+                    try {
+                        qrPollJob?.cancel()
+                        qrPollJob = null
+                        qrServer?.stop()
+                        qrServer = null
+                        qrBitmap = null
+                        qrUrl = ""
+                        val ip = withContext(Dispatchers.IO) { localWifiAddress(context) }
+                        check(ip != null) { "Adresse Wi-Fi introuvable. Connectez le téléviseur au réseau local." }
+                        val token = UUID.randomUUID().toString().replace("-", "")
+                        val serverInstance = QrTransferServer(0, token) { incoming ->
+                            Handler(Looper.getMainLooper()).post {
+                                val item = SavedSubscription(incoming.name, incoming.type, incoming.server,
+                                    incoming.username, incoming.password, incoming.mac)
+                                subscriptions = subscriptions.filterNot { subscriptionKey(it) == subscriptionKey(item) } + item
+                                saveSubscriptions(context, subscriptions)
+                                activeServer = item.server
+                                activeSubscriptionKey = subscriptionKey(item)
+                                context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
+                                    .putString("active_server", activeServer)
+                                    .putString("active_subscription_key", activeSubscriptionKey).apply()
+                                qrServer?.stop()
+                                qrServer = null
+                                qrBitmap = null
+                                qrUrl = ""
+                                qrMessage = "Abonnement reçu sur le réseau local : ${item.name}."
+                            }
+                        }
+                        val port = withContext(Dispatchers.IO) {
+                            serverInstance.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
+                            try {
+                                val listeningPort = serverInstance.listeningPort
+                                check(listeningPort in 1..65535) { "Port QR local indisponible." }
+                                val health = (java.net.URL("http://127.0.0.1:$listeningPort/health?token=$token").openConnection() as java.net.HttpURLConnection).apply {
+                                    connectTimeout = 3000
+                                    readTimeout = 3000
+                                    requestMethod = "GET"
+                                }
+                                try { check(health.responseCode == 200) { "Le serveur QR local ne répond pas." } }
+                                finally { health.disconnect() }
+                                listeningPort
+                            } catch (error: Exception) {
+                                serverInstance.stop()
+                                throw error
+                            }
+                        }
+                        qrServer = serverInstance
+                        val url = "http://$ip:$port/?token=$token"
+                        qrUrl = url
+                        val matrix = QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 640, 640)
+                        qrBitmap = Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888).also { bitmap ->
+                            for (y in 0 until matrix.height) for (x in 0 until matrix.width) {
+                                bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                            }
+                        }
+                        qrMessage = "QR local prêt : le téléphone doit être connecté au même Wi-Fi que le téléviseur."
+                    } catch (error: Exception) {
+                        qrServer?.stop()
+                        qrServer = null
+                        qrBitmap = null
+                        qrUrl = ""
+                        qrMessage = "Impossible de démarrer le QR local : ${error.message ?: "erreur"}"
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("QR LOCAL — MÊME WI-FI") }
         qrBitmap?.let { bitmap ->
             Image(bitmap = bitmap.asImageBitmap(), contentDescription = "QR de transfert LILI8K",
                 modifier = Modifier.size(240.dp).align(Alignment.CenterHorizontally))
