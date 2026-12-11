@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "update-005-internet-qr-relay" ]
   workflow_dispatch:
 
 permissions:
@@ -61,10 +61,11 @@ jobs:
         if: ${{ env.LILI8K_KEYSTORE_BASE64 == '' || env.LILI8K_KEYSTORE_PASSWORD == '' || env.LILI8K_KEY_ALIAS == '' || env.LILI8K_KEY_PASSWORD == '' }}
         run: echo "Release APK skipped. Configure the four LILI8K signing secrets to enable stable update-over-update installs."
       - name: Publish update package for in-app update check
+        if: ${{ github.ref == 'refs/heads/main' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.8
-          name: LILI8K 0.3.8
+          tag_name: v0.3.9
+          name: LILI8K 0.3.9
           target_commitish: main
           make_latest: true
           generate_release_notes: true
