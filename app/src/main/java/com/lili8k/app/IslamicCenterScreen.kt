@@ -54,7 +54,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var menuExpanded by remember { mutableStateOf(false) }
-    var city by remember { mutableStateOf("Skikda") }
+    var city by remember { mutableStateOf(context.getSharedPreferences("lili8k_prayer_preferences", android.content.Context.MODE_PRIVATE).getString("city", "Skikda") ?: "Skikda") }
     var prayerTimes by remember { mutableStateOf<List<PrayerTime>>(emptyList()) }
     var prayerLoading by remember { mutableStateOf(false) }
     var prayerError by remember { mutableStateOf<String?>(null) }
