@@ -64,8 +64,8 @@ jobs:
         if: ${{ github.ref == 'refs/heads/main' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.9
-          name: LILI8K 0.3.9
+          tag_name: v0.4.3
+          name: LILI8K 0.4.3
           target_commitish: main
           make_latest: true
           generate_release_notes: true
