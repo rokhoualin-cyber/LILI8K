@@ -201,6 +201,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var pendingEncryptedRestore by remember { mutableStateOf<String?>(null) }
     var diagnosticsText by remember { mutableStateOf(readLiliDiagnostics(context)) }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var qrUrl by remember { mutableStateOf("") }
     var qrServer by remember { mutableStateOf<QrTransferServer?>(null) }
     var qrMessage by remember { mutableStateOf("Le transfert QR fonctionne sur le même réseau Wi-Fi.") }
     val scope = rememberCoroutineScope()
@@ -608,6 +609,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 if (ip == null) {
                     qrMessage = "Adresse Wi-Fi introuvable. Connectez le téléviseur au Wi-Fi."
                     qrBitmap = null
+                    qrUrl = ""
                 } else {
                     val token = UUID.randomUUID().toString().replace("-", "")
                     val serverInstance = QrTransferServer(8765, token) { incoming ->
@@ -629,7 +631,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     serverInstance.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
                     qrServer = serverInstance
                     val url = "http://$ip:8765/?token=$token"
-                    val matrix = QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 480, 480)
+                    qrUrl = url
+                    val matrix = QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 640, 640)
                     qrBitmap = Bitmap.createBitmap(480, 480, Bitmap.Config.RGB_565).also { bitmap ->
                         for (x in 0 until 480) for (y in 0 until 480) {
                             bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
@@ -640,17 +643,23 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             } catch (e: Exception) {
                 qrMessage = "Impossible de démarrer : ${e.message ?: "erreur"}"
                 qrBitmap = null
+                qrUrl = ""
             }
         }, colors = ButtonDefaults.buttonColors(containerColor = SettingsRoyalBlue, contentColor = SettingsWhite)) {
             Text(settingsCopy(language, "AFFICHER LE QR DE RÉCEPTION"))
         }
         qrBitmap?.let { bitmap ->
             Image(bitmap = bitmap.asImageBitmap(), contentDescription = "QR de transfert LILI8K",
-                modifier = Modifier.size(190.dp).align(Alignment.CenterHorizontally))
+                modifier = Modifier.size(240.dp).align(Alignment.CenterHorizontally))
+            Text(qrUrl, color = SettingsWhite, fontSize = 10.sp)
+            TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(qrUrl)) }) {
+                Text("COPIER LE LIEN", color = SettingsBlue)
+            }
             TextButton(onClick = {
                 qrServer?.stop()
                 qrServer = null
                 qrBitmap = null
+                qrUrl = ""
                 qrMessage = "Transfert arrêté."
             }) { Text(settingsCopy(language, "ARRÊTER LE TRANSFERT"), color = Color(0xFFFF8A8A)) }
         }
@@ -962,16 +971,21 @@ private fun saveSubscriptions(context: Context, items: List<SavedSubscription>) 
 private fun localWifiAddress(context: Context): String? {
     return try {
         val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val network = connectivity.activeNetwork ?: return null
-        val capabilities = connectivity.getNetworkCapabilities(network) ?: return null
-        if (!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
-            !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) return null
-
-        connectivity.getLinkProperties(network)?.linkAddresses
-            ?.asSequence()
-            ?.map { it.address }
-            ?.filterIsInstance<java.net.Inet4Address>()
-            ?.firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }
+        // Prefer the real Wi-Fi/Ethernet network instead of activeNetwork only:
+        // a VPN can become activeNetwork and hide the local LAN address.
+        val networks = connectivity.allNetworks
+        val wifiNetworks = networks.filter {
+            connectivity.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        }
+        val ethernetNetworks = networks.filter {
+            connectivity.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
+        }
+        (wifiNetworks + ethernetNetworks).asSequence()
+            .mapNotNull { connectivity.getLinkProperties(it) }
+            .flatMap { it.linkAddresses.asSequence() }
+            .map { it.address }
+            .filterIsInstance<java.net.Inet4Address>()
+            .firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }
             ?.hostAddress
     } catch (_: Exception) { null }
 }
