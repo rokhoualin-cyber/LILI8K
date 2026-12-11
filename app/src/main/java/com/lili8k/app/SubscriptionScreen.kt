@@ -483,11 +483,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Row(
-                    Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Color(0xF2FFFFFF))
-                        .border(1.dp, Color(0x557A8DBB), RoundedCornerShape(22.dp))
-                        .padding(start = 18.dp, end = 10.dp, top = 15.dp, bottom = 15.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -500,18 +496,27 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     }
                 }
                 Text("Choisissez une rubrique pour accéder directement à ses réglages.", color = SettingsWhite.copy(alpha = .62f), fontSize = 11.sp)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    items(settingsTabs) { (key, frenchLabel) ->
-                        val label = settingsCopy(language, frenchLabel)
-                        FilterChip(selected = settingsTab == key, onClick = { settingsTab = key }, label = { Text(label) },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = SettingsRoyalBlue, selectedLabelColor = Color.White,
-                                containerColor = Color.White, labelColor = SettingsWhite))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    settingsTabs.forEach { (key, frenchLabel) ->
+                        Column(
+                            Modifier.weight(1f).clickable { settingsTab = key }.padding(vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Text(
+                                settingsCopy(language, frenchLabel),
+                                color = if (settingsTab == key) SettingsRoyalBlue else SettingsWhite.copy(alpha = .62f),
+                                fontSize = 10.sp,
+                                fontWeight = if (settingsTab == key) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
+                                maxLines = 1
+                            )
+                            Box(Modifier.fillMaxWidth().height(if (settingsTab == key) 3.dp else 1.dp)
+                                .background(if (settingsTab == key) SettingsRoyalBlue else Color(0xFFD5DCE6)))
+                        }
                     }
                 }
                 if (settingsTab == "ABONNEMENTS") {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White)
-                        .border(1.dp, Color(0xFFE0E7F0), RoundedCornerShape(22.dp)).padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 SettingsSectionHeader(settingsCopy(language, "GESTION DES ABONNEMENTS"), SettingsRoyalBlue, large = true)
         Text(settingsCopy(language, "Ajoutez une source IPTV que vous êtes autorisé à utiliser."), color = SettingsWhite.copy(alpha = .7f), fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -637,9 +642,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     }
                 }
                 if (settingsTab == "APPARENCE") {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White)
-                        .border(1.dp, Color(0xFFE0E7F0), RoundedCornerShape(22.dp)).padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingsSectionHeader(settingsCopy(language, "APPARENCE DE L'ACCUEIL"), SettingsRoyalBlue)
         Text(settingsCopy(language, "Choisissez l'ambiance de départ. Le fond continue de changer automatiquement chaque minute."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -685,9 +689,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     }
                 }
                 if (settingsTab == "LECTEUR") {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White)
-                        .border(1.dp, Color(0xFFE0E7F0), RoundedCornerShape(22.dp)).padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingsSectionHeader(settingsCopy(language, "PARAMÈTRES DU LECTEUR"), SettingsRoyalBlue)
         Text("Vitesse : ${"%.2f".format(java.util.Locale.US, playbackSpeed)}×", color = SettingsWhite.copy(alpha = .75f), fontSize = 12.sp)
         Slider(value = playbackSpeed, onValueChange = { playbackSpeed = it }, valueRange = 0.5f..2f, steps = 5,
@@ -720,9 +723,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     }
                 }
                 if (settingsTab == "SECURITE") {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White)
-                        .border(1.dp, Color(0xFFE0E7F0), RoundedCornerShape(22.dp)).padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingsSectionHeader(settingsCopy(language, "TRANSFERT D'ABONNEMENT PAR QR"), SettingsRoyalBlue)
         Text(settingsCopy(language, "Ce QR est réservé à LILI8K : l’abonnement sera enregistré dans cette application uniquement."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         Button(onClick = {
@@ -886,9 +888,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     }
                 }
                 if (settingsTab == "DONNEES") {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White)
-                        .border(1.dp, Color(0xFFE0E7F0), RoundedCornerShape(22.dp)).padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingsSectionHeader(settingsCopy(language, "FAVORIS ET HISTORIQUE"), SettingsRoyalBlue)
         Text("$favoritesCount favori(s) enregistré(s).", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedButton(onClick = { showClearFavoritesConfirm = true }, enabled = favoritesCount > 0, modifier = Modifier.fillMaxWidth()) { Text(settingsCopy(language, "EFFACER LES FAVORIS")) }
@@ -902,9 +903,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     }
                 }
                 if (settingsTab == "ABONNEMENTS") {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White)
-                        .border(1.dp, Color(0xFFE0E7F0), RoundedCornerShape(22.dp)).padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingsSectionHeader("MES ABONNEMENTS (${subscriptions.size})", SettingsRoyalBlue)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (subscriptions.isEmpty()) {
@@ -960,9 +960,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     }
                 }
                 if (settingsTab == "DONNEES") {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White)
-                        .border(1.dp, Color(0xFFE0E7F0), RoundedCornerShape(22.dp)).padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingsSectionHeader(settingsCopy(language, "SAUVEGARDE ET RESTAURATION"), SettingsRoyalBlue)
         Text("Les sauvegardes sont chiffrées avec AES-GCM. Choisissez un mot de passe d’au moins 10 caractères et conservez-le séparément : il est indispensable pour restaurer le fichier. Les anciennes sauvegardes JSON non chiffrées restent lisibles.", color = SettingsWhite.copy(alpha = .75f), fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
