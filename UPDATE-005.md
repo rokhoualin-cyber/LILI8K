@@ -34,3 +34,9 @@ GitHub Actions runs unit tests and assembles the debug APK. A successful CI buil
 - Direct playback from the app has not yet been verified on a real Android device; network playback and remote-control behavior remain part of the next CI/device test.
 - Recordings are streamed from their original hosts and are not copied into the LILI8K repository.
 - The phrase «دعاء المارد» needs clarification before adding a matching item; it has not been guessed or inserted.
+
+- Expanded the dua and ruqyah screen with home-entry/exit remembrances and protection supplications.
+- Added links to a categorized Arabic audio library containing ruqyah, adhkar, qiyam supplications, Quran completion duas, and well-known duas by multiple reciters.
+- Added a source reference for documented home remembrances.
+- App version: 0.4.2 (versionCode 15).
+- Audio library links open the original publisher page; they are not falsely represented as individually embedded audio tracks until direct stream URLs are confirmed.
