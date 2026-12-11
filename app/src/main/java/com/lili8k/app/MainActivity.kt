@@ -2,6 +2,8 @@ package com.lili8k.app
 
 import android.os.Bundle
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.app.Activity
@@ -51,6 +53,11 @@ import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -60,6 +67,8 @@ private val RoyalBlue = Color(0xFF2864D8)
 private val BlueGlow = Color(0xFF4B8DFF)
 private val Silver = Color(0xFFC7D0DC)
 private val SoftWhite = Color(0xFFF1F5FA)
+
+private data class LiliUpdateInfo(val version: String, val downloadUrl: String)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -86,12 +95,16 @@ private fun LiliHome() {
     }
     var currentTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
     var networkConnected by remember { mutableStateOf(isNetworkConnected(context)) }
+    var updateInfo by remember { mutableStateOf<LiliUpdateInfo?>(null) }
     LaunchedEffect(Unit) {
         while (true) {
             currentTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
             networkConnected = isNetworkConnected(context)
             delay(10_000)
         }
+    }
+    LaunchedEffect(Unit) {
+        updateInfo = withContext(Dispatchers.IO) { fetchLatestLiliUpdate(BuildConfig.VERSION_NAME) }
     }
     var backgroundIndex by remember {
         mutableIntStateOf(context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
@@ -129,6 +142,23 @@ private fun LiliHome() {
             dismissButton = {
                 TextButton(onClick = { showExitConfirmation = false }) { Text("ANNULER") }
             }
+        )
+    }
+
+    updateInfo?.let { update ->
+        AlertDialog(
+            onDismissRequest = { updateInfo = null },
+            title = { Text("Nouvelle mise à jour disponible") },
+            text = { Text("LILI8K ${update.version} est disponible. Téléchargez le fichier APK puis confirmez son installation dans Android. Vos abonnements et paramètres sont conservés lors d'une mise à jour compatible.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    updateInfo = null
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.downloadUrl)))
+                    }
+                }) { Text("TÉLÉCHARGER") }
+            },
+            dismissButton = { TextButton(onClick = { updateInfo = null }) { Text("PLUS TARD") } }
         )
     }
 
@@ -605,4 +635,46 @@ internal fun lili8kBackgroundPalettes(): List<List<Color>> {
         val glow = android.graphics.Color.HSVToColor(floatArrayOf(211f + shift, 0.62f, 0.28f + shift / 100f))
         listOf(Color(deep), Color(glow))
     }
+}
+
+
+private fun fetchLatestLiliUpdate(currentVersion: String): LiliUpdateInfo? {
+    val connection = (URL("https://api.github.com/repos/rokhoualin-cyber/LILI8K/releases/latest")
+        .openConnection() as HttpURLConnection).apply {
+        connectTimeout = 7000
+        readTimeout = 7000
+        requestMethod = "GET"
+        setRequestProperty("Accept", "application/vnd.github+json")
+        setRequestProperty("User-Agent", "LILI8K-Android")
+    }
+    return try {
+        if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
+        val release = connection.inputStream.bufferedReader().use { JSONObject(it.readText()) }
+        if (release.optBoolean("draft", true)) return null
+        val version = release.optString("tag_name").removePrefix("v").trim()
+        if (version.isBlank() || !isLiliVersionNewer(version, currentVersion)) return null
+        val assets = release.optJSONArray("assets") ?: return null
+        val apkUrl = (0 until assets.length()).asSequence()
+            .mapNotNull { assets.optJSONObject(it) }
+            .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
+            ?.optString("browser_download_url").orEmpty()
+        if (!apkUrl.startsWith("https://")) null else LiliUpdateInfo(version, apkUrl)
+    } catch (_: Exception) {
+        null
+    } finally {
+        connection.disconnect()
+    }
+}
+
+internal fun isLiliVersionNewer(remote: String, current: String): Boolean {
+    fun parts(value: String) = value.removePrefix("v").substringBefore("-")
+        .split(".").map { it.toIntOrNull() ?: 0 }
+    val left = parts(remote)
+    val right = parts(current)
+    for (index in 0 until maxOf(left.size, right.size)) {
+        val a = left.getOrElse(index) { 0 }
+        val b = right.getOrElse(index) { 0 }
+        if (a != b) return a > b
+    }
+    return false
 }
