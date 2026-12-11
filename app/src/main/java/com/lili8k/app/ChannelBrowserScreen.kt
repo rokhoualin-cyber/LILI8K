@@ -150,7 +150,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             } else {
                 val loadedChannels = withContext(Dispatchers.IO) {
                     when (source.type) {
-                        "M3U" -> {
+                        "M3U", "M3U8" -> {
                             val parsed = M3uImporter.downloadAndParse(source.server)
                             when (section) {
                                 "REPLAY" -> emptyList()
@@ -892,7 +892,7 @@ internal fun latestBrowserSubscription(context: Context): BrowserSubscription? {
             val item = array.getJSONObject(index)
             val type = item.optString("type")
             val server = item.optString("server")
-            if (type in listOf("M3U", "XTREAM", "STALKER") && server.isNotBlank()) {
+            if (type in listOf("M3U", "M3U8", "XTREAM", "STALKER") && server.isNotBlank()) {
                 BrowserSubscription(type, server, item.optString("username"), item.optString("password"), item.optString("mac"))
             } else null
         }
@@ -902,7 +902,7 @@ internal fun latestBrowserSubscription(context: Context): BrowserSubscription? {
 internal suspend fun loadHomeCatalog(context: Context, section: String): List<M3uChannel> = withContext(Dispatchers.IO) {
     val source = latestBrowserSubscription(context) ?: return@withContext emptyList()
     val loaded = when (source.type) {
-        "M3U" -> {
+        "M3U", "M3U8" -> {
             val parsed = M3uImporter.downloadAndParse(source.server)
             when (section.uppercase()) {
                 "FILMS" -> parsed.channels.filter { isFilm(it) }
