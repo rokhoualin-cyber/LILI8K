@@ -991,7 +991,7 @@ private suspend fun runLiliDiagnostics(
     subscriptions.take(12).forEachIndexed { index, item ->
         val selected = activeSubscriptionKey == subscriptionKey(item)
         val result = runCatching {
-            kotlinx.coroutines.withTimeout(15_000L) {
+            kotlinx.coroutines.withTimeout(45_000L) {
                 when (item.type.uppercase()) {
                     "XTREAM" -> XtreamImporter.testConnection(XtreamAccount(item.server, item.username, item.password))
                     "STALKER" -> StalkerImporter.testConnection(StalkerAccount(item.server, item.mac))
