@@ -126,7 +126,7 @@ private fun settingsCopy(language: String, french: String): String {
         "Les catégories sont estimées à partir des noms et groupes M3U." to ("يتم تقدير الفئات من الأسماء ومجموعات M3U." to "Categories are estimated from M3U names and groups."),
         "Choisissez l'ambiance de départ. Le fond continue de changer automatiquement chaque minute." to ("اختر خلفية البداية. تتغير الخلفية تلقائياً كل دقيقة." to "Choose the starting look. The background keeps changing every minute."),
         "SÉLECTIONNÉ" to ("محدد" to "SELECTED"),
-        "Scannez le QR avec un téléphone connecté au même Wi-Fi pour envoyer un abonnement au téléviseur." to ("امسح QR بهاتف متصل بنفس شبكة Wi-Fi لإرسال اشتراك إلى التلفاز." to "Scan the QR with a phone on the same Wi-Fi to send a subscription to the TV."),
+        "Ce QR est réservé à LILI8K : l’abonnement sera enregistré dans cette application uniquement." to ("رمز QR هذا خاص بتطبيق LILI8K فقط، وسيُحفظ الاشتراك في هذا التطبيق وحده." to "This QR belongs to LILI8K only; the subscription will be saved in this app only."),
         "Bloquez les chaînes identifiées comme contenu adulte." to ("احظر القنوات المصنفة كمحتوى للبالغين." to "Block channels identified as adult content."),
         "ENREGISTRER LE PIN" to ("حفظ رمز PIN" to "SAVE PIN"),
         "HISTORIQUE DE LECTURE" to ("سجل المشاهدة" to "PLAYBACK HISTORY"),
@@ -689,7 +689,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         }
         HorizontalDivider(color = Color(0xFFB9C1D0))
         SettingsSectionHeader(settingsCopy(language, "TRANSFERT D'ABONNEMENT PAR QR"), SettingsRoyalBlue)
-        Text(settingsCopy(language, "Scannez le QR avec un téléphone connecté au même Wi-Fi pour envoyer un abonnement au téléviseur."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        Text(settingsCopy(language, "Ce QR est réservé à LILI8K : l’abonnement sera enregistré dans cette application uniquement."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         Button(onClick = {
             scope.launch {
             try {
@@ -764,7 +764,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             }
                         }
                     }
-                    qrMessage = "QR prêt : serveur local joignable sur le port 8765. Téléphone et téléviseur sur le même Wi-Fi."
+                    qrMessage = "QR prêt : serveur local joignable sur le port $qrPort. Ce QR ajoute l’abonnement à LILI8K uniquement."
                 }
             } catch (e: Exception) {
                 qrMessage = "Impossible de démarrer : ${e.message ?: "erreur"}"
