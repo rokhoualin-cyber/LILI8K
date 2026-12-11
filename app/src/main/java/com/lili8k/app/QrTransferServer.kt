@@ -39,6 +39,15 @@ class QrTransferServer(
     )
 
     override fun serve(session: IHTTPSession): Response {
+        if (session.method == Method.GET && session.uri == "/health") {
+            val queryToken = session.parameters["token"]?.firstOrNull().orEmpty()
+            return if (validToken(queryToken) && !tokenUsed.get() &&
+                isQrTokenWithinLifetime(createdAtMillis, System.currentTimeMillis())) {
+                secureResponse(Response.Status.OK, "text/plain", "LILI8K-QR-READY")
+            } else {
+                secureResponse(Response.Status.FORBIDDEN, "text/plain", "Code de jumelage invalide ou expiré.")
+            }
+        }
         if (session.method == Method.GET && session.uri == "/") {
             val queryToken = session.parameters["token"]?.firstOrNull().orEmpty()
             if (!validToken(queryToken) || tokenUsed.get() || !isQrTokenWithinLifetime(createdAtMillis, System.currentTimeMillis())) {
