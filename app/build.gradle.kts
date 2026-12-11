@@ -34,8 +34,8 @@ android {
         applicationId = "com.lili8k.app"
         minSdk = 23
         targetSdk = 35
-        versionCode = 11
-        versionName = "0.3.8"
+        versionCode = 16
+        versionName = "0.4.3"
     }
 
     signingConfigs {
@@ -80,6 +80,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
     implementation("androidx.media3:media3-exoplayer-dash:1.5.1")

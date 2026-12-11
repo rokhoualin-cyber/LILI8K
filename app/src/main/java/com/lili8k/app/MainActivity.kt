@@ -104,6 +104,8 @@ private fun LiliHome() {
         }
     }
     LaunchedEffect(Unit) {
+        // Keep the update dialog off the 7-second intro animation.
+        delay(7_500)
         updateInfo = withContext(Dispatchers.IO) { fetchLatestLiliUpdate(BuildConfig.VERSION_NAME) }
     }
     var backgroundIndex by remember {
@@ -178,6 +180,8 @@ private fun LiliHome() {
             ChannelBrowserScreen(section = "FILMS", onBack = { selectedPlatform = null }, platformBrand = selectedPlatform)
         } else if (selected == "WORLD") {
             WorldDiscoveryScreen(onBack = { selected = "HOME" })
+        } else if (selected == "ISLAM") {
+            IslamicCenterScreen(onBack = { selected = "HOME" })
         } else if (selected == "SETTINGS") {
             SubscriptionScreen(onBack = { selected = "HOME" })
         } else if (selected == "SPORT") {
@@ -303,6 +307,14 @@ private fun LiliHome() {
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.1.sp,
                                 modifier = Modifier.clickable { selected = "WORLD" }.padding(vertical = 5.dp)
+                            )
+                            Text(
+                                "✦  LILI ISLAM  ·  القرآن الكريم والعبادات",
+                                color = Color(0xFFE7D3A4),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.5.sp,
+                                modifier = Modifier.clickable { selected = "ISLAM" }.padding(vertical = 5.dp)
                             )
                             Row(
                                 Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp)

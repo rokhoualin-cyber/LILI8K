@@ -37,6 +37,11 @@ class SubscriptionValidationTest {
     }
 
     @Test
+    fun acceptsM3u8SubscriptionsAsAPlaylistFormat() {
+        assertNull(validateSubscriptionFields("M3U8", "Playlist HLS", "https://example.com/live.m3u8", "", "", ""))
+    }
+
+    @Test
     fun validatesStalkerPortalAsAnHttpUrlWithoutEmbeddedCredentials() {
         assertNull(validateStalkerAccount(StalkerAccount("https://portal.example.com", "00:1A:79:12:34:56")))
         assertEquals(

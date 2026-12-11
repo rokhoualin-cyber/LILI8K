@@ -24,6 +24,7 @@ object XtreamImporter {
         require(validateXtreamAccount(account) == null) {
             validateXtreamAccount(account) ?: "Compte Xtream invalide."
         }
+        checkKnownExpiry(account)
         // Fetching categories exercises both authentication and the player API.
         requestArray(account, "get_live_categories")
     }
@@ -32,6 +33,7 @@ object XtreamImporter {
         require(validateXtreamAccount(account) == null) {
             validateXtreamAccount(account) ?: "Compte Xtream invalide."
         }
+        checkKnownExpiry(account)
         require(section in setOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY", "LIVE")) {
             "Section Xtream non prise en charge."
         }
@@ -72,6 +74,7 @@ object XtreamImporter {
 
     fun loadReplayChannels(account: XtreamAccount): List<M3uChannel> {
         require(validateXtreamAccount(account) == null) { validateXtreamAccount(account) ?: "Compte Xtream invalide." }
+        checkKnownExpiry(account)
         val archived = requestArray(account, "get_live_streams").filter {
             it.optString("tv_archive") == "1" || it.optInt("tv_archive") > 0 ||
                 it.optInt("tv_archive_duration") > 0
@@ -101,6 +104,7 @@ object XtreamImporter {
 
     fun loadShortEpg(account: XtreamAccount, streamId: String): List<EpgProgram> {
         require(validateXtreamAccount(account) == null) { validateXtreamAccount(account) ?: "Compte Xtream invalide." }
+        checkKnownExpiry(account)
         require(streamId.isNotBlank()) { "Identifiant de chaîne manquant." }
         val base = account.server.trimEnd('/') + "/player_api.php"
         val url = base + "?username=${encode(account.username)}&password=${encode(account.password)}" +
@@ -138,6 +142,7 @@ object XtreamImporter {
 
     fun loadEpisodes(account: XtreamAccount, seriesId: String): List<M3uChannel> {
         require(validateXtreamAccount(account) == null) { validateXtreamAccount(account) ?: "Compte Xtream invalide." }
+        checkKnownExpiry(account)
         require(seriesId.isNotBlank()) { "Identifiant de série manquant." }
         val base = account.server.trimEnd('/') + "/player_api.php"
         val url = base + "?username=${encode(account.username)}&password=${encode(account.password)}" +
@@ -175,6 +180,39 @@ object XtreamImporter {
             return result
         } finally {
             connection.disconnect()
+        }
+    }
+
+    /**
+     * Xtream may expose exp_date in player_api.php. Missing, zero, malformed,
+     * redirected or unreachable metadata is unknown and must not reject access.
+     */
+    private fun checkKnownExpiry(account: XtreamAccount) {
+        val address = account.server.trimEnd('/') + "/player_api.php" +
+            "?username=" + encode(account.username) + "&password=" + encode(account.password)
+        try {
+            val connection = (URL(address).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 7000
+                readTimeout = 7000
+                requestMethod = "GET"
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "LILI8K/0.4 Android")
+            }
+            val expiry = try {
+                if (connection.responseCode !in 200..299) return
+                val root = org.json.JSONObject(connection.inputStream.use { readLimitedUtf8(it) })
+                root.optJSONObject("user_info")?.optString("exp_date")
+            } finally {
+                connection.disconnect()
+            }
+            if (isKnownSubscriptionExpired(expiry, System.currentTimeMillis())) {
+                throw IllegalStateException("Abonnement Xtream expiré selon la date fournie par le serveur.")
+            }
+        } catch (expired: IllegalStateException) {
+            if (expired.message?.contains("Abonnement Xtream expiré") == true) throw expired
+            // An unreadable server response is not proof that the subscription expired.
+        } catch (_: Exception) {
+            // Unknown expiry is accepted; the normal endpoint request determines reachability.
         }
     }
 

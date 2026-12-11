@@ -126,7 +126,7 @@ private fun settingsCopy(language: String, french: String): String {
         "Les catégories sont estimées à partir des noms et groupes M3U." to ("يتم تقدير الفئات من الأسماء ومجموعات M3U." to "Categories are estimated from M3U names and groups."),
         "Choisissez l'ambiance de départ. Le fond continue de changer automatiquement chaque minute." to ("اختر خلفية البداية. تتغير الخلفية تلقائياً كل دقيقة." to "Choose the starting look. The background keeps changing every minute."),
         "SÉLECTIONNÉ" to ("محدد" to "SELECTED"),
-        "Scannez le QR avec un téléphone connecté au même Wi-Fi pour envoyer un abonnement au téléviseur." to ("امسح QR بهاتف متصل بنفس شبكة Wi-Fi لإرسال اشتراك إلى التلفاز." to "Scan the QR with a phone on the same Wi-Fi to send a subscription to the TV."),
+        "Ce QR est réservé à LILI8K : l’abonnement sera enregistré dans cette application uniquement." to ("رمز QR هذا خاص بتطبيق LILI8K فقط، وسيُحفظ الاشتراك في هذا التطبيق وحده." to "This QR belongs to LILI8K only; the subscription will be saved in this app only."),
         "Bloquez les chaînes identifiées comme contenu adulte." to ("احظر القنوات المصنفة كمحتوى للبالغين." to "Block channels identified as adult content."),
         "ENREGISTRER LE PIN" to ("حفظ رمز PIN" to "SAVE PIN"),
         "HISTORIQUE DE LECTURE" to ("سجل المشاهدة" to "PLAYBACK HISTORY"),
@@ -143,7 +143,7 @@ private fun settingsCopy(language: String, french: String): String {
         "Fichier illisible." to ("تعذرت قراءة الملف." to "The file could not be read."),
         "Abonnement enregistré sur cet appareil." to ("تم حفظ الاشتراك على هذا الجهاز." to "Subscription saved on this device."),
         "Modification annulée." to ("تم إلغاء التعديل." to "Edit cancelled."),
-        "Ajoutez une source M3U, Xtream ou Stalker avec le formulaire ci-dessus. Elle apparaîtra ici après son enregistrement." to ("أضف مصدر M3U أو Xtream أو Stalker من النموذج أعلاه. سيظهر هنا بعد حفظه." to "Add an M3U, Xtream or Stalker source using the form above. It will appear here after saving."),
+        "Ajoutez une source M3U/M3U8, Xtream ou Stalker avec le formulaire ci-dessus. Elle apparaîtra ici après son enregistrement." to ("أضف مصدر M3U أو Xtream أو Stalker من النموذج أعلاه. سيظهر هنا بعد حفظه." to "Add an M3U, Xtream or Stalker source using the form above. It will appear here after saving."),
         "La langue sélectionnée est appliquée à l'interface. Certaines chaînes et données externes peuvent conserver leur langue d'origine." to ("يُطبّق اختيار اللغة على الواجهة. قد تبقى بعض أسماء القنوات والبيانات الخارجية بلغتها الأصلية." to "The selected language is applied to the interface. Some channel names and external data may remain in their original language.")
     )
     val translated = translations[french] ?: return french
@@ -495,7 +495,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 SettingsSectionHeader(settingsCopy(language, "GESTION DES ABONNEMENTS"), SettingsRoyalBlue, large = true)
         Text(settingsCopy(language, "Ajoutez une source IPTV que vous êtes autorisé à utiliser."), color = SettingsWhite.copy(alpha = .7f), fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("M3U", "XTREAM", "STALKER").forEach { option ->
+            listOf("M3U", "M3U8", "XTREAM", "STALKER").forEach { option ->
                 Surface(color = if (type == option) SettingsRoyalBlue else Color(0xFFE8EAF1),
                     shape = RoundedCornerShape(20.dp), modifier = Modifier.clickable { type = option }) {
                     Text(option, color = if (type == option) Color(0xFFFFFFFF) else SettingsWhite, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp), fontSize = 12.sp)
@@ -503,7 +503,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             }
         }
         OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(settingsCopy(language, "Nom de l'abonnement")) }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(name)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { name = it } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(value = server, onValueChange = { server = it }, label = { Text(if (type == "M3U") "URL M3U / M3U8" else if (type == "XTREAM") "URL du serveur" else "URL du portail") }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(server)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { server = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(value = server, onValueChange = { server = it }, label = { Text(if (type == "M3U" || type == "M3U8") "URL M3U / M3U8" else if (type == "XTREAM") "URL du serveur" else "URL du portail") }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(server)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { server = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         if (type == "XTREAM") {
             OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(settingsCopy(language, "Nom d'utilisateur")) }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(username)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { username = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(settingsCopy(language, "Mot de passe")) }, visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(password)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { password = it.trim() } }) { Text("COLLER") }; TextButton(onClick = { passwordVisible = !passwordVisible }) { Text(if (passwordVisible) "MASQUER" else "AFFICHER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -511,7 +511,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         if (type == "STALKER") {
             OutlinedTextField(value = mac, onValueChange = { mac = it }, label = { Text(settingsCopy(language, "Adresse MAC de l'appareil")) }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(mac)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { mac = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         }
-        if (type == "M3U") {
+        if (type == "M3U" || type == "M3U8") {
             Button(
                 enabled = !isImporting && server.isNotBlank(),
                 onClick = {
@@ -522,9 +522,9 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             val result = withContext(Dispatchers.IO) { M3uImporter.downloadAndParse(server.trim()) }
                             importSummary = result
                             val entryName = name.trim().ifBlank { "Playlist M3U" }
-                            val m3uKey = listOf("M3U", server.trim().trimEnd('/').lowercase(), "", "").joinToString("|")
+                            val m3uKey = listOf(type, server.trim().trimEnd('/').lowercase(), "", "").joinToString("|")
                             val existing = subscriptions.filterNot { subscriptionKey(it) == m3uKey || subscriptionKey(it) == editingSubscriptionKey }
-                            subscriptions = existing + SavedSubscription(entryName, "M3U", server.trim(), "", "", "")
+                            subscriptions = existing + SavedSubscription(entryName, type, server.trim(), "", "", "")
                             saveSubscriptions(context, subscriptions)
                             activeServer = server.trim()
                             activeSubscriptionKey = subscriptionKey(subscriptions.last())
@@ -689,7 +689,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         }
         HorizontalDivider(color = Color(0xFFB9C1D0))
         SettingsSectionHeader(settingsCopy(language, "TRANSFERT D'ABONNEMENT PAR QR"), SettingsRoyalBlue)
-        Text(settingsCopy(language, "Scannez le QR avec un téléphone connecté au même Wi-Fi pour envoyer un abonnement au téléviseur."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        Text(settingsCopy(language, "Ce QR est réservé à LILI8K : l’abonnement sera enregistré dans cette application uniquement."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         Button(onClick = {
             scope.launch {
             try {
@@ -764,7 +764,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             }
                         }
                     }
-                    qrMessage = "QR prêt : serveur local joignable sur le port 8765. Téléphone et téléviseur sur le même Wi-Fi."
+                    qrMessage = "QR prêt : serveur local joignable sur le port $qrPort. Ce QR ajoute l’abonnement à LILI8K uniquement."
                 }
             } catch (e: Exception) {
                 qrMessage = "Impossible de démarrer : ${e.message ?: "erreur"}"

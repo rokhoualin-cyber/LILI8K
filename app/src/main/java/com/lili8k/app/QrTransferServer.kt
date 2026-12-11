@@ -61,7 +61,7 @@ class QrTransferServer(
                 <p>Connectez ce téléphone au même Wi-Fi que le téléviseur. Cette page permet uniquement d’envoyer un nouvel abonnement.</p>
                 <form method="post" action="/add?token=$token">
                 <label>Nom</label><input name="name" required>
-                <label>Type</label><select name="type"><option>M3U</option><option>XTREAM</option><option>STALKER</option></select>
+                <label>Type</label><select name="type"><option>M3U</option><option>M3U8</option><option>XTREAM</option><option>STALKER</option></select>
                 <label>URL serveur / playlist / portail</label><input name="server" required>
                 <label>Nom d'utilisateur (Xtream)</label><input name="username">
                 <label>Mot de passe (Xtream)</label><input name="password" type="password" autocomplete="new-password">
