@@ -24,6 +24,7 @@ object XtreamImporter {
         require(validateXtreamAccount(account) == null) {
             validateXtreamAccount(account) ?: "Compte Xtream invalide."
         }
+        checkKnownExpiry(account)
         // Fetching categories exercises both authentication and the player API.
         requestArray(account, "get_live_categories")
     }
@@ -32,7 +33,8 @@ object XtreamImporter {
         require(validateXtreamAccount(account) == null) {
             validateXtreamAccount(account) ?: "Compte Xtream invalide."
         }
-        require(section in setOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY", "LIVE")) {
+        checkKnownExpiry(account)
+        require(section in setOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY", "LIVE"))
             "Section Xtream non prise en charge."
         }
         val action = when (section) {
@@ -175,6 +177,39 @@ object XtreamImporter {
             return result
         } finally {
             connection.disconnect()
+        }
+    }
+
+    /**
+     * Xtream may expose exp_date in player_api.php. Missing, zero, malformed,
+     * redirected or unreachable metadata is unknown and must not reject access.
+     */
+    private fun checkKnownExpiry(account: XtreamAccount) {
+        val address = account.server.trimEnd('/') + "/player_api.php" +
+            "?username=" + encode(account.username) + "&password=" + encode(account.password)
+        try {
+            val connection = (URL(address).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 7000
+                readTimeout = 7000
+                requestMethod = "GET"
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "LILI8K/0.4 Android")
+            }
+            val expiry = try {
+                if (connection.responseCode !in 200..299) return
+                val root = org.json.JSONObject(connection.inputStream.use { readLimitedUtf8(it) })
+                root.optJSONObject("user_info")?.optString("exp_date")
+            } finally {
+                connection.disconnect()
+            }
+            if (isKnownSubscriptionExpired(expiry, System.currentTimeMillis())) {
+                throw IllegalStateException("Abonnement Xtream expiré selon la date fournie par le serveur.")
+            }
+        } catch (expired: IllegalStateException) {
+            if (expired.message?.contains("Abonnement Xtream expiré") == true) throw expired
+            // An unreadable server response is not proof that the subscription expired.
+        } catch (_: Exception) {
+            // Unknown expiry is accepted; the normal endpoint request determines reachability.
         }
     }
 
