@@ -1,42 +1,47 @@
-# LILI8K — Update 005 (0.3.9)
+# LILI8K — Update 005 (0.4.3)
 
-- QR transfer remains local to the LILI8K app and the TV's Wi-Fi/Ethernet LAN.
-- The QR page clearly identifies LILI8K as the only destination; it does not forward subscriptions to any other app.
-- Existing subscriptions are retained. A received subscription replaces only an entry with the same subscription key; otherwise it is appended.
-- The QR status now displays the actual dynamically assigned listening port instead of a hard-coded port.
-- App version: 0.3.9 (versionCode 12).
+## Consolidated scope
 
-## Verification scope
-GitHub Actions runs unit tests and assembles the debug APK. A successful CI build does not replace a real phone-to-TV QR scan test on the same local network.
+### IPTV subscriptions and playback
+- Keep M3U, M3U8, Xtream and Stalker subscription types distinct and available in the subscription manager.
+- Accept subscriptions with no expiry date or an unreadable/unknown expiry date; only reject an expiry date that the provider explicitly reports and that is confirmed to be in the past.
+- Xtream expiry is checked conservatively from `player_api.php` when metadata is available. Missing, malformed, unreachable, or redirected expiry metadata is treated as unknown, not expired.
+- M3U/M3U8 and Stalker expiry is not assumed when the source does not provide a reliable expiry field.
+- Existing adult-content parental controls, PIN protection, saved subscriptions, encrypted credentials, player, channel browser, and local QR transfer remain part of this update.
 
-- Added the independent **LILI ISLAM** section inside LILI8K (no external app files or data imported).
-- Quran reader loads the 114-surah index and Uthmani Arabic surah text from AlQuran Cloud.
-- Quran listening supports full-surah streaming and a selectable set of reciters through the Islamic Network CDN.
-- Prayer times can be requested by entering a city; the screen warns that calculation methods can differ from local mosque schedules.
-- Added an initial adhkar collection and links to Islamic book resources, including Hisn al-Muslim.
-- App version: 0.4.0 (versionCode 13).
+### LILI ISLAM
+- Quran reader with the 114-surah index and Uthmani Arabic text.
+- Quran listening with selectable reciters.
+- Prayer times default to Skikda, Algeria, using Aladhan calculation method 19 (Algeria); users can change the city.
+- Dedicated dua and ruqyah tab with Quranic/Prophetic supplications, home remembrances, protection adhkar, and audio ruqyah recordings from their source hosts.
+- Added daily prayer alarms for Fajr, Dhuhr, Asr, Maghrib, and Isha, with an individual on/off switch for each prayer.
+- Fajr uses a separate Fajr adhan recording; the other four prayers use their corresponding adhan recordings.
+- Alarm schedules are restored after reboot/time/time-zone changes and prayer times are refreshed periodically through WorkManager.
+- Adhan playback runs through a media-playback foreground service. Audio is streamed from the original Internet Archive collection; it is not bundled offline.
+- Added a test-adhan button and links to Android exact-alarm and notification settings.
 
-## Additional verification still required
-- Run Android unit tests and assemble the debug APK after these changes.
-- Test Quran text loading, all reciter audio URLs, prayer-time responses, Arabic layout and remote-control navigation on an Android TV and a phone.
-- The prayer-time city is currently entered manually; automatic device location and prayer notifications are not included in this first implementation.
-- Book resources open from their source websites; they are not bundled for offline reading.
+### Version
+- 0.4.3 / versionCode 16.
+- The GitHub Actions release workflow is prepared to publish tag `v0.4.3` after the update is merged into `main`.
 
-- Added a dedicated **الدعاء والرقية** tab inside LILI ISLAM.
-- Added selected Quranic and Prophetic supplication texts for healing and general dua.
-- Added six Arabic ruqyah recitations attributed by IslamHouse to Nasser Al-Qatami, Faris Abbad, Ahmed Al-Ajmi, Mishary Al-Afasy, Saad Al-Ghamdi, and Yasser Al-Dosari.
-- Added four audio parts of the reading **الدعاء ويليه العلاج بالرقى من الكتاب والسنة**.
-- Each recording has an in-app ExoPlayer stream action and a link to its source page for attribution.
-- App version: 0.4.1 (versionCode 14).
+## Verification and known limitations
+- GitHub Actions must run the complete unit-test suite and assemble the debug APK for this exact commit before the update is considered build-verified.
+- Real Android phone/Android TV tests are still required for adhan playback while the app is closed, exact-alarm permission, notification permission, battery restrictions, boot restore, and daily refresh.
+- Adhan audio is streamed; no internet at prayer time means the full adhan cannot be fetched. An offline audio package can be considered after confirming redistribution rights and app size.
+- Exact alarms may fall back to inexact alarms until the user grants Android's exact-alarm access.
+- The QR transfer implemented in this branch is still local-network (same Wi-Fi/Ethernet) only. Internet relay between remote networks requires a deployed relay service and its endpoint/configuration; no Cloudflare service credentials or deployment are present in this repository.
+- The signed Release APK remains conditional on the four stable signing secrets being configured in GitHub Actions. Without them, only the debug APK is produced and update-over-update installation with a production signature cannot be guaranteed.
+- In-app update discovery reads the latest GitHub Release. The new release is published only after merge to `main`; it is not published from this feature branch.
+- Books and external audio catalogs open/stream from their original publishers; they are not all bundled for offline use.
+- TV remote, channel switching, all provider-specific playlists, and real subscription playback require device/provider testing; unit tests cannot prove those real-world integrations.
 
-## Dua and ruqyah audio validation
-- Recording metadata and direct audio URLs were obtained from the corresponding IslamHouse Arabic audio pages.
-- Direct playback from the app has not yet been verified on a real Android device; network playback and remote-control behavior remain part of the next CI/device test.
-- Recordings are streamed from their original hosts and are not copied into the LILI8K repository.
-- The phrase «دعاء المارد» needs clarification before adding a matching item; it has not been guessed or inserted.
-
-- Expanded the dua and ruqyah screen with home-entry/exit remembrances and protection supplications.
-- Added links to a categorized Arabic audio library containing ruqyah, adhkar, qiyam supplications, Quran completion duas, and well-known duas by multiple reciters.
-- Added a source reference for documented home remembrances.
-- App version: 0.4.2 (versionCode 15).
-- Audio library links open the original publisher page; they are not falsely represented as individually embedded audio tracks until direct stream URLs are confirmed.
+## Update 005 acceptance checklist
+- [ ] CI unit tests pass on the final Update 005 commit.
+- [ ] Debug APK artifact exists for the final commit.
+- [ ] Signed Release APK is built after stable signing secrets are configured.
+- [ ] Release `v0.4.3` is published from `main`.
+- [ ] Test M3U/M3U8, Xtream and Stalker with permitted provider accounts.
+- [ ] Verify no-expiry and unknown-expiry subscriptions remain accepted; only confirmed past expiry is rejected.
+- [ ] Test local QR transfer on a phone and TV on the same LAN.
+- [ ] Test parental PIN/adult blocking and IPTV playback on phone and Android TV.
+- [ ] Test each prayer alarm, Fajr adhan, notification settings, exact alarm, reboot restore and daily refresh on real hardware.
