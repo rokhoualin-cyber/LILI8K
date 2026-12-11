@@ -713,7 +713,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     qrPollingJob?.cancel()
                     qrPollingJob = scope.launch {
                         val deadline = System.currentTimeMillis() + 600000L
-                        while (kotlinx.coroutines.currentCoroutineContext().isActive && System.currentTimeMillis() < deadline) {
+                        while (System.currentTimeMillis() < deadline) {
                             val incoming = withContext(Dispatchers.IO) { InternetQrRelayClient.takeSubscription(base, session.phoneToken, session.tvSecret) }
                             if (incoming != null) {
                                 val item = SavedSubscription(incoming.name, incoming.type, incoming.server, incoming.username, incoming.password, incoming.mac)
