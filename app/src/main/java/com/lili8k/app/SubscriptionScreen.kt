@@ -49,13 +49,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val SettingsWhite = Color(0xFF252B3A)
-private val SettingsBlue = Color(0xFF244A9B)
-private val SettingsRoyalBlue = Color(0xFF244A9B)
-private val SettingsAmethyst = Color(0xFF8060A8)
-private val SettingsGold = Color(0xFFC49A35)
-private val SettingsOrange = Color(0xFFE88A35)
-private val SettingsPink = Color(0xFFE58BB5)
+private val SettingsWhite = Color(0xFF17263D)
+private val SettingsBlue = Color(0xFF2868B2)
+private val SettingsRoyalBlue = Color(0xFF2868B2)
+private val SettingsAmethyst = Color(0xFF2868B2)
+private val SettingsGold = Color(0xFF4A82B8)
+private val SettingsOrange = Color(0xFF2868B2)
+private val SettingsPink = Color(0xFF4A82B8)
 private val SettingsRed = Color(0xFFC83D52)
 
 private fun settingsCopy(language: String, french: String): String {
@@ -198,6 +198,8 @@ private data class SavedSubscription(
 fun SubscriptionScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
+    var settingsTab by remember { mutableStateOf("ABONNEMENTS") }
+    val settingsTabs = listOf("ABONNEMENTS" to "Abonnements", "APPARENCE" to "Apparence", "LECTEUR" to "Lecteur", "SECURITE" to "Sécurité", "DONNEES" to "Données")
     var type by remember { mutableStateOf("M3U") }
     var name by remember { mutableStateOf("") }
     var server by remember { mutableStateOf("") }
@@ -447,10 +449,10 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 .background(
                     Brush.linearGradient(
                         colors = listOf(
-                            Color(0xFFF4F5F9),
-                            Color(0xFFE9ECF3),
-                            Color(0xFFF0F1F6),
-                            Color(0xFFF4F5F9)
+                            Color(0xFFF7F9FC),
+                            Color(0xFFEDF2F8),
+                            Color(0xFFF3F6FA),
+                            Color(0xFFF7F9FC)
                         )
                     )
                 )
@@ -459,7 +461,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 Modifier.align(Alignment.TopEnd).size(300.dp)
                     .background(
                         Brush.radialGradient(
-                            colors = listOf(SettingsAmethyst.copy(alpha = .22f), SettingsPink.copy(alpha = .13f), Color.Transparent)
+                            colors = listOf(SettingsRoyalBlue.copy(alpha = .12f), SettingsRoyalBlue.copy(alpha = .05f), Color.Transparent)
                         )
                     )
             )
@@ -467,7 +469,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 Modifier.align(Alignment.BottomStart).size(260.dp)
                     .background(
                         Brush.radialGradient(
-                            colors = listOf(SettingsGold.copy(alpha = .20f), SettingsOrange.copy(alpha = .12f), Color.Transparent)
+                            colors = listOf(SettingsRoyalBlue.copy(alpha = .10f), SettingsRoyalBlue.copy(alpha = .04f), Color.Transparent)
                         )
                     )
             )
@@ -492,6 +494,18 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         Text("RETOUR", color = SettingsRoyalBlue, fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                     }
                 }
+                Text("Choisissez une rubrique pour accéder directement à ses réglages.", color = SettingsWhite.copy(alpha = .62f), fontSize = 11.sp)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    items(settingsTabs) { (key, label) ->
+                        FilterChip(selected = settingsTab == key, onClick = { settingsTab = key }, label = { Text(label) },
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = SettingsRoyalBlue, selectedLabelColor = Color.White,
+                                containerColor = Color.White, labelColor = SettingsWhite))
+                    }
+                }
+                if (settingsTab == "ABONNEMENTS") {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White)
+                        .border(1.dp, Color(0xFFE0E7F0), RoundedCornerShape(22.dp)).padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SettingsSectionHeader(settingsCopy(language, "GESTION DES ABONNEMENTS"), SettingsRoyalBlue, large = true)
         Text(settingsCopy(language, "Ajoutez une source IPTV que vous êtes autorisé à utiliser."), color = SettingsWhite.copy(alpha = .7f), fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -614,8 +628,13 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 Text(settingsCopy(language, "Les catégories sont estimées à partir des noms et groupes M3U."), color = SettingsWhite.copy(alpha = .55f), fontSize = 10.sp)
             }
         }
-        HorizontalDivider(color = SettingsAmethyst.copy(alpha = .24f))
-        SettingsSectionHeader(settingsCopy(language, "APPARENCE DE L'ACCUEIL"), SettingsAmethyst)
+                    }
+                }
+                if (settingsTab == "APPARENCE") {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White)
+                        .border(1.dp, Color(0xFFE0E7F0), RoundedCornerShape(22.dp)).padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader(settingsCopy(language, "APPARENCE DE L'ACCUEIL"), SettingsRoyalBlue)
         Text(settingsCopy(language, "Choisissez l'ambiance de départ. Le fond continue de changer automatiquement chaque minute."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
             items(homeBackgroundImages.indices.toList()) { index ->
@@ -657,8 +676,13 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             }
         }
         Text(settingsCopy(language, "La langue sélectionnée est appliquée à l'interface. Certaines chaînes et données externes peuvent conserver leur langue d'origine."), color = SettingsWhite.copy(alpha = .5f), fontSize = 10.sp)
-        HorizontalDivider(color = Color(0xFFB9C1D0))
-        SettingsSectionHeader(settingsCopy(language, "PARAMÈTRES DU LECTEUR"), SettingsOrange)
+                    }
+                }
+                if (settingsTab == "LECTEUR") {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White)
+                        .border(1.dp, Color(0xFFE0E7F0), RoundedCornerShape(22.dp)).padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader(settingsCopy(language, "PARAMÈTRES DU LECTEUR"), SettingsRoyalBlue)
         Text("Vitesse : ${"%.2f".format(java.util.Locale.US, playbackSpeed)}×", color = SettingsWhite.copy(alpha = .75f), fontSize = 12.sp)
         Slider(value = playbackSpeed, onValueChange = { playbackSpeed = it }, valueRange = 0.5f..2f, steps = 5,
             onValueChangeFinished = { context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).edit().putFloat("speed", playbackSpeed).apply() })
@@ -687,7 +711,12 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }, label = { Text(label) })
             }
         }
-        HorizontalDivider(color = Color(0xFFB9C1D0))
+                    }
+                }
+                if (settingsTab == "SECURITE") {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White)
+                        .border(1.dp, Color(0xFFE0E7F0), RoundedCornerShape(22.dp)).padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsSectionHeader(settingsCopy(language, "TRANSFERT D'ABONNEMENT PAR QR"), SettingsRoyalBlue)
         Text(settingsCopy(language, "Ce QR est réservé à LILI8K : l’abonnement sera enregistré dans cette application uniquement."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         Button(onClick = {
@@ -848,8 +877,13 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             }
         }
         if (parentalMessage.isNotBlank()) Text(parentalMessage, color = SettingsBlue, fontSize = 11.sp)
-        HorizontalDivider(color = Color(0xFFB9C1D0))
-        SettingsSectionHeader(settingsCopy(language, "FAVORIS ET HISTORIQUE"), SettingsPink)
+                    }
+                }
+                if (settingsTab == "DONNEES") {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White)
+                        .border(1.dp, Color(0xFFE0E7F0), RoundedCornerShape(22.dp)).padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader(settingsCopy(language, "FAVORIS ET HISTORIQUE"), SettingsRoyalBlue)
         Text("$favoritesCount favori(s) enregistré(s).", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedButton(onClick = { showClearFavoritesConfirm = true }, enabled = favoritesCount > 0, modifier = Modifier.fillMaxWidth()) { Text(settingsCopy(language, "EFFACER LES FAVORIS")) }
         SettingsSectionHeader(settingsCopy(language, "HISTORIQUE DE LECTURE"), SettingsPink)
@@ -859,7 +893,13 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             enabled = playbackHistoryCount > 0,
             modifier = Modifier.fillMaxWidth()
         ) { Text(settingsCopy(language, "EFFACER L'HISTORIQUE DE LECTURE")) }
-        SettingsSectionHeader("MES ABONNEMENTS (${subscriptions.size})", SettingsGold)
+                    }
+                }
+                if (settingsTab == "ABONNEMENTS") {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White)
+                        .border(1.dp, Color(0xFFE0E7F0), RoundedCornerShape(22.dp)).padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader("MES ABONNEMENTS (${subscriptions.size})", SettingsRoyalBlue)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (subscriptions.isEmpty()) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFFFFFFFF), RoundedCornerShape(10.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -911,8 +951,13 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }
             }
         }
-        HorizontalDivider(color = Color(0xFFB9C1D0))
-        SettingsSectionHeader(settingsCopy(language, "SAUVEGARDE ET RESTAURATION"), SettingsOrange)
+                    }
+                }
+                if (settingsTab == "DONNEES") {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White)
+                        .border(1.dp, Color(0xFFE0E7F0), RoundedCornerShape(22.dp)).padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader(settingsCopy(language, "SAUVEGARDE ET RESTAURATION"), SettingsRoyalBlue)
         Text("Les sauvegardes sont chiffrées avec AES-GCM. Choisissez un mot de passe d’au moins 10 caractères et conservez-le séparément : il est indispensable pour restaurer le fichier. Les anciennes sauvegardes JSON non chiffrées restent lisibles.", color = SettingsWhite.copy(alpha = .75f), fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             Button(onClick = { backupPassword = ""; showBackupPasswordDialog = true }, modifier = Modifier.weight(1f)) { Text(settingsCopy(language, "SAUVEGARDER")) }
@@ -943,6 +988,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         SettingsSectionHeader(settingsCopy(language, "RÉINITIALISATION DES PARAMÈTRES"), SettingsRed)
         Text(settingsCopy(language, "Réinitialise les préférences sans supprimer abonnements, favoris ou historique."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedButton(onClick = { showResetSettingsConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text(settingsCopy(language, "RÉINITIALISER LES PARAMÈTRES")) }
+                    }
+                }
                 TextButton(onClick = onBack) { Text(settingsCopy(language, "RETOUR À L'ACCUEIL"), color = SettingsBlue) }
             }
         }
