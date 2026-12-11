@@ -271,10 +271,12 @@ private fun LiliHome() {
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY").forEach { item ->
+                        listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY", "WORLD", "ISLAM").forEach { item ->
                             val active = selected == item
                             val icon = when (item) {
                                 "LIVE TV" -> Icons.Filled.LiveTv
+                                "WORLD" -> Icons.Filled.MovieFilter
+                                "ISLAM" -> Icons.Filled.MenuBook
                                 "FILMS" -> Icons.Filled.Movie
                                 "SERIES" -> Icons.Filled.Tv
                                 "KIDS" -> Icons.Filled.ChildCare
@@ -291,7 +293,7 @@ private fun LiliHome() {
                                     tint = if (active) BlueGlow else Silver.copy(alpha = .86f),
                                     modifier = Modifier.size(17.dp))
                                 Text(
-                                    when (item) { "LIVE TV" -> "LIVE"; "SERIES" -> "SÉRIES"; else -> item },
+                                    when (item) { "LIVE TV" -> "LIVE"; "SERIES" -> "SÉRIES"; "WORLD" -> "MON UNIVERS"; "ISLAM" -> "ISLAM"; else -> item },
                                     color = if (active) BlueGlow else Silver.copy(alpha = .82f),
                                     fontSize = 8.sp,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
@@ -311,31 +313,6 @@ private fun LiliHome() {
                             Spacer(Modifier.height(24.dp))
                             Text("VOTRE UNIVERS CINÉMA", color = SoftWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                             Text("Retrouvez vos plateformes et vos contenus au même endroit.", color = SoftWhite.copy(alpha = .78f), fontSize = 13.sp)
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                LiliHomeFeatureCard(
-                                    title = "LILI WORLD",
-                                    subtitle = "TV • Films • Séries • Épisodes",
-                                    eyebrow = "DIVERTISSEMENT",
-                                    icon = Icons.Filled.MovieFilter,
-                                    accent = Color(0xFF61A8FF),
-                                    surface = Color(0xFF102746),
-                                    onClick = { selected = "WORLD" },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                LiliHomeFeatureCard(
-                                    title = "LILI ISLAM",
-                                    subtitle = "Coran • Écoute • Adhkar • Prière",
-                                    eyebrow = "ESPACE SPIRITUEL",
-                                    icon = Icons.Filled.MenuBook,
-                                    accent = Color(0xFFD8B978),
-                                    surface = Color(0xFF193A35),
-                                    onClick = { selected = "ISLAM" },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
                             Text(
                                 "VOS PLATEFORMES",
                                 color = SoftWhite.copy(alpha = .88f),
@@ -357,14 +334,7 @@ private fun LiliHome() {
                                     var logoFailed by remember(name) { mutableStateOf(false) }
                                     var focused by remember(name) { mutableStateOf(false) }
                                     Box(
-                                        Modifier.width(112.dp).height(62.dp)
-                                            .clip(RoundedCornerShape(13.dp))
-                                            .background(Color(0xD90B1422))
-                                            .border(
-                                                if (focused) 2.dp else 1.dp,
-                                                if (focused) BlueGlow else SoftWhite.copy(alpha = .16f),
-                                                RoundedCornerShape(13.dp)
-                                            )
+                                        Modifier.width(108.dp).height(58.dp)
                                             .onFocusChanged { focused = it.isFocused }
                                             .focusable()
                                             .clickable { selectedPlatform = name },
@@ -382,13 +352,13 @@ private fun LiliHome() {
                                                 contentDescription = "$name logo",
                                                 contentScale = ContentScale.Fit,
                                                 onError = { logoFailed = true },
-                                                modifier = Modifier.fillMaxWidth().height(42.dp).padding(horizontal = 10.dp)
+                                                modifier = Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 6.dp)
                                             )
                                         } else {
                                             Text(
                                                 name,
                                                 color = streamingBrandColor(name),
-                                                fontSize = if (name.length > 10) 10.sp else 13.sp,
+                                                fontSize = if (name.length > 10) 9.sp else 12.sp,
                                                 fontWeight = FontWeight.Black,
                                                 letterSpacing = .3.sp,
                                                 maxLines = 1
