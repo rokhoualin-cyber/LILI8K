@@ -167,33 +167,24 @@ private fun SettingsSectionHeader(
     large: Boolean = false
 ) {
     Row(
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(
-                Brush.horizontalGradient(
-                    listOf(Color(0xFFFFFFFF), Color(0xFFF0F1F8), accent.copy(alpha = .08f))
-                )
-            )
-            .border(1.dp, accent.copy(alpha = .28f), RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = if (large) 14.dp else 10.dp),
+        Modifier.fillMaxWidth().padding(top = if (large) 6.dp else 2.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.width(4.dp).height(if (large) 30.dp else 24.dp)
-                .clip(RoundedCornerShape(4.dp))
+            Modifier.width(3.dp).height(if (large) 25.dp else 19.dp)
+                .clip(RoundedCornerShape(3.dp))
                 .background(accent)
         )
-        Spacer(Modifier.width(11.dp))
+        Spacer(Modifier.width(12.dp))
         Text(
             title,
             color = SettingsWhite,
-            fontSize = if (large) 19.sp else 14.sp,
+            fontSize = if (large) 18.sp else 13.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            letterSpacing = .35.sp
+            letterSpacing = .65.sp
         )
     }
 }
-
 private data class SavedSubscription(
     val name: String, val type: String, val server: String,
     val username: String, val password: String, val mac: String
@@ -496,21 +487,22 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     }
                 }
                 Text("Choisissez une rubrique pour accéder directement à ses réglages.", color = SettingsWhite.copy(alpha = .62f), fontSize = 11.sp)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFE8EEF5)).padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     settingsTabs.forEach { (key, frenchLabel) ->
                         Column(
-                            Modifier.weight(1f).clickable { settingsTab = key }.padding(vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                            Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
+                                .background(if (settingsTab == key) Color.White else Color.Transparent)
+                                .clickable { settingsTab = key }.padding(horizontal = 5.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Text(
-                                settingsCopy(language, frenchLabel),
-                                color = if (settingsTab == key) SettingsRoyalBlue else SettingsWhite.copy(alpha = .62f),
+                            Text(settingsCopy(language, frenchLabel),
+                                color = if (settingsTab == key) SettingsRoyalBlue else Color(0xFF65758A),
                                 fontSize = 10.sp,
                                 fontWeight = if (settingsTab == key) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
-                                maxLines = 1
-                            )
-                            Box(Modifier.fillMaxWidth().height(if (settingsTab == key) 3.dp else 1.dp)
-                                .background(if (settingsTab == key) SettingsRoyalBlue else Color(0xFFD5DCE6)))
+                                maxLines = 1)
+                            Box(Modifier.width(if (settingsTab == key) 20.dp else 0.dp).height(2.dp)
+                                .background(SettingsRoyalBlue, RoundedCornerShape(2.dp)))
                         }
                     }
                 }
