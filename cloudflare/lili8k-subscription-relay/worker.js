@@ -83,6 +83,7 @@ export class PairingStore {
       if (recent.length >= RATE_LIMIT) return json({ error: "Rate limit exceeded" }, 429);
       recent.push(now);
       await this.state.storage.put("rateHits", recent);
+      await this.state.storage.setAlarm(now + RATE_WINDOW_MS);
       return json({ ok: true });
     }
 
