@@ -23,6 +23,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -61,6 +64,8 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
     var prayerError by remember { mutableStateOf<String?>(null) }
     var prayerAlarmEnabled by remember { mutableStateOf(PrayerAlarmScheduler.prayers.associate { it.id to PrayerAlarmScheduler.isEnabled(context, it.id) }) }
     var playing by remember { mutableStateOf(false) }
+    var audioBuffering by remember { mutableStateOf(false) }
+    var playbackError by remember { mutableStateOf<String?>(null) }
     var reciterIndex by remember { mutableIntStateOf(0) }
     var selectedDuaAudio by remember { mutableIntStateOf(-1) }
     val reciters = listOf(
@@ -79,7 +84,26 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
         ExoPlayer.Builder(context).build()
     }
     DisposableEffect(player) {
-        onDispose { player.release() }
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                playing = isPlaying
+                if (isPlaying) playbackError = null
+            }
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                audioBuffering = playbackState == Player.STATE_BUFFERING
+                if (playbackState == Player.STATE_ENDED) playing = false
+            }
+            override fun onPlayerError(error: PlaybackException) {
+                playing = false
+                audioBuffering = false
+                playbackError = "تعذّر تشغيل هذا التسجيل. تحقق من الإنترنت أو جرّب قارئًا أو تسجيلاً آخر."
+            }
+        }
+        player.addListener(listener)
+        onDispose {
+            player.removeListener(listener)
+            player.release()
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -108,11 +132,29 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
     }
 
     fun playSelectedSurah() {
-        val media = MediaItem.fromUri("https://cdn.islamic.network/quran/audio-surah/128/${reciters[reciterIndex].first}/$selectedSurah.mp3")
+        playbackError = null
+        audioBuffering = true
+        val surahName = surahs.firstOrNull { it.number == selectedSurah }?.name ?: "السورة $selectedSurah"
+        val media = MediaItem.Builder()
+            .setUri("https://cdn.islamic.network/quran/audio-surah/128/${reciters[reciterIndex].first}/$selectedSurah.mp3")
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(surahName).setArtist(reciters[reciterIndex].second).build())
+            .build()
         player.setMediaItem(media)
         player.prepare()
         player.play()
-        playing = true
+    }
+
+    fun playDuaTrack(track: DuaAudioTrack, index: Int) {
+        playbackError = null
+        audioBuffering = true
+        val media = MediaItem.Builder()
+            .setUri(track.url)
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(track.title).setArtist(track.reader).build())
+            .build()
+        player.setMediaItem(media)
+        player.prepare()
+        player.play()
+        selectedDuaAudio = index
     }
 
     Column(
@@ -389,10 +431,17 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(20.dp))
                 Button(onClick = {
-                    if (playing && player.isPlaying) { player.pause(); playing = false }
-                    else { playSelectedSurah() }
+                    if (playing && player.isPlaying) player.pause()
+                    else playSelectedSurah()
                 }, colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)) {
-                    Text(if (playing && player.isPlaying) "إيقاف مؤقت" else "تشغيل التلاوة")
+                    Text(when {
+                        audioBuffering -> "جارٍ تحميل التلاوة..."
+                        playing -> "إيقاف مؤقت"
+                        else -> "▶ تشغيل التلاوة"
+                    })
+                }
+                playbackError?.let {
+                    Text(it, color = Color(0xFFB3261E), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
                 }
                 Spacer(Modifier.height(10.dp))
                 Text("يمكن اختيار أي سورة من القائمة. يحتاج الاستماع إلى اتصال بالإنترنت.",
@@ -577,19 +626,18 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                         )
                         Text("تلاوات الرقية الشرعية والأدعية الصوتية", color = IslamGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "اختر التسجيل لتشغيله داخل التطبيق. التسجيلات من مصادرها الأصلية وتحتاج إلى الإنترنت.",
+                            "اختر القسم ثم التسجيل. يظهر لك وضع التحميل أو التشغيل، وإذا تعذّر الصوت تظهر رسالة واضحة بدل زر لا يستجيب.",
                             color = IslamInk.copy(alpha = .72f), fontSize = 12.sp
                         )
+                        playbackError?.let {
+                            Text(it, color = Color(0xFFB3261E), fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
+                        }
                     }
                     items(duaAudioTracks) { track ->
                         val index = duaAudioTracks.indexOf(track)
                         Card(
                             Modifier.fillMaxWidth().clickable {
-                                player.setMediaItem(MediaItem.fromUri(track.url))
-                                player.prepare()
-                                player.play()
-                                selectedDuaAudio = index
-                                playing = true
+                                playDuaTrack(track, index)
                             },
                             colors = CardDefaults.cardColors(
                                 containerColor = if (selectedDuaAudio == index) Color(0xFFE4EFE7) else Color.White.copy(alpha = .94f)
@@ -599,7 +647,11 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                                 Text(track.title, color = IslamGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 Text(track.reader, color = IslamInk, fontSize = 13.sp)
                                 Text(
-                                    if (selectedDuaAudio == index && playing && player.isPlaying) "يعمل الآن  ·  اضغط للإعادة" else "▶ تشغيل التسجيل",
+                                    when {
+                                        selectedDuaAudio == index && audioBuffering -> "جارٍ تحميل الصوت..."
+                                        selectedDuaAudio == index && playing -> "يعمل الآن  ·  اضغط للإعادة"
+                                        else -> "▶ تشغيل التسجيل"
+                                    },
                                     color = IslamGold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)
                                 )
                                 Text(
