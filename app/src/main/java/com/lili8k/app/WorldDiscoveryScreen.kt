@@ -25,421 +25,344 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
 
 private val WorldBackground = Color(0xFF07101F)
 private val WorldAccent = Color(0xFF4B8DFF)
 private val WorldText = Color(0xFFF1F5FA)
+private val worldTabs = listOf("CHAÎNES", "FILMS", "SÉRIES", "ÉPISODES", "FAVORIS", "SOURCES")
 
-private data class WorldResult(
-    val id: String,
-    val title: String,
-    val details: String,
-    val summary: String,
-    val imageUrl: String?,
-    val webUrl: String
-)
-
-private data class OfficialFreeChannel(
-    val name: String,
-    val description: String,
-    val url: String
-)
-
-private val officialFreeChannels = listOf(
-    OfficialFreeChannel(
-        "EPTV — Télévision publique algérienne",
-        "Portail WebTV officiel de l'Établissement public de télévision.",
-        "https://www.entv.dz/ar/webtv"
-    ),
-    OfficialFreeChannel(
-        "TV1 — الأولى",
-        "Page officielle de la chaîne الأولى sur le site EPTV.",
-        "https://www.entv.dz/ar/tv1"
-    ),
-    OfficialFreeChannel(
-        "EPTV — YouTube officiel",
-        "Chaîne YouTube vérifiée de l'Établissement public de télévision.",
-        "https://www.youtube.com/@ChaineEPTV/live"
-    )
-)
-
-private fun openWorldUrl(context: android.content.Context, url: String) {
+private fun launchWorldUrl(context: android.content.Context, url: String, video: Boolean = false) {
     runCatching {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-    }
-}
-
-private fun searchTvMazeShows(query: String): List<WorldResult> {
-    val encoded = URLEncoder.encode(query, "UTF-8")
-    val connection = URL("https://api.tvmaze.com/search/shows?q=$encoded").openConnection() as HttpURLConnection
-    connection.requestMethod = "GET"
-    connection.connectTimeout = 12000
-    connection.readTimeout = 12000
-    connection.setRequestProperty("Accept", "application/json")
-    connection.setRequestProperty("User-Agent", "LILI8K-Android/0.3")
-    try {
-        if (connection.responseCode !in 200..299) {
-            throw IllegalStateException("Service séries indisponible : " + connection.responseCode)
-        }
-        val array = org.json.JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
-        return (0 until array.length()).mapNotNull { index ->
-            val show = array.optJSONObject(index)?.optJSONObject("show") ?: return@mapNotNull null
-            val image = show.optJSONObject("image")
-            val genresArray = show.optJSONArray("genres")
-            val genres = if (genresArray == null) "" else (0 until genresArray.length())
-                .map { genresArray.optString(it) }.joinToString(" · ")
-            val rawSummary = show.optString("summary", "")
-            WorldResult(
-                id = "tvmaze-" + show.optInt("id"),
-                title = show.optString("name", "Sans titre"),
-                details = listOf(show.optString("premiered", "").take(4), show.optString("status", ""), genres)
-                    .filter { it.isNotBlank() }.joinToString(" · "),
-                summary = rawSummary.replace(Regex("<[^>]*>"), " ")
-                    .replace("&amp;", "&").replace("&nbsp;", " ").trim(),
-                imageUrl = image?.optString("medium")?.takeIf { it.isNotBlank() && it != "null" },
-                webUrl = show.optString("url", "https://www.tvmaze.com")
-            )
-        }
-    } finally {
-        connection.disconnect()
-    }
-}
-
-private fun searchWikidataFilms(query: String): List<WorldResult> {
-    val safeQuery = query.replace("\\", "\\\\").replace("\"", "\\\"")
-    val sparql = """
-        SELECT ?item ?itemLabel ?itemDescription ?date ?image WHERE {
-          ?item wdt:P31/wdt:P279* wd:Q11424;
-                rdfs:label ?label.
-          FILTER(LANG(?label) = "fr" || LANG(?label) = "en" || LANG(?label) = "ar")
-          FILTER(CONTAINS(LCASE(STR(?label)), LCASE("$safeQuery")))
-          OPTIONAL { ?item wdt:P577 ?date. }
-          OPTIONAL { ?item wdt:P18 ?image. }
-          SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en,ar". }
-        }
-        LIMIT 25
-    """.trimIndent()
-    val encoded = URLEncoder.encode(sparql, "UTF-8")
-    val connection = URL("https://query.wikidata.org/sparql?query=$encoded&format=json")
-        .openConnection() as HttpURLConnection
-    connection.requestMethod = "GET"
-    connection.connectTimeout = 15000
-    connection.readTimeout = 20000
-    connection.setRequestProperty("Accept", "application/sparql-results+json")
-    connection.setRequestProperty("User-Agent", "LILI8K-Android/0.3 (film discovery)")
-    try {
-        if (connection.responseCode !in 200..299) {
-            throw IllegalStateException("Catalogue films indisponible : " + connection.responseCode)
-        }
-        val root = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-        val bindings = root.optJSONObject("results")?.optJSONArray("bindings") ?: return emptyList()
-        val seen = mutableSetOf<String>()
-        return (0 until bindings.length()).mapNotNull { index ->
-            val item = bindings.optJSONObject(index) ?: return@mapNotNull null
-            fun value(key: String): String = item.optJSONObject(key)?.optString("value", "").orEmpty()
-            val uri = value("item")
-            if (uri.isBlank() || !seen.add(uri)) return@mapNotNull null
-            val date = value("date").take(4)
-            val image = value("image").takeIf { it.isNotBlank() }
-                ?.replace("http://", "https://")
-            WorldResult(
-                id = uri.substringAfterLast('/'),
-                title = value("itemLabel").ifBlank { "Film sans titre" },
-                details = date,
-                summary = value("itemDescription"),
-                imageUrl = image,
-                webUrl = uri
-            )
-        }
-    } finally {
-        connection.disconnect()
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        if (video) intent.setDataAndType(Uri.parse(url), "video/*")
+        context.startActivity(intent)
     }
 }
 
 @Composable
 fun WorldDiscoveryScreen(onBack: () -> Unit) {
-    var activeCategory by remember { mutableStateOf("FILMS") }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("lili8k_world", android.content.Context.MODE_PRIVATE) }
+    val scope = rememberCoroutineScope()
+    var tab by remember { mutableStateOf("CHAÎNES") }
     var query by remember { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<WorldResult>>(emptyList()) }
+    var country by remember { mutableStateOf("DZ") }
+    var tmdbKey by remember { mutableStateOf(prefs.getString("tmdb_key", "").orEmpty()) }
+    var entries by remember { mutableStateOf<List<WorldEntry>>(emptyList()) }
+    var favorites by remember { mutableStateOf<List<WorldEntry>>(loadWorldFavorites(prefs)) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    var searched by remember { mutableStateOf(false) }
-    var resultFilter by remember { mutableStateOf("") }
-    var sortMode by remember { mutableStateOf("RELEVANCE") }
-    var searchRequestId by remember { mutableStateOf(0) }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val categories = listOf("FILMS", "SÉRIES", "CHAÎNES GRATUITES")
+    var status by remember { mutableStateOf("Sources prêtes à être actualisées.") }
+    var requestId by remember { mutableStateOf(0) }
 
-    Box(
-        modifier = Modifier.fillMaxSize().background(WorldBackground)
-            .padding(horizontal = 28.dp, vertical = 22.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("‹  RETOUR", color = WorldAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable { onBack() }.padding(vertical = 8.dp))
-                Spacer(Modifier.width(22.dp))
-                Text("LILI8K WORLD", color = WorldText, fontSize = 21.sp,
-                    fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("DÉCOUVREZ VOTRE UNIVERS", color = WorldText, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    when (activeCategory) {
-                        "FILMS" -> "Recherche de films via Wikidata."
-                        "SÉRIES" -> "Recherche de séries via TVmaze."
-                        else -> "Accès aux chaînes et portails officiels gratuits."
-                    },
-                    color = WorldText.copy(alpha = .72f), fontSize = 13.sp
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                categories.forEach { category ->
-                    val selected = activeCategory == category
-                    Box(
-                        modifier = Modifier.clip(RoundedCornerShape(20.dp))
-                            .background(if (selected) WorldAccent.copy(alpha = .16f) else Color.White.copy(alpha = .05f))
-                            .border(1.dp, if (selected) WorldAccent else Color.White.copy(alpha = .18f), RoundedCornerShape(20.dp))
-                            .clickable {
-                                searchRequestId++
-                                loading = false
-                                activeCategory = category
-                                error = ""
-                                results = emptyList()
-                                resultFilter = ""
-                                sortMode = "RELEVANCE"
-                                searched = false
-                                query = ""
-                            }
-                            .padding(horizontal = 13.dp, vertical = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(category, color = if (selected) WorldAccent else WorldText.copy(alpha = .82f),
-                            fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
+    fun runLoad(action: suspend () -> List<WorldEntry>) {
+        val id = requestId + 1
+        requestId = id
+        loading = true
+        error = ""
+        status = "Mise à jour des données…"
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) { action() }
+                if (requestId == id) {
+                    entries = result
+                    status = result.size.toString() + " élément(s) récupéré(s)."
+                    if (result.isEmpty()) error = "Aucun résultat. Vérifiez le filtre ou la disponibilité de la source."
                 }
-            }
-
-            if (activeCategory == "FILMS" || activeCategory == "SÉRIES") {
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = query, onValueChange = { query = it }, modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        label = { Text(if (activeCategory == "FILMS") "Nom du film" else "Nom de la série", color = WorldText.copy(alpha = .7f)) },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = WorldText, unfocusedTextColor = WorldText,
-                            focusedBorderColor = WorldAccent, unfocusedBorderColor = WorldText.copy(alpha = .35f),
-                            cursorColor = WorldAccent
-                        )
-                    )
-                    Button(
-                        onClick = {
-                            if (query.isBlank()) error = "Saisissez un titre pour lancer la recherche."
-                            else {
-                                loading = true
-                                error = ""
-                                searched = true
-                                results = emptyList()
-                                resultFilter = ""
-                                sortMode = "RELEVANCE"
-                                val requestedQuery = query.trim()
-                                val filmSearch = activeCategory == "FILMS"
-                                val requestId = searchRequestId + 1
-                                searchRequestId = requestId
-                                scope.launch {
-                                    try {
-                                        val fetchedResults = withContext(Dispatchers.IO) {
-                                            if (filmSearch) searchWikidataFilms(requestedQuery)
-                                            else searchTvMazeShows(requestedQuery)
-                                        }
-                                        if (searchRequestId == requestId) {
-                                            results = fetchedResults
-                                            if (fetchedResults.isEmpty()) error = "Aucun résultat trouvé."
-                                        }
-                                    } catch (exception: Exception) {
-                                        if (searchRequestId == requestId) {
-                                            error = exception.message ?: "Impossible de contacter le catalogue."
-                                        }
-                                    } finally {
-                                        if (searchRequestId == requestId) loading = false
-                                    }
-                                }
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = WorldAccent, contentColor = WorldBackground)
-                    ) { Text("RECHERCHER", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+            } catch (exception: Exception) {
+                if (requestId == id) {
+                    error = exception.message ?: "Source momentanément indisponible."
+                    status = "Échec de l'actualisation."
                 }
-
-                if (loading) {
-                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = WorldAccent)
-                    }
-                } else if (error.isNotBlank()) {
-                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        Text(error, color = WorldText.copy(alpha = .8f), fontSize = 13.sp)
-                    }
-                } else if (results.isNotEmpty()) {
-                    val filteredResults = results.filter { item ->
-                        val filter = resultFilter.trim()
-                        filter.isBlank() ||
-                            item.title.contains(filter, ignoreCase = true) ||
-                            item.details.contains(filter, ignoreCase = true) ||
-                            item.summary.contains(filter, ignoreCase = true)
-                    }
-                    val sortedResults = when (sortMode) {
-                        "TITLE" -> filteredResults.sortedBy { it.title.lowercase() }
-                        "YEAR" -> filteredResults.sortedByDescending { Regex("\\b(19|20)\\d{2}\\b").find(it.details)?.value?.toIntOrNull() ?: 0 }
-                        else -> filteredResults
-                    }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
-                            value = resultFilter,
-                            onValueChange = { resultFilter = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            label = { Text("Filtrer par titre, année ou genre", color = WorldText.copy(alpha = .7f)) },
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = WorldText, unfocusedTextColor = WorldText,
-                                focusedBorderColor = WorldAccent, unfocusedBorderColor = WorldText.copy(alpha = .35f),
-                                cursorColor = WorldAccent
-                            )
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            listOf("RELEVANCE" to "PERTINENCE", "TITLE" to "TITRE A-Z", "YEAR" to "ANNEE ↓").forEach { (mode, label) ->
-                                val selected = sortMode == mode
-                                Box(
-                                    Modifier.clip(RoundedCornerShape(16.dp))
-                                        .background(if (selected) WorldAccent.copy(alpha = .16f) else Color.White.copy(alpha = .05f))
-                                        .border(1.dp, if (selected) WorldAccent else Color.White.copy(alpha = .16f), RoundedCornerShape(16.dp))
-                                        .clickable { sortMode = mode }
-                                        .padding(horizontal = 10.dp, vertical = 7.dp)
-                                ) {
-                                    Text(label, color = if (selected) WorldAccent else WorldText.copy(alpha = .78f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                "${sortedResults.size} / ${results.size} résultat(s)",
-                                color = WorldAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold
-                            )
-                            if (resultFilter.isNotBlank()) {
-                                Text(
-                                    "EFFACER LE FILTRE",
-                                    color = WorldAccent,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clickable { resultFilter = "" }.padding(6.dp)
-                                )
-                            }
-                        }
-                        if (sortedResults.isEmpty()) {
-                            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                                Text("Aucun résultat ne correspond à ce filtre.", color = WorldText.copy(alpha = .75f), fontSize = 13.sp)
-                            }
-                        } else {
-                            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                items(sortedResults, key = { it.id }) { item ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                    .background(Color.White.copy(alpha = .055f))
-                                    .clickable { openWorldUrl(context, item.webUrl) }
-                                    .padding(10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                if (item.imageUrl != null) {
-                                    AsyncImage(model = item.imageUrl, contentDescription = item.title,
-                                        modifier = Modifier.width(76.dp).height(108.dp).clip(RoundedCornerShape(8.dp)),
-                                        contentScale = ContentScale.Crop)
-                                } else {
-                                    Box(Modifier.width(76.dp).height(108.dp).clip(RoundedCornerShape(8.dp))
-                                        .background(Color.White.copy(alpha = .08f)), contentAlignment = Alignment.Center) {
-                                        Text("LILI8K", color = WorldAccent, fontSize = 10.sp)
-                                    }
-                                }
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Text(item.title, color = WorldText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                    if (item.details.isNotBlank()) Text(item.details, color = WorldAccent, fontSize = 10.sp)
-                                    if (item.summary.isNotBlank()) {
-                                        val summary = item.summary.take(260) + if (item.summary.length > 260) "…" else ""
-                                        Text(summary, color = WorldText.copy(alpha = .72f), fontSize = 11.sp, maxLines = 4)
-                                    }
-                                    Text(
-                                        if (activeCategory == "FILMS") "Ouvrir la fiche Wikidata ↗" else "Ouvrir la fiche TVmaze ↗",
-                                        color = WorldAccent, fontSize = 10.sp
-                                    )
-                                }
-                            }
-                        }
-                            }
-                        }
-                    }
-                } else {
-                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        Text(if (searched) "Aucun contenu à afficher." else "Recherchez un titre pour afficher les fiches réelles.",
-                            color = WorldText.copy(alpha = .7f), fontSize = 13.sp)
-                    }
-                }
-                Text(
-                    if (activeCategory == "FILMS")
-                        "Métadonnées : Wikidata · Les fiches ne donnent aucun droit de diffusion."
-                    else
-                        "Métadonnées séries : TVmaze · CC BY-SA · Aucun flux vidéo n'est fourni.",
-                    color = WorldText.copy(alpha = .45f), fontSize = 9.sp
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(officialFreeChannels, key = { it.name }) { channel ->
-                        Column(
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                .background(Color.White.copy(alpha = .055f))
-                                .border(1.dp, Color.White.copy(alpha = .10f), RoundedCornerShape(14.dp))
-                                .clickable { openWorldUrl(context, channel.url) }
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            Text(channel.name, color = WorldText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                            Text(channel.description, color = WorldText.copy(alpha = .7f), fontSize = 11.sp)
-                            Text("OUVRIR LA SOURCE OFFICIELLE ↗", color = WorldAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-                Text(
-                    "Liens officiels EPTV. La disponibilité du direct dépend du diffuseur et des droits de chaque programme.",
-                    color = WorldText.copy(alpha = .45f), fontSize = 9.sp
-                )
+            } finally {
+                if (requestId == id) loading = false
             }
         }
     }
+
+    fun refreshCurrent() {
+        when (tab) {
+            "CHAÎNES" -> runLoad { loadWorldChannels(country, query) }
+            "FILMS" -> if (query.isNotBlank()) runLoad { searchWorldMovies(query, tmdbKey) }
+                else if (tmdbKey.isNotBlank()) runLoad { loadTmdbTrending(tmdbKey) }
+                else {
+                    entries = emptyList()
+                    error = "أدخل اسم فيلم للبحث، أو أضف مفتاح TMDB لعرض الأكثر رواجًا تلقائيًا."
+                }
+            "SÉRIES" -> if (query.isNotBlank()) runLoad { searchWorldShows(query) }
+                else {
+                    entries = emptyList()
+                    error = "أدخل اسم مسلسل للبحث في الكتالوج العالمي."
+                }
+            "ÉPISODES" -> runLoad { loadWorldEpisodes(country) }
+            "FAVORIS" -> {
+                entries = favorites
+                error = if (favorites.isEmpty()) "أضف القنوات والأفلام والمسلسلات إلى المفضلة." else ""
+            }
+            else -> {
+                entries = emptyList()
+                error = ""
+            }
+        }
+    }
+
+    LaunchedEffect(tab) {
+        query = ""
+        error = ""
+        if (tab != "SOURCES") refreshCurrent()
+    }
+
+    fun toggleFavorite(entry: WorldEntry) {
+        val updated = if (favorites.any { it.id == entry.id }) favorites.filterNot { it.id == entry.id }
+            else favorites + entry
+        favorites = updated
+        prefs.edit().putString("favorites", JSONArray().apply {
+            updated.forEach { item ->
+                put(JSONObject().apply {
+                    put("id", item.id); put("title", item.title); put("details", item.details)
+                    put("summary", item.summary); put("image", item.imageUrl ?: "")
+                    put("url", item.actionUrl); put("kind", item.kind); put("country", item.country)
+                })
+            }
+        }.toString()).apply()
+        if (tab == "FAVORIS") entries = updated
+    }
+
+    Box(
+        modifier = androidx.compose.ui.Modifier.fillMaxSize().background(WorldBackground)
+            .padding(horizontal = 24.dp, vertical = 18.dp)
+    ) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("‹  RETOUR", color = WorldAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { onBack() }.padding(vertical = 8.dp))
+                Spacer(Modifier.width(18.dp))
+                Text("LILI8K WORLD", color = WorldText, fontSize = 21.sp,
+                    fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Spacer(Modifier.weight(1f))
+                Text(status, color = WorldText.copy(alpha = .55f), fontSize = 9.sp, maxLines = 1)
+            }
+            Text("CENTRE MONDIAL DE DÉCOUVERTE", color = WorldText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                worldTabs.forEach { item ->
+                    val selected = tab == item
+                    Box(
+                        Modifier.clip(RoundedCornerShape(18.dp))
+                            .background(if (selected) WorldAccent.copy(alpha = .2f) else Color.White.copy(alpha = .05f))
+                            .border(1.dp, if (selected) WorldAccent else Color.White.copy(alpha = .16f), RoundedCornerShape(18.dp))
+                            .clickable { tab = item }
+                            .padding(horizontal = 10.dp, vertical = 9.dp)
+                    ) {
+                        Text(item, color = if (selected) WorldAccent else WorldText.copy(alpha = .8f),
+                            fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            if (tab == "SOURCES") {
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    item {
+                        Text("CATALOGUES ET SERVICES", color = WorldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("Les sources ouvertes fonctionnent sans compte. TMDB nécessite une clé API personnelle pour le contenu tendance et la recherche enrichie.",
+                            color = WorldText.copy(alpha = .72f), fontSize = 11.sp)
+                    }
+                    item {
+                        OutlinedTextField(
+                            value = tmdbKey, onValueChange = { tmdbKey = it },
+                            modifier = Modifier.fillMaxWidth(), singleLine = true,
+                            label = { Text("Clé API TMDB (facultative)", color = WorldText.copy(alpha = .7f)) },
+                            colors = worldFieldColors()
+                        )
+                        Button(onClick = {
+                            prefs.edit().putString("tmdb_key", tmdbKey.trim()).apply()
+                            status = if (tmdbKey.isBlank()) "Clé TMDB supprimée." else "Clé TMDB enregistrée sur cet appareil."
+                        }, colors = ButtonDefaults.buttonColors(containerColor = WorldAccent, contentColor = WorldBackground)) {
+                            Text("ENREGISTRER LA CLÉ")
+                        }
+                    }
+                    item { WorldSourceRow("IPTV-org", "Chaînes publiques et flux déclarés par la communauté.", "https://github.com/iptv-org/api") }
+                    item { WorldSourceRow("TVmaze", "Recherche de séries et calendrier d'épisodes.", "https://www.tvmaze.com/api") }
+                    item { WorldSourceRow("TMDB", "Films tendance, affiches et métadonnées après configuration de la clé API.", "https://developer.themoviedb.org/") }
+                    item { WorldSourceRow("Wikidata", "Métadonnées de films en solution de repli, sans flux vidéo.", "https://query.wikidata.org/") }
+                    item { WorldSourceRow("Stremio", "Catalogue et flux uniquement via les extensions compatibles et autorisées.", "https://stremio.github.io/stremio-addon-sdk/") }
+                    item { WorldSourceRow("Watchmode", "Disponibilité par plateforme : intégration à activer après obtention d'une clé API.", "https://api.watchmode.com/docs") }
+                    item {
+                        Text("Les catalogues ne garantissent pas les droits de diffusion. Les flux ne sont ouverts que si une URL est fournie par la source; certains liens peuvent être géobloqués ou indisponibles.",
+                            color = WorldText.copy(alpha = .48f), fontSize = 9.sp)
+                    }
+                }
+            } else {
+                if (tab == "CHAÎNES" || tab == "ÉPISODES") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = country, onValueChange = { country = it.uppercase().take(2) },
+                            modifier = Modifier.width(105.dp), singleLine = true,
+                            label = { Text("Pays ISO", color = WorldText.copy(alpha = .7f)) },
+                            colors = worldFieldColors()
+                        )
+                        if (tab == "CHAÎNES") {
+                            OutlinedTextField(value = query, onValueChange = { query = it },
+                                modifier = Modifier.weight(1f), singleLine = true,
+                                label = { Text("Nom de la chaîne", color = WorldText.copy(alpha = .7f)) },
+                                colors = worldFieldColors())
+                        } else {
+                            Text("Calendrier du jour", color = WorldText.copy(alpha = .7f), fontSize = 11.sp,
+                                modifier = Modifier.weight(1f))
+                        }
+                        Button(onClick = { refreshCurrent() },
+                            colors = ButtonDefaults.buttonColors(containerColor = WorldAccent, contentColor = WorldBackground)) {
+                            Text("ACTUALISER", fontSize = 9.sp)
+                        }
+                    }
+                } else if (tab == "FILMS" || tab == "SÉRIES") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = query, onValueChange = { query = it },
+                            modifier = Modifier.weight(1f), singleLine = true,
+                            label = { Text(if (tab == "FILMS") "Titre du film" else "Titre de la série", color = WorldText.copy(alpha = .7f)) },
+                            colors = worldFieldColors()
+                        )
+                        Button(onClick = { refreshCurrent() },
+                            colors = ButtonDefaults.buttonColors(containerColor = WorldAccent, contentColor = WorldBackground)) {
+                            Text("RECHERCHER", fontSize = 9.sp)
+                        }
+                    }
+                    if (tab == "FILMS" && tmdbKey.isBlank()) {
+                        Text("Sans clé TMDB, la recherche utilise Wikidata. Pour les tendances automatiques, configurez TMDB dans SOURCES.",
+                            color = WorldText.copy(alpha = .52f), fontSize = 9.sp)
+                    }
+                } else if (tab == "FAVORIS") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("VOS ÉLÉMENTS ENREGISTRÉS", color = WorldAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text("EFFACER TOUT", color = WorldText.copy(alpha = .65f), fontSize = 9.sp,
+                            modifier = Modifier.clickable {
+                                favorites = emptyList()
+                                entries = emptyList()
+                                prefs.edit().remove("favorites").apply()
+                            }.padding(6.dp))
+                    }
+                }
+
+                if (loading) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = WorldAccent)
+                    }
+                } else if (error.isNotBlank()) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text(error, color = WorldText.copy(alpha = .78f), fontSize = 12.sp)
+                    }
+                } else if (entries.isEmpty()) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text("Aucun élément à afficher. Actualisez ou lancez une recherche.",
+                            color = WorldText.copy(alpha = .65f), fontSize = 12.sp)
+                    }
+                } else {
+                    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        items(entries, key = { it.id }) { entry ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                    .background(Color.White.copy(alpha = .055f))
+                                    .border(1.dp, Color.White.copy(alpha = .08f), RoundedCornerShape(12.dp))
+                                    .padding(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (entry.imageUrl != null) {
+                                    AsyncImage(entry.imageUrl, contentDescription = entry.title,
+                                        modifier = Modifier.width(if (entry.kind == "CHANNEL") 64.dp else 72.dp)
+                                            .height(if (entry.kind == "CHANNEL") 64.dp else 96.dp)
+                                            .clip(RoundedCornerShape(7.dp)),
+                                        contentScale = ContentScale.Crop)
+                                } else {
+                                    Box(Modifier.width(64.dp).height(64.dp).background(Color.White.copy(alpha = .08f),
+                                        RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+                                        Text("LILI8K", color = WorldAccent, fontSize = 9.sp)
+                                    }
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(entry.title, color = WorldText, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                                    if (entry.details.isNotBlank()) Text(entry.details, color = WorldAccent, fontSize = 9.sp, maxLines = 2)
+                                    if (entry.summary.isNotBlank()) Text(entry.summary.take(190),
+                                        color = WorldText.copy(alpha = .7f), fontSize = 10.sp, maxLines = 3)
+                                    Text(
+                                        if (entry.kind == "CHANNEL") "OUVRIR LE FLUX ↗" else "OUVRIR LA FICHE ↗",
+                                        color = WorldAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.clickable { launchWorldUrl(context, entry.actionUrl, entry.kind == "CHANNEL") }
+                                            .padding(vertical = 4.dp)
+                                    )
+                                }
+                                Text(
+                                    if (favorites.any { it.id == entry.id }) "★" else "☆",
+                                    color = WorldAccent, fontSize = 22.sp,
+                                    modifier = Modifier.clickable { toggleFavorite(entry) }.padding(6.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                Text("Données externes actualisées à la demande. Les flux dépendent de leur diffuseur et peuvent être indisponibles selon le pays.",
+                    color = WorldText.copy(alpha = .4f), fontSize = 8.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun worldFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = WorldText, unfocusedTextColor = WorldText,
+    focusedBorderColor = WorldAccent, unfocusedBorderColor = WorldText.copy(alpha = .35f),
+    cursorColor = WorldAccent
+)
+
+@Composable
+private fun WorldSourceRow(name: String, description: String, url: String) {
+    val context = LocalContext.current
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+            .background(Color.White.copy(alpha = .05f)).clickable { launchWorldUrl(context, url) }
+            .padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(name, color = WorldText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(description, color = WorldText.copy(alpha = .7f), fontSize = 10.sp)
+        Text("DOCUMENTATION ↗", color = WorldAccent, fontSize = 9.sp)
+    }
+}
+
+private fun loadWorldFavorites(prefs: android.content.SharedPreferences): List<WorldEntry> {
+    val raw = prefs.getString("favorites", null) ?: return emptyList()
+    return runCatching {
+        val array = JSONArray(raw)
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            WorldEntry(
+                id = item.optString("id"), title = item.optString("title"),
+                details = item.optString("details"), summary = item.optString("summary"),
+                imageUrl = item.optString("image").takeIf { it.startsWith("http") },
+                actionUrl = item.optString("url"), kind = item.optString("kind"),
+                country = item.optString("country")
+            )
+        }
+    }.getOrDefault(emptyList())
 }
