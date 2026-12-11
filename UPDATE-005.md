@@ -21,3 +21,16 @@ GitHub Actions runs unit tests and assembles the debug APK. A successful CI buil
 - Test Quran text loading, all reciter audio URLs, prayer-time responses, Arabic layout and remote-control navigation on an Android TV and a phone.
 - The prayer-time city is currently entered manually; automatic device location and prayer notifications are not included in this first implementation.
 - Book resources open from their source websites; they are not bundled for offline reading.
+
+- Added a dedicated **الدعاء والرقية** tab inside LILI ISLAM.
+- Added selected Quranic and Prophetic supplication texts for healing and general dua.
+- Added six Arabic ruqyah recitations attributed by IslamHouse to Nasser Al-Qatami, Faris Abbad, Ahmed Al-Ajmi, Mishary Al-Afasy, Saad Al-Ghamdi, and Yasser Al-Dosari.
+- Added four audio parts of the reading **الدعاء ويليه العلاج بالرقى من الكتاب والسنة**.
+- Each recording has an in-app ExoPlayer stream action and a link to its source page for attribution.
+- App version: 0.4.1 (versionCode 14).
+
+## Dua and ruqyah audio validation
+- Recording metadata and direct audio URLs were obtained from the corresponding IslamHouse Arabic audio pages.
+- Direct playback from the app has not yet been verified on a real Android device; network playback and remote-control behavior remain part of the next CI/device test.
+- Recordings are streamed from their original hosts and are not copied into the LILI8K repository.
+- The phrase «دعاء المارد» needs clarification before adding a matching item; it has not been guessed or inserted.
