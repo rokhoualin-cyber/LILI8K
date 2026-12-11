@@ -87,11 +87,13 @@ jobs:
         uses: actions/checkout@v4
       - name: Deploy Worker and provision SQLite Durable Object
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --config cloudflare/lili8k-subscription-relay/wrangler.jsonc
+          wranglerVersion: "4"
+          workingDirectory: cloudflare/lili8k-subscription-relay
+          command: deploy
       - name: Explain skipped deployment
         if: ${{ env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == '' }}
         run: echo "Cloudflare deployment skipped. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as GitHub Actions repository secrets to enable automatic deployment."
