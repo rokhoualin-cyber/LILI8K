@@ -40,7 +40,7 @@ private val IslamGold = Color(0xFFB58A45)
 
 private data class QuranSurah(val number: Int, val name: String, val englishName: String, val verses: Int)
 private data class QuranAyah(val number: Int, val text: String)
-private data class PrayerTime(val name: String, val time: String)
+internal data class PrayerTime(val name: String, val time: String)
 private data class DuaAudioTrack(val title: String, val reader: String, val url: String, val sourceUrl: String)
 
 @Composable
@@ -225,8 +225,11 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
                         Text("مواقيت الصلاة ومنبّه الأذان", color = IslamInk, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        OutlinedTextField(value = city, onValueChange = { city = it },
-                            label = { Text("المدينة") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = city, onValueChange = {
+                            city = it
+                            context.getSharedPreferences("lili8k_prayer_preferences", android.content.Context.MODE_PRIVATE)
+                                .edit().putString("city", it).apply()
+                        }, label = { Text("المدينة") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         Button(
                             onClick = { prayerLoading = true; prayerError = null },
                             colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)
@@ -236,6 +239,9 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                                 try {
                                     val loaded = withContext(Dispatchers.IO) { loadPrayerTimes(city.trim()) }
                                     prayerTimes = loaded
+                                    context.getSharedPreferences("lili8k_prayer_preferences", android.content.Context.MODE_PRIVATE)
+                                        .edit().putString("city", city.trim()).apply()
+                                    PrayerAlarmRefreshWorker.schedule(context)
                                     loaded.forEach { item ->
                                         val alarm = PrayerAlarmScheduler.prayers.firstOrNull { it.name == item.name }
                                         if (alarm != null && prayerAlarmEnabled[alarm.id] == true) {
@@ -564,11 +570,11 @@ private fun loadSurahAyahs(number: Int): List<QuranAyah> {
     }
 }
 
-private fun loadPrayerTimes(city: String): List<PrayerTime> {
+internal fun loadPrayerTimes(city: String): List<PrayerTime> {
     require(city.isNotBlank()) { "City is required" }
     val encodedCity = URLEncoder.encode(city, "UTF-8")
     val date = SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date())
-    val root = getJson("https://api.aladhan.com/v1/timingsByCity/$date?city=$encodedCity&country=Algeria&method=3")
+    val root = getJson("https://api.aladhan.com/v1/timingsByCity/$date?city=$encodedCity&country=Algeria&method=19")
     val timings = root.getJSONObject("data").getJSONObject("timings")
     return listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha").map { key ->
         PrayerTime(when (key) {
