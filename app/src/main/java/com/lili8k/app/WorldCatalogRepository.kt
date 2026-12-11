@@ -22,7 +22,9 @@ internal data class WorldEntry(
     val kind: String,
     val country: String = "",
     val guideUrl: String? = null,
-    val guideChannelId: String? = null
+    val guideChannelId: String? = null,
+    val referrer: String? = null,
+    val userAgent: String? = null
 )
 
 private fun worldGet(url: String, accept: String = "application/json", apiKey: String = ""): String {
@@ -52,6 +54,8 @@ internal fun loadWorldChannels(countryCode: String = "", query: String = ""): Li
     val guideJson = JSONArray(worldGet("https://iptv-org.github.io/api/guides.json"))
     val streams = HashMap<String, String>()
     val streamLabels = HashMap<String, String>()
+    val streamReferrers = HashMap<String, String>()
+    val streamAgents = HashMap<String, String>()
     for (index in 0 until streamJson.length()) {
         val stream = streamJson.optJSONObject(index) ?: continue
         val channelId = stream.optString("channel")
@@ -64,6 +68,8 @@ internal fun loadWorldChannels(countryCode: String = "", query: String = ""): Li
                 !labelText.contains("Geo-blocked"))) {
             streams[channelId] = streamUrl
             streamLabels[channelId] = labelText
+            streamReferrers[channelId] = stream.optString("referrer")
+            streamAgents[channelId] = stream.optString("user_agent")
         }
     }
     val logos = HashMap<String, String>()
@@ -114,7 +120,9 @@ internal fun loadWorldChannels(countryCode: String = "", query: String = ""): Li
                 kind = "CHANNEL",
                 country = countryId,
                 guideUrl = guides[id],
-                guideChannelId = id
+                guideChannelId = id,
+                referrer = streamReferrers[id]?.takeIf { it.isNotBlank() },
+                userAgent = streamAgents[id]?.takeIf { it.isNotBlank() }
             )
         )
         if (output.size >= 350) break
@@ -337,13 +345,12 @@ internal fun searchWorldAvailability(query: String, apiKey: String, region: Stri
         val id = candidate.optInt("id")
         if (id <= 0) continue
         val title = candidate.optString("name").ifBlank { candidate.optString("title") }
-        val sourcesRoot = runCatching {
-            JSONObject(worldGet(
+        val sources = runCatching {
+            JSONArray(worldGet(
                 "https://api.watchmode.com/v1/title/" + id + "/sources/?regions=" +
                     worldEncode(region.ifBlank { "DZ" }), apiKey = apiKey
             ))
-        }.getOrNull()
-        val sources = sourcesRoot?.optJSONArray("sources") ?: JSONArray()
+        }.getOrNull() ?: JSONArray()
         val labels = ArrayList<String>()
         var firstUrl = ""
         for (sourceIndex in 0 until sources.length()) {
