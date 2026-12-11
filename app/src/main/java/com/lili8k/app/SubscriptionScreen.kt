@@ -687,7 +687,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     // Keep the bitmap dimensions identical to the encoded matrix.
                     // Previously a 640x640 QR matrix was cropped into a 480x480 bitmap,
                     // cutting off the right and bottom edges and making scans fail.
-                    val matrix = QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 480, 480)
+                    val matrix = QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 640, 640)
                     val qrWidth = matrix.width
                     val qrHeight = matrix.height
                     qrBitmap = Bitmap.createBitmap(qrWidth, qrHeight, Bitmap.Config.ARGB_8888).also { bitmap ->
