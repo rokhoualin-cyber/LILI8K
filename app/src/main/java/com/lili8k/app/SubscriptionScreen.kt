@@ -684,10 +684,20 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     qrServer = serverInstance
                     val url = "http://$ip:8765/?token=$token"
                     qrUrl = url
-                    val matrix = QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 640, 640)
-                    qrBitmap = Bitmap.createBitmap(480, 480, Bitmap.Config.RGB_565).also { bitmap ->
-                        for (x in 0 until 480) for (y in 0 until 480) {
-                            bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                    // Keep the bitmap dimensions identical to the encoded matrix.
+                    // Previously a 640x640 QR matrix was cropped into a 480x480 bitmap,
+                    // cutting off the right and bottom edges and making scans fail.
+                    val matrix = QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 480, 480)
+                    val qrWidth = matrix.width
+                    val qrHeight = matrix.height
+                    qrBitmap = Bitmap.createBitmap(qrWidth, qrHeight, Bitmap.Config.ARGB_8888).also { bitmap ->
+                        for (y in 0 until qrHeight) {
+                            for (x in 0 until qrWidth) {
+                                bitmap.setPixel(
+                                    x, y,
+                                    if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+                                )
+                            }
                         }
                     }
                     qrMessage = "QR prêt. Le téléphone doit être sur le même Wi-Fi."
