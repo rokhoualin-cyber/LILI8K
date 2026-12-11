@@ -150,35 +150,153 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
 
         when (tab) {
             "المصحف" -> {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("السورة", color = IslamInk, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(10.dp))
-                    Box {
-                        Button(onClick = { menuExpanded = true }, colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)) {
-                            Text(surahs.firstOrNull { it.number == selectedSurah }?.name ?: "اختر السورة")
+                var surahSearch by remember { mutableStateOf("") }
+                var fontSize by remember { mutableIntStateOf(27) }
+                var showSurahPicker by remember { mutableStateOf(false) }
+                val readerPrefs = remember {
+                    context.getSharedPreferences("lili8k_quran_reader", android.content.Context.MODE_PRIVATE)
+                }
+                val savedSurah = readerPrefs.getInt("saved_surah", 1)
+                val currentSurah = surahs.firstOrNull { it.number == selectedSurah }
+                val filteredSurahs = surahs.filter {
+                    surahSearch.isBlank() ||
+                        it.name.contains(surahSearch.trim(), ignoreCase = true) ||
+                        it.englishName.contains(surahSearch.trim(), ignoreCase = true) ||
+                        it.number.toString() == surahSearch.trim()
+                }
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Card(
+                        Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF173F32))
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text("۞  الْقُرْآنُ الْكَرِيمُ  ۞", color = Color(0xFFE2C27C),
+                                fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                            Text("مصحفك للقراءة والتدبّر", color = Color(0xFFF6EEDC), fontSize = 12.sp)
+                            Text(currentSurah?.name ?: "اختر السورة", color = Color.White,
+                                fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Text(currentSurah?.let { "السورة \u0024{it.number}  •  \u0024{it.verses} آية" } ?: "114 سورة",
+                                color = Color(0xFFE2C27C), fontSize = 11.sp)
                         }
-                        DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                            surahs.forEach { s ->
-                                DropdownMenuItem(
-                                    text = { Text("${s.number}. ${s.name}") },
-                                    onClick = { player.pause(); selectedSurah = s.number; menuExpanded = false; playing = false }
-                                )
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(onClick = { showSurahPicker = true }, modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(13.dp)) { Text("☷  فهرس السور", maxLines = 1) }
+                        OutlinedButton(onClick = {
+                            selectedSurah = savedSurah.coerceIn(1, 114)
+                            player.pause(); playing = false
+                        }, shape = RoundedCornerShape(13.dp)) { Text("↶ آخر موضع") }
+                    }
+                    if (showSurahPicker) {
+                        AlertDialog(
+                            onDismissRequest = { showSurahPicker = false; surahSearch = "" },
+                            title = { Text("فهرس القرآن الكريم", color = IslamGreen, fontWeight = FontWeight.Bold) },
+                            text = {
+                                Column {
+                                    OutlinedTextField(value = surahSearch, onValueChange = { surahSearch = it },
+                                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                                        label = { Text("ابحث باسم السورة أو رقمها") })
+                                    Spacer(Modifier.height(8.dp))
+                                    LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                                        items(filteredSurahs, key = { it.number }) { s ->
+                                            Text(
+                                                "\u0024{s.number}.  \u0024{s.name}     •     \u0024{s.verses} آية",
+                                                color = if (s.number == selectedSurah) IslamGold else IslamInk,
+                                                fontWeight = if (s.number == selectedSurah) FontWeight.Bold else FontWeight.Medium,
+                                                modifier = Modifier.fillMaxWidth().clickable {
+                                                    player.pause(); playing = false
+                                                    selectedSurah = s.number
+                                                    showSurahPicker = false; surahSearch = ""
+                                                    readerPrefs.edit().putInt("last_surah", s.number).apply()
+                                                }.padding(vertical = 10.dp, horizontal = 5.dp)
+                                            )
+                                            Divider(color = IslamGold.copy(alpha = .22f))
+                                        }
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { showSurahPicker = false; surahSearch = "" }) {
+                                    Text("إغلاق", color = IslamGreen)
+                                }
+                            },
+                            containerColor = IslamBg
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(enabled = selectedSurah > 1,
+                            onClick = { selectedSurah--; player.pause(); playing = false }) {
+                            Text("السورة السابقة", color = IslamGreen)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = { fontSize = (fontSize - 2).coerceAtLeast(20) }) {
+                                Text("A−", color = IslamGreen, fontWeight = FontWeight.Bold)
+                            }
+                            TextButton(onClick = { fontSize = (fontSize + 2).coerceAtMost(38) }) {
+                                Text("A+", color = IslamGreen, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        TextButton(enabled = selectedSurah < 114,
+                            onClick = { selectedSurah++; player.pause(); playing = false }) {
+                            Text("السورة التالية", color = IslamGreen)
+                        }
+                    }
+                    if (loading) {
+                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = IslamGreen)
+                        }
+                    } else if (error != null) {
+                        Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center) {
+                            Text(error.orEmpty(), color = Color(0xFF9D382F), textAlign = TextAlign.Center)
+                            Button(onClick = { selectedSurah = selectedSurah },
+                                colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)) {
+                                Text("إعادة المحاولة")
+                            }
+                        }
+                    } else {
+                        Card(Modifier.fillMaxWidth().weight(1f), shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFCF3))) {
+                            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("۞  بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ  ۞", color = IslamGold,
+                                    fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp))
+                                Divider(color = IslamGold.copy(alpha = .55f), thickness = 1.dp)
+                                LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(vertical = 12.dp)) {
+                                    item {
+                                        Text(
+                                            ayahs.joinToString("  ") { ayah -> "\u0024{ayah.text}  ۞\u0024{ayah.number}۞" },
+                                            color = Color(0xFF26382F), fontSize = fontSize.sp,
+                                            lineHeight = (fontSize * 1.95f).sp, textAlign = TextAlign.Justify,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                }
+                                Divider(color = IslamGold.copy(alpha = .55f), thickness = 1.dp)
+                                Text("۞  صدق الله العظيم  ۞", color = IslamGold, fontSize = 13.sp,
+                                    modifier = Modifier.padding(top = 8.dp))
                             }
                         }
                     }
-                }
-                Spacer(Modifier.height(8.dp))
-                if (loading) CircularProgressIndicator(color = IslamGreen)
-                error?.let { Text(it, color = Color(0xFF9D382F), fontSize = 13.sp) }
-                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(ayahs) { ayah ->
-                        Card(colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .88f))) {
-                            Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                                Text(ayah.text, color = IslamInk, fontSize = 23.sp, lineHeight = 42.sp,
-                                    textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
-                                Text("﴿ ${ayah.number} ﴾", color = IslamGold, fontSize = 13.sp,
-                                    modifier = Modifier.align(Alignment.Start))
-                            }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = {
+                            readerPrefs.edit().putInt("saved_surah", selectedSurah)
+                                .putInt("last_surah", selectedSurah).apply()
+                        }, modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = IslamGreen),
+                            shape = RoundedCornerShape(13.dp)) { Text("☆  حفظ موضع القراءة") }
+                        OutlinedButton(onClick = {
+                            if (playing && player.isPlaying) { player.pause(); playing = false }
+                            else { playSelectedSurah() }
+                        }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(13.dp)) {
+                            Text(if (playing && player.isPlaying) "إيقاف التلاوة" else "▶ استمع للسورة")
                         }
                     }
                 }
