@@ -104,6 +104,8 @@ private fun LiliHome() {
         }
     }
     LaunchedEffect(Unit) {
+        // Keep the update dialog off the 7-second intro animation.
+        delay(7_500)
         updateInfo = withContext(Dispatchers.IO) { fetchLatestLiliUpdate(BuildConfig.VERSION_NAME) }
     }
     var backgroundIndex by remember {
