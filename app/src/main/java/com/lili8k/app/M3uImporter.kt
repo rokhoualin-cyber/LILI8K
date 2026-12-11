@@ -50,7 +50,7 @@ object M3uImporter {
         var redirects = 0
         while (true) {
             val connection = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15000
+                connectTimeout = 30000
                 readTimeout = 20000
                 requestMethod = "GET"
                 setRequestProperty("User-Agent", "LILI8K/0.3 Android")
