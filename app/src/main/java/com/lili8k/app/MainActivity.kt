@@ -351,7 +351,7 @@ private fun LiliHome() {
                             ) {
                                 val platforms = listOf(
                                     "NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV",
-                                    "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE"
+                                    "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE", "OSN+", "CANAL+"
                                 )
                                 platforms.forEach { name ->
                                     var logoFailed by remember(name) { mutableStateOf(false) }
@@ -460,6 +460,8 @@ private fun streamingLogoUrl(name: String): String {
         "PEACOCK" -> "peacock"
         "CRUNCHYROLL" -> "crunchyroll"
         "YOUTUBE" -> "youtube"
+        "OSN+" -> return "https://commons.wikimedia.org/wiki/Special:FilePath/OSN%2B_logo.svg"
+        "CANAL+" -> return "https://thumb.canalplus.pro/http/unsafe/%7BresolutionXY%7D/filters%3Aquality%28%7BimageQualityPercentage%7D%29/canalplus-cdn.canal-plus.io/p1/channel/40052/canal-ouah/CHN43FN/CHN43FN_301_29082023"
         else -> return ""
     }
     val color = when (name) {
@@ -488,6 +490,8 @@ private fun streamingLogoFallbackMark(name: String): String = when (name.upperca
     "PEACOCK" -> "●"
     "CRUNCHYROLL" -> "◉"
     "YOUTUBE" -> "▶"
+    "OSN+" -> "OSN+"
+    "CANAL+" -> "CANAL+"
     else -> "•"
 }
 
@@ -501,6 +505,8 @@ internal fun streamingBrandColor(name: String): Color = when (name.uppercase()) 
     "HULU" -> Color(0xFF1CE783)
     "PEACOCK" -> Color(0xFFFFB44A)
     "CRUNCHYROLL" -> Color(0xFFFF8A24)
+    "OSN+" -> Color(0xFFE600A9)
+    "CANAL+" -> Color(0xFFFFFFFF)
     else -> Color(0xFFFF3030)
 }
 
