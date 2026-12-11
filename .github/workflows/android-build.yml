@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -60,3 +60,15 @@ jobs:
       - name: Explain release signing setup
         if: ${{ env.LILI8K_KEYSTORE_BASE64 == '' || env.LILI8K_KEYSTORE_PASSWORD == '' || env.LILI8K_KEY_ALIAS == '' || env.LILI8K_KEY_PASSWORD == '' }}
         run: echo "Release APK skipped. Configure the four LILI8K signing secrets to enable stable update-over-update installs."
+      - name: Publish update package for in-app update check
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.3.8
+          name: LILI8K 0.3.8
+          target_commitish: main
+          make_latest: true
+          generate_release_notes: true
+          overwrite_files: true
+          files: app/build/outputs/apk/debug/app-debug.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
