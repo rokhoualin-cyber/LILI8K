@@ -102,7 +102,7 @@ export class PairingStore {
       return json({ ok: true, expiresAt });
     }
 
-    const state = await this.state.storage.get(["phoneTokenHash", "tvSecretHash", "expiresAt", "submitted", "subscription"]);
+    const state = Object.fromEntries(await this.state.storage.get(["phoneTokenHash", "tvSecretHash", "expiresAt", "submitted", "subscription"]));
     if (!state.expiresAt || Date.now() >= state.expiresAt) return json({ error: "Session expired" }, 410);
 
     if (url.pathname === "/__page-check" && request.method === "POST") {
@@ -116,7 +116,7 @@ export class PairingStore {
         return json({ error: "Invalid session" }, 403);
       if (!validSubscription(body.subscription)) return json({ error: "Invalid subscription" }, 400);
       const outcome = await this.state.storage.transaction(async txn => {
-        const current = await txn.get(["phoneTokenHash", "expiresAt", "submitted"]);
+        const current = Object.fromEntries(await txn.get(["phoneTokenHash", "expiresAt", "submitted"]));
         if (!current.expiresAt || Date.now() >= current.expiresAt) return "expired";
         if (!safeEqual(await sha256(String(body.phoneToken || "")), current.phoneTokenHash)) return "invalid";
         if (current.submitted) return "used";
@@ -131,7 +131,7 @@ export class PairingStore {
     if (url.pathname === "/__take" && request.method === "POST") {
       const body = await request.json().catch(() => null);
       const outcome = await this.state.storage.transaction(async txn => {
-        const current = await txn.get(["tvSecretHash", "expiresAt", "submitted", "subscription"]);
+        const current = Object.fromEntries(await txn.get(["tvSecretHash", "expiresAt", "submitted", "subscription"]));
         if (!current.expiresAt || Date.now() >= current.expiresAt) return { kind: "expired" };
         if (!safeEqual(await sha256(String(body.tvSecret || "")), current.tvSecretHash)) return { kind: "invalid" };
         if (!current.submitted || !current.subscription) return { kind: "pending" };
@@ -146,6 +146,7 @@ export class PairingStore {
       if (outcome.kind === "expired") return json({ error: "Session expired" }, 410);
       if (outcome.kind === "invalid") return json({ error: "Invalid receiver" }, 403);
       if (outcome.kind === "pending") return json({ pending: true }, 202);
+      await this.state.storage.deleteAll();
       return json({ subscription: outcome.subscription });
     }
     return json({ error: "Not found" }, 404);
