@@ -50,8 +50,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val SettingsWhite = Color(0xFF252B3A)
-private val SettingsBlue = Color(0xFF657BAE)
-private val SettingsRoyalBlue = Color(0xFF657BAE)
+private val SettingsBlue = Color(0xFF244A9B)
+private val SettingsRoyalBlue = Color(0xFF244A9B)
+private val SettingsAmethyst = Color(0xFF8060A8)
+private val SettingsGold = Color(0xFFC49A35)
+private val SettingsOrange = Color(0xFFE88A35)
+private val SettingsPink = Color(0xFFE58BB5)
+private val SettingsRed = Color(0xFFC83D52)
 
 private fun settingsCopy(language: String, french: String): String {
     val translations = mapOf(
@@ -330,7 +335,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 favoritesCount = 0
                 showClearFavoritesConfirm = false
                 message = "Favoris effacés."
-            }) { Text(settingsCopy(language, "EFFACER"), color = Color(0xFFFF8A8A)) } },
+            }) { Text(settingsCopy(language, "EFFACER"), color = SettingsRed) } },
             dismissButton = { TextButton(onClick = { showClearFavoritesConfirm = false }) { Text(settingsCopy(language, "ANNULER")) } })
     }
     if (showResetSettingsConfirm) {
@@ -418,7 +423,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 Modifier.align(Alignment.TopEnd).size(300.dp)
                     .background(
                         Brush.radialGradient(
-                            colors = listOf(Color(0x557A8DBB), Color.Transparent)
+                            colors = listOf(SettingsAmethyst.copy(alpha = .22f), SettingsPink.copy(alpha = .13f), Color.Transparent)
                         )
                     )
             )
@@ -426,7 +431,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 Modifier.align(Alignment.BottomStart).size(260.dp)
                     .background(
                         Brush.radialGradient(
-                            colors = listOf(Color(0x337A8DBB), Color.Transparent)
+                            colors = listOf(SettingsGold.copy(alpha = .20f), SettingsOrange.copy(alpha = .12f), Color.Transparent)
                         )
                     )
             )
@@ -443,12 +448,12 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("LILI8K  •  ESPACE PREMIUM", color = SettingsBlue, fontSize = 9.sp, letterSpacing = 2.sp)
+                        Text("LILI8K  •  ESPACE PREMIUM", color = SettingsGold, fontSize = 9.sp, letterSpacing = 2.sp)
                         Text("PARAMÈTRES", color = SettingsWhite, fontSize = 23.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 1.sp)
-                        Text("Personnalisez votre expérience", color = SettingsWhite.copy(alpha = .68f), fontSize = 11.sp)
+                        Text("Personnalisez votre expérience", color = SettingsAmethyst, fontSize = 11.sp)
                     }
                     TextButton(onClick = onBack) {
-                        Text("RETOUR", color = SettingsWhite, fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                        Text("RETOUR", color = SettingsRoyalBlue, fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                     }
                 }
                 Text(settingsCopy(language, "GESTION DES ABONNEMENTS"), color = SettingsWhite, fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
@@ -457,7 +462,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             listOf("M3U", "XTREAM", "STALKER").forEach { option ->
                 Surface(color = if (type == option) SettingsRoyalBlue else Color(0xFFE8EAF1),
                     shape = RoundedCornerShape(20.dp), modifier = Modifier.clickable { type = option }) {
-                    Text(option, color = SettingsWhite, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp), fontSize = 12.sp)
+                    Text(option, color = if (type == option) Color(0xFFFFFFFF) else SettingsWhite, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp), fontSize = 12.sp)
                 }
             }
         }
@@ -532,7 +537,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     }
                 }
             },
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDDE3EF), contentColor = SettingsWhite)
+            colors = ButtonDefaults.buttonColors(containerColor = SettingsRoyalBlue, contentColor = Color(0xFFFFFFFF))
         ) { Text(if (isTestingConnection) "TEST EN COURS…" else "TESTER LA CONNEXION") }
         if (connectionMessage.isNotBlank()) {
             Text(connectionMessage, color = if (connectionMessage.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsBlue, fontSize = 11.sp)
@@ -573,7 +578,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 Text(settingsCopy(language, "Les catégories sont estimées à partir des noms et groupes M3U."), color = SettingsWhite.copy(alpha = .55f), fontSize = 10.sp)
             }
         }
-        HorizontalDivider(color = Color(0xFFB9C1D0))
+        HorizontalDivider(color = SettingsAmethyst.copy(alpha = .24f))
         Text(settingsCopy(language, "APPARENCE DE L'ACCUEIL"), color = SettingsWhite, fontSize = 15.sp)
         Text(settingsCopy(language, "Choisissez l'ambiance de départ. Le fond continue de changer automatiquement chaque minute."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -712,7 +717,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         }
         if (qrMessage.isNotBlank()) Text(qrMessage, color = SettingsBlue, fontSize = 10.sp)
 
-        Text(settingsCopy(language, "CONTRÔLE PARENTAL"), color = SettingsWhite, fontSize = 15.sp)
+        Text(settingsCopy(language, "CONTRÔLE PARENTAL"), color = SettingsAmethyst, fontSize = 15.sp)
         Text(settingsCopy(language, "Bloquez les chaînes identifiées comme contenu adulte."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedTextField(
             value = parentalPin,
@@ -769,7 +774,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         }
         if (parentalMessage.isNotBlank()) Text(parentalMessage, color = SettingsBlue, fontSize = 11.sp)
         HorizontalDivider(color = Color(0xFFB9C1D0))
-        Text(settingsCopy(language, "FAVORIS ET HISTORIQUE"), color = SettingsWhite, fontSize = 15.sp)
+        Text(settingsCopy(language, "FAVORIS ET HISTORIQUE"), color = SettingsAmethyst, fontSize = 15.sp)
         Text("$favoritesCount favori(s) enregistré(s).", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedButton(onClick = { showClearFavoritesConfirm = true }, enabled = favoritesCount > 0, modifier = Modifier.fillMaxWidth()) { Text(settingsCopy(language, "EFFACER LES FAVORIS")) }
         Text(settingsCopy(language, "HISTORIQUE DE LECTURE"), color = SettingsWhite, fontSize = 15.sp)
