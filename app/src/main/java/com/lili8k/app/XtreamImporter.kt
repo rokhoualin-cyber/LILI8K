@@ -106,7 +106,7 @@ object XtreamImporter {
         val url = base + "?username=${encode(account.username)}&password=${encode(account.password)}" +
             "&action=get_short_epg&stream_id=${encode(streamId)}&limit=6"
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 12000
+            connectTimeout = 30000
             readTimeout = 18000
             requestMethod = "GET"
             setRequestProperty("User-Agent", "LILI8K/0.4 Android")
@@ -143,7 +143,7 @@ object XtreamImporter {
         val url = base + "?username=${encode(account.username)}&password=${encode(account.password)}" +
             "&action=get_series_info&series_id=${encode(seriesId)}"
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15000
+            connectTimeout = 30000
             readTimeout = 25000
             requestMethod = "GET"
             setRequestProperty("User-Agent", "LILI8K/0.3 Android")
@@ -183,7 +183,7 @@ object XtreamImporter {
         val url = base +
             "?username=${encode(account.username)}&password=${encode(account.password)}&action=$action"
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15000
+            connectTimeout = 30000
             readTimeout = 25000
             requestMethod = "GET"
             setRequestProperty("User-Agent", "LILI8K/0.3 Android")
