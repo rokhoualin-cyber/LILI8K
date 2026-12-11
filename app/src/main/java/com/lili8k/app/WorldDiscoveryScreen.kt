@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,7 +52,7 @@ import org.json.JSONObject
 private val WorldBackground = Color(0xFF07101F)
 private val WorldAccent = Color(0xFF4B8DFF)
 private val WorldText = Color(0xFFF1F5FA)
-private val worldTabs = listOf("CHAÎNES", "FILMS", "SÉRIES", "ÉPISODES", "FAVORIS", "SOURCES")
+private val worldTabs = listOf("CHAÎNES", "FILMS", "SÉRIES", "ÉPISODES", "OÙ REGARDER", "FAVORIS", "SOURCES")
 
 private fun launchWorldUrl(context: android.content.Context, url: String, video: Boolean = false) {
     runCatching {
@@ -69,6 +71,8 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var country by remember { mutableStateOf("DZ") }
     var tmdbKey by remember { mutableStateOf(prefs.getString("tmdb_key", "").orEmpty()) }
+    var watchmodeKey by remember { mutableStateOf(prefs.getString("watchmode_key", "").orEmpty()) }
+    var guideTitle by remember { mutableStateOf("") }
     var entries by remember { mutableStateOf<List<WorldEntry>>(emptyList()) }
     var favorites by remember { mutableStateOf<List<WorldEntry>>(loadWorldFavorites(prefs)) }
     var loading by remember { mutableStateOf(false) }
@@ -116,6 +120,8 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                     error = "أدخل اسم مسلسل للبحث في الكتالوج العالمي."
                 }
             "ÉPISODES" -> runLoad { loadWorldEpisodes(country) }
+            "OÙ REGARDER" -> if (query.isNotBlank() && watchmodeKey.isNotBlank()) runLoad { searchWorldAvailability(query, watchmodeKey, country) }
+                else { entries = emptyList(); error = "Ajoutez une clé Watchmode dans SOURCES et saisissez un titre." }
             "FAVORIS" -> {
                 entries = favorites
                 error = if (favorites.isEmpty()) "أضف القنوات والأفلام والمسلسلات إلى المفضلة." else ""
@@ -143,6 +149,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                     put("id", item.id); put("title", item.title); put("details", item.details)
                     put("summary", item.summary); put("image", item.imageUrl ?: "")
                     put("url", item.actionUrl); put("kind", item.kind); put("country", item.country)
+                    put("guideUrl", item.guideUrl ?: ""); put("guideChannelId", item.guideChannelId ?: "")
                 })
             }
         }.toString()).apply()
@@ -164,7 +171,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                 Text(status, color = WorldText.copy(alpha = .55f), fontSize = 9.sp, maxLines = 1)
             }
             Text("CENTRE MONDIAL DE DÉCOUVERTE", color = WorldText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 worldTabs.forEach { item ->
                     val selected = tab == item
                     Box(
@@ -184,7 +191,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     item {
                         Text("CATALOGUES ET SERVICES", color = WorldAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        Text("Les sources ouvertes fonctionnent sans compte. TMDB nécessite une clé API personnelle pour le contenu tendance et la recherche enrichie.",
+                        Text("Les sources ouvertes fonctionnent sans compte. TMDB et Watchmode nécessitent une clé API personnelle. Les clés restent enregistrées localement sur cet appareil.",
                             color = WorldText.copy(alpha = .72f), fontSize = 11.sp)
                     }
                     item {
@@ -201,12 +208,24 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                             Text("ENREGISTRER LA CLÉ")
                         }
                     }
-                    item { WorldSourceRow("IPTV-org", "Chaînes publiques et flux déclarés par la communauté.", "https://github.com/iptv-org/api") }
+                    item {
+                        OutlinedTextField(value = watchmodeKey, onValueChange = { watchmodeKey = it },
+                            modifier = Modifier.fillMaxWidth(), singleLine = true,
+                            label = { Text("Clé API Watchmode (facultative)", color = WorldText.copy(alpha = .7f)) },
+                            colors = worldFieldColors())
+                        Button(onClick = {
+                            prefs.edit().putString("watchmode_key", watchmodeKey.trim()).apply()
+                            status = if (watchmodeKey.isBlank()) "Clé Watchmode supprimée." else "Clé Watchmode enregistrée sur cet appareil."
+                        }, colors = ButtonDefaults.buttonColors(containerColor = WorldAccent, contentColor = WorldBackground)) {
+                            Text("ENREGISTRER LA CLÉ")
+                        }
+                    }
+                    item { WorldSourceRow("IPTV-org", "Chaînes, logos, flux et guides XMLTV déclarés par la communauté.", "https://github.com/iptv-org/api") }
                     item { WorldSourceRow("TVmaze", "Recherche de séries et calendrier d'épisodes.", "https://www.tvmaze.com/api") }
                     item { WorldSourceRow("TMDB", "Films tendance, affiches et métadonnées après configuration de la clé API.", "https://developer.themoviedb.org/") }
                     item { WorldSourceRow("Wikidata", "Métadonnées de films en solution de repli, sans flux vidéo.", "https://query.wikidata.org/") }
                     item { WorldSourceRow("Stremio", "Catalogue et flux uniquement via les extensions compatibles et autorisées.", "https://stremio.github.io/stremio-addon-sdk/") }
-                    item { WorldSourceRow("Watchmode", "Disponibilité par plateforme : intégration à activer après obtention d'une clé API.", "https://api.watchmode.com/docs") }
+                    item { WorldSourceRow("Watchmode", "Recherche des services où regarder un titre selon le pays, après configuration de la clé API.", "https://api.watchmode.com/docs") }
                     item {
                         Text("Les catalogues ne garantissent pas les droits de diffusion. Les flux ne sont ouverts que si une URL est fournie par la source; certains liens peuvent être géobloqués ou indisponibles.",
                             color = WorldText.copy(alpha = .48f), fontSize = 9.sp)
@@ -235,18 +254,21 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                             Text("ACTUALISER", fontSize = 9.sp)
                         }
                     }
-                } else if (tab == "FILMS" || tab == "SÉRIES") {
+                } else if (tab == "FILMS" || tab == "SÉRIES" || tab == "OÙ REGARDER") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(
                             value = query, onValueChange = { query = it },
                             modifier = Modifier.weight(1f), singleLine = true,
-                            label = { Text(if (tab == "FILMS") "Titre du film" else "Titre de la série", color = WorldText.copy(alpha = .7f)) },
+                            label = { Text(when (tab) { "FILMS" -> "Titre du film"; "SÉRIES" -> "Titre de la série"; else -> "Film ou série à localiser" }, color = WorldText.copy(alpha = .7f)) },
                             colors = worldFieldColors()
                         )
                         Button(onClick = { refreshCurrent() },
                             colors = ButtonDefaults.buttonColors(containerColor = WorldAccent, contentColor = WorldBackground)) {
-                            Text("RECHERCHER", fontSize = 9.sp)
+                            Text(if (tab == "OÙ REGARDER") "TROUVER" else "RECHERCHER", fontSize = 9.sp)
                         }
+                    }
+                    if (tab == "OÙ REGARDER" && watchmodeKey.isBlank()) {
+                        Text("La recherche des plateformes nécessite votre clé API Watchmode.", color = WorldText.copy(alpha = .52f), fontSize = 9.sp)
                     }
                     if (tab == "FILMS" && tmdbKey.isBlank()) {
                         Text("Sans clé TMDB, la recherche utilise Wikidata. Pour les tendances automatiques, configurez TMDB dans SOURCES.",
@@ -265,6 +287,14 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                     }
                 }
 
+                if (tab == "CHAÎNES" && guideTitle.isNotBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("GUIDE TV : " + guideTitle, color = WorldAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text("RETOUR AUX CHAÎNES", color = WorldText, fontSize = 9.sp,
+                            modifier = Modifier.clickable { guideTitle = ""; refreshCurrent() }.padding(6.dp))
+                    }
+                }
                 if (loading) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(color = WorldAccent)
@@ -307,11 +337,25 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                                     if (entry.summary.isNotBlank()) Text(entry.summary.take(190),
                                         color = WorldText.copy(alpha = .7f), fontSize = 10.sp, maxLines = 3)
                                     Text(
-                                        if (entry.kind == "CHANNEL") "OUVRIR LE FLUX ↗" else "OUVRIR LA FICHE ↗",
+                                        when (entry.kind) {
+                                            "CHANNEL" -> "OUVRIR LE FLUX ↗"
+                                            "AVAILABILITY" -> "OUVRIR LA PLATEFORME ↗"
+                                            "EPG" -> "SOURCE DU GUIDE ↗"
+                                            else -> "OUVRIR LA FICHE ↗"
+                                        },
                                         color = WorldAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold,
                                         modifier = Modifier.clickable { launchWorldUrl(context, entry.actionUrl, entry.kind == "CHANNEL") }
                                             .padding(vertical = 4.dp)
                                     )
+                                    if (entry.kind == "CHANNEL" && entry.guideUrl != null && entry.guideChannelId != null) {
+                                        Text("GUIDE TV", color = WorldAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.clickable {
+                                                val channelId = entry.guideChannelId
+                                                val guideUrl = entry.guideUrl
+                                                guideTitle = entry.title
+                                                runLoad { loadWorldEpg(channelId, guideUrl) }
+                                            }.padding(vertical = 3.dp))
+                                    }
                                 }
                                 Text(
                                     if (favorites.any { it.id == entry.id }) "★" else "☆",
@@ -361,7 +405,9 @@ private fun loadWorldFavorites(prefs: android.content.SharedPreferences): List<W
                 details = item.optString("details"), summary = item.optString("summary"),
                 imageUrl = item.optString("image").takeIf { it.startsWith("http") },
                 actionUrl = item.optString("url"), kind = item.optString("kind"),
-                country = item.optString("country")
+                country = item.optString("country"),
+                guideUrl = item.optString("guideUrl").takeIf { it.startsWith("http") },
+                guideChannelId = item.optString("guideChannelId").takeIf { it.isNotBlank() }
             )
         }
     }.getOrDefault(emptyList())
