@@ -23,6 +23,18 @@ The first deployment provisions the SQLite-backed PairingStore namespace from wr
 
 After deployment, check https://YOUR-WORKER.workers.dev/health. It should return JSON with status ready.
 
+## Enable automatic deployment from GitHub
+
+The repository workflow already contains an optional deployment job. To authorize it without sharing credentials in chat:
+
+1. In Cloudflare, create an account API token using the Edit Cloudflare Workers template, scoped only to the account that owns the existing Worker.
+2. In GitHub, open repository Settings → Secrets and variables → Actions → New repository secret. Add:
+   - CLOUDFLARE_API_TOKEN — the token value.
+   - CLOUDFLARE_ACCOUNT_ID — the account ID shown in the Cloudflare dashboard.
+3. Do not paste either value into chat, source files, or commit history. Once both secrets exist, the next push to this branch will run the deployment job.
+
+Cloudflare's official GitHub Actions guide requires the API token and account ID as CI secrets. The workflow uses Wrangler v4 and the checked-in SQLite Durable Object configuration.
+
 ## Android TV API contract
 
 1. TV sends POST /api/sessions with no body. The response includes phoneToken, tvSecret, expiresIn, and url. Encode url as the QR. Keep tvSecret only in TV memory.
