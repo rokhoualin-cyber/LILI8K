@@ -20,7 +20,7 @@ class QrTransferServerTest {
         assertFalse(isQrPayloadSizeAllowed(Long.MAX_VALUE))
     }
     @Test
-    fun qrTokenExpiresAfterFiveMinutesAndRejectsClockRollback() {
+    fun qrTokenExpiresAfterThirtyMinutesAndRejectsClockRollback() {
         assertTrue(isQrTokenWithinLifetime(1_000L, 1_000L))
         assertTrue(isQrTokenWithinLifetime(1_000L, 1_000L + QR_TOKEN_LIFETIME_MILLIS - 1))
         assertFalse(isQrTokenWithinLifetime(1_000L, 1_000L + QR_TOKEN_LIFETIME_MILLIS))
