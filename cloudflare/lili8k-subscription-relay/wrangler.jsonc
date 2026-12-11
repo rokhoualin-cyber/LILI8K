@@ -7,10 +7,24 @@
   "preview_urls": false,
   "durable_objects": {
     "bindings": [
-      { "name": "PAIRING", "class_name": "PairingStore" }
+      {
+        "name": "PAIRING",
+        "class_name": "PairingStore"
+      }
     ]
   },
   "exports": {
-    "PairingStore": { "type": "durable-object", "storage": "sqlite" }
-  }
+    "PairingStore": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "PairingStore"
+      ]
+    }
+  ]
 }
