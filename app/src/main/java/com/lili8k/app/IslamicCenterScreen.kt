@@ -633,7 +633,12 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                             Text(it, color = Color(0xFFB3261E), fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
                         }
                     }
-                    items(duaAudioTracks) { track ->
+                    item {
+                        Text("الرقية الشرعية", color = IslamGreen, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp,
+                            modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+                        Text("تلاوات الرقية بأصوات القرّاء", color = IslamInk.copy(alpha = .7f), fontSize = 12.sp)
+                    }
+                    items(duaAudioTracks.filter { it.title.startsWith("آيات") }) { track ->
                         val index = duaAudioTracks.indexOf(track)
                         Card(
                             Modifier.fillMaxWidth().clickable {
@@ -667,8 +672,42 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                         }
                     }
                     item {
+                        Text("الدعاء والعلاج بالرقية", color = IslamGreen, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp,
+                            modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
+                        Text("تسجيلات مرتبة حسب الأشرطة", color = IslamInk.copy(alpha = .7f), fontSize = 12.sp)
+                    }
+                    items(duaAudioTracks.filter { !it.title.startsWith("آيات") }) { track ->
+                        val index = duaAudioTracks.indexOf(track)
+                        Card(
+                            Modifier.fillMaxWidth().clickable { playDuaTrack(track, index) },
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (selectedDuaAudio == index) Color(0xFFE4EFE7) else Color.White.copy(alpha = .94f)
+                            )
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                                Text(track.title, color = IslamGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text(track.reader, color = IslamInk, fontSize = 13.sp)
+                                Text(
+                                    when {
+                                        selectedDuaAudio == index && audioBuffering -> "جارٍ تحميل الصوت..."
+                                        selectedDuaAudio == index && playing -> "يعمل الآن  ·  اضغط للإعادة"
+                                        else -> "▶ تشغيل التسجيل"
+                                    },
+                                    color = IslamGold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)
+                                )
+                                Text(
+                                    "فتح صفحة المصدر والتوثيق",
+                                    color = IslamGreen, fontSize = 11.sp,
+                                    modifier = Modifier.clickable {
+                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(track.sourceUrl))) }
+                                    }.padding(top = 5.dp)
+                                )
+                            }
+                        }
+                    }
+                    item {
                         Button(
-                            onClick = { player.pause(); playing = false },
+                            onClick = { player.pause() },
                             colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)
                         ) { Text("إيقاف مؤقت") }
                     }
