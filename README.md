@@ -2,6 +2,10 @@
 
 Application IPTV Android et Android TV, interface utilisateur en français.
 
+## État du transfert QR
+
+- **QR réseau local (prioritaire)** : le téléviseur héberge temporairement le serveur de réception ; le téléphone et le téléviseur doivent être sur le même réseau Wi‑Fi. Le QR Internet est reporté à la dernière étape.
+
 ## Feuille de route — LILI8K WORLD
 
 Objectif : faire évoluer LILI8K vers un espace de découverte et de lecture réunissant les plateformes mondiales, les catalogues de films et séries récents, les chaînes disponibles légalement et l'IPTV gratuite autorisée.
