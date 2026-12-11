@@ -61,7 +61,7 @@ import org.json.JSONObject
 private val WorldBackground = Color(0xFF07101F)
 private val WorldAccent = Color(0xFF4B8DFF)
 private val WorldText = Color(0xFFF1F5FA)
-private val worldTabs = listOf("CHAÎNES", "FILMS", "SÉRIES", "ÉPISODES", "OÙ REGARDER", "FAVORIS", "SOURCES")
+private val worldTabs = listOf("CHAÎNES", "ARABES", "FRANÇAIS", "MONDE", "FILMS GRATUITS", "SÉRIES GRATUITES", "FILMS", "SÉRIES", "ÉPISODES", "FAVORIS", "SOURCES")
 
 private fun launchWorldUrl(context: android.content.Context, url: String, video: Boolean = false) {
     runCatching {
@@ -95,7 +95,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
 
     DisposableEffect(playingEntry) {
         val item = playingEntry
-        val created = if (item != null && item.kind == "CHANNEL") {
+        val created = if (item != null && item.kind in setOf("CHANNEL", "FREE_MOVIE", "FREE_SERIES")) {
             val headers = linkedMapOf<String, String>()
             item.referrer?.let { headers["Referer"] = it }
             item.userAgent?.let { headers["User-Agent"] = it }
@@ -141,7 +141,12 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
 
     fun refreshCurrent() {
         when (tab) {
-            "CHAÎNES" -> runLoad { loadWorldChannels(country, query) }
+            "CHAÎNES" -> runLoad { loadWorldChannelsByLanguage("", country) }
+            "ARABES" -> runLoad { loadWorldChannelsByLanguage("Arabic") }
+            "FRANÇAIS" -> runLoad { loadWorldChannelsByLanguage("French") }
+            "MONDE" -> runLoad { loadWorldChannelsByLanguage("") }
+            "FILMS GRATUITS" -> runLoad { loadWorldFreeVod("movie") }
+            "SÉRIES GRATUITES" -> runLoad { loadWorldFreeVod("series") }
             "FILMS" -> if (query.isNotBlank()) runLoad { searchWorldMovies(query, tmdbKey) }
                 else if (tmdbKey.isNotBlank()) runLoad { loadTmdbTrending(tmdbKey) }
                 else {
@@ -255,7 +260,9 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                             Text("ENREGISTRER LA CLÉ")
                         }
                     }
-                    item { WorldSourceRow("IPTV-org", "Chaînes, logos, flux et guides XMLTV déclarés par la communauté.", "https://github.com/iptv-org/api") }
+                    item { WorldSourceRow("Nexonic Verified", "Chaînes gratuites vérifiées récemment, triées par langue et pays. Sans abonnement.", "https://github.com/nexonic-technologies/nexonic-iptv") }
+                    item { WorldSourceRow("Nexonic Free VOD", "Films et séries en domaine public ou sous licences ouvertes. Les licences non ouvertes sont exclues.", "https://github.com/nexonic-technologies/nexonic-iptv") }
+                    item { WorldSourceRow("IPTV-org", "Base ouverte de chaînes, logos et guides XMLTV; disponibilité variable.", "https://github.com/iptv-org/api") }
                     item { WorldSourceRow("TVmaze", "Recherche de séries et calendrier d'épisodes.", "https://www.tvmaze.com/api") }
                     item { WorldSourceRow("TMDB", "Films tendance, affiches et métadonnées après configuration de la clé API.", "https://developer.themoviedb.org/") }
                     item { WorldSourceRow("Wikidata", "Métadonnées de films en solution de repli, sans flux vidéo.", "https://query.wikidata.org/") }
@@ -267,9 +274,9 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                     }
                 }
             } else {
-                if (tab == "CHAÎNES" || tab == "ÉPISODES") {
+                if (tab in setOf("CHAÎNES", "ARABES", "FRANÇAIS", "MONDE", "ÉPISODES")) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
+                        if (tab == "CHAÎNES" || tab == "ÉPISODES") OutlinedTextField(
                             value = country, onValueChange = { country = it.uppercase().take(2) },
                             modifier = Modifier.width(105.dp), singleLine = true,
                             label = { Text("Pays ISO", color = WorldText.copy(alpha = .7f)) },
@@ -322,7 +329,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                     }
                 }
 
-                if (tab == "CHAÎNES" && guideTitle.isNotBlank()) {
+                if (tab in setOf("CHAÎNES", "ARABES", "FRANÇAIS", "MONDE") && guideTitle.isNotBlank()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("GUIDE TV : " + guideTitle, color = WorldAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
@@ -373,14 +380,15 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                                         color = WorldText.copy(alpha = .7f), fontSize = 10.sp, maxLines = 3)
                                     Text(
                                         when (entry.kind) {
-                                            "CHANNEL" -> "OUVRIR LE FLUX ↗"
+                                            "CHANNEL" -> "LECTEUR GRATUIT ▶"
+                                            "FREE_MOVIE", "FREE_SERIES" -> "REGARDER GRATUITEMENT ▶"
                                             "AVAILABILITY" -> "OUVRIR LA PLATEFORME ↗"
                                             "EPG" -> "SOURCE DU GUIDE ↗"
                                             else -> "OUVRIR LA FICHE ↗"
                                         },
                                         color = WorldAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold,
                                         modifier = Modifier.clickable {
-                                            if (entry.kind == "CHANNEL") playingEntry = entry
+                                            if (entry.kind in setOf("CHANNEL", "FREE_MOVIE", "FREE_SERIES")) playingEntry = entry
                                             else launchWorldUrl(context, entry.actionUrl)
                                         }.padding(vertical = 4.dp)
                                     )
@@ -403,7 +411,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                         }
                     }
                 }
-                Text("Données externes actualisées à la demande. Les flux dépendent de leur diffuseur et peuvent être indisponibles selon le pays.",
+                Text("Chaînes gratuites publiques et VOD en domaine public/licences ouvertes uniquement. Aucun abonnement ni contournement de géoblocage.",
                     color = WorldText.copy(alpha = .4f), fontSize = 8.sp)
             }
         }
