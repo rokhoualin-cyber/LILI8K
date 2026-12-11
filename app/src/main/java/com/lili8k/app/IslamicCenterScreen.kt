@@ -38,11 +38,12 @@ private val IslamGold = Color(0xFFB58A45)
 private data class QuranSurah(val number: Int, val name: String, val englishName: String, val verses: Int)
 private data class QuranAyah(val number: Int, val text: String)
 private data class PrayerTime(val name: String, val time: String)
+private data class DuaAudioTrack(val title: String, val reader: String, val url: String, val sourceUrl: String)
 
 @Composable
 fun IslamicCenterScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val tabs = listOf("المصحف", "الاستماع", "الصلاة", "الأذكار", "الكتب")
+    val tabs = listOf("المصحف", "الاستماع", "الصلاة", "الأذكار", "الدعاء والرقية", "الكتب")
     var tab by remember { mutableStateOf(tabs.first()) }
     var surahs by remember { mutableStateOf<List<QuranSurah>>(emptyList()) }
     var selectedSurah by remember { mutableIntStateOf(1) }
@@ -56,6 +57,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
     var prayerError by remember { mutableStateOf<String?>(null) }
     var playing by remember { mutableStateOf(false) }
     var reciterIndex by remember { mutableIntStateOf(0) }
+    var selectedDuaAudio by remember { mutableIntStateOf(-1) }
     val reciters = listOf(
         "ar.alafasy" to "مشاري العفاسي",
         "ar.husary" to "محمود خليل الحصري",
@@ -252,6 +254,70 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                 Text("قد تختلف الحسابات عن توقيت المسجد المحلي؛ اعتمد توقيت الجهة الدينية الرسمية في منطقتك عند الاختلاف.",
                     color = IslamInk.copy(alpha = .7f), fontSize = 12.sp)
             }
+            "الدعاء والرقية" -> {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    item {
+                        Text("أدعية من القرآن والسنة", color = IslamGreen, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "اللَّهُمَّ رَبَّ النَّاسِ، أَذْهِبِ الْبَأْسَ، وَاشْفِ أَنْتَ الشَّافِي، لَا شِفَاءَ إِلَّا شِفَاؤُكَ، شِفَاءً لَا يُغَادِرُ سَقَمًا.",
+                            color = IslamInk, fontSize = 19.sp, lineHeight = 34.sp,
+                            textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                        )
+                        Text(
+                            "رَبِّي إِنِّي مَسَّنِيَ الضُّرُّ وَأَنْتَ أَرْحَمُ الرَّاحِمِينَ",
+                            color = IslamInk, fontSize = 19.sp, lineHeight = 34.sp,
+                            textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                        )
+                        Text(
+                            "أَسْأَلُ اللَّهَ الْعَظِيمَ رَبَّ الْعَرْشِ الْعَظِيمِ أَنْ يَشْفِيَكَ.",
+                            color = IslamInk, fontSize = 19.sp, lineHeight = 34.sp,
+                            textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                        )
+                        Text("تلاوات الرقية الشرعية والأدعية الصوتية", color = IslamGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "اختر التسجيل لتشغيله داخل التطبيق. التسجيلات من مصادرها الأصلية وتحتاج إلى الإنترنت.",
+                            color = IslamInk.copy(alpha = .72f), fontSize = 12.sp
+                        )
+                    }
+                    items(duaAudioTracks) { track ->
+                        val index = duaAudioTracks.indexOf(track)
+                        Card(
+                            Modifier.fillMaxWidth().clickable {
+                                player.setMediaItem(MediaItem.fromUri(track.url))
+                                player.prepare()
+                                player.play()
+                                selectedDuaAudio = index
+                                playing = true
+                            },
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (selectedDuaAudio == index) Color(0xFFE4EFE7) else Color.White.copy(alpha = .94f)
+                            )
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                                Text(track.title, color = IslamGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text(track.reader, color = IslamInk, fontSize = 13.sp)
+                                Text(
+                                    if (selectedDuaAudio == index && playing && player.isPlaying) "يعمل الآن  ·  اضغط للإعادة" else "▶ تشغيل التسجيل",
+                                    color = IslamGold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)
+                                )
+                                Text(
+                                    "المصدر: IslamHouse",
+                                    color = IslamInk.copy(alpha = .55f), fontSize = 10.sp
+                                )
+                            }
+                        }
+                    }
+                    item {
+                        Button(
+                            onClick = { player.pause(); playing = false },
+                            colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)
+                        ) { Text("إيقاف مؤقت") }
+                    }
+                }
+            }
             "الأذكار" -> {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(verifiedAzkar) { item ->
@@ -287,6 +353,69 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
         }
     }
 }
+
+private val duaAudioTracks = listOf(
+    DuaAudioTrack(
+        "آيات الرقية الشرعية",
+        "ناصر القطامي",
+        "https://d1.islamhouse.com/data/ar/ih_sounds/single_3/ar_Roqyah_Shar3eyah.mp3",
+        "https://islamhouse.com/ar/audios/545011/"
+    ),
+    DuaAudioTrack(
+        "آيات الرقية الشرعية",
+        "فارس عباد",
+        "https://d1.islamhouse.com/data/ar/ih_sounds/single/ar_Alroqyah_Faris_Abbad.mp3",
+        "https://islamhouse.com/ar/audios/335289/"
+    ),
+    DuaAudioTrack(
+        "آيات الرقية الشرعية",
+        "أحمد العجمي",
+        "https://d1.islamhouse.com/data/ar/ih_sounds/single/ar_Alroqyah_al3gmy.mp3",
+        "https://islamhouse.com/ar/audios/151559/"
+    ),
+    DuaAudioTrack(
+        "آيات الرقية الشرعية",
+        "مشاري العفاسي",
+        "https://d1.islamhouse.com/data/ar/ih_sounds/single/ar_Alroqyah_mshary.mp3",
+        "https://islamhouse.com/ar/audios/151560/"
+    ),
+    DuaAudioTrack(
+        "آيات الرقية الشرعية",
+        "سعد الغامدي",
+        "https://d1.islamhouse.com/data/ar/ih_sounds/single/ar_Alroqyah_alqamdy.mp3",
+        "https://islamhouse.com/ar/audios/151561/"
+    ),
+    DuaAudioTrack(
+        "آيات الرقية الشرعية",
+        "ياسر الدوسري",
+        "https://d1.islamhouse.com/data/ar/ih_sounds/single/ar_Alroqyah_dosry.mp3",
+        "https://islamhouse.com/ar/audios/151569/"
+    ),
+    DuaAudioTrack(
+        "قراءة الدعاء والعلاج بالرقى — الشريط الأول",
+        "سعيد بن وهف القحطاني وسليمان الشويهي",
+        "https://d1.islamhouse.com/data/ar/ih_sounds/chain/Reading_Book_of_Treatment_by_the_Ruqya/ar_Treatment_by_the_Ruqya_Shuwaihi/ar_01_Treatment_by_the_Ruqya_Shuwaihi.mp3",
+        "https://islamhouse.com/ar/audios/325925/"
+    ),
+    DuaAudioTrack(
+        "قراءة الدعاء والعلاج بالرقى — الشريط الثاني",
+        "سعيد بن وهف القحطاني وسليمان الشويهي",
+        "https://d1.islamhouse.com/data/ar/ih_sounds/chain/Reading_Book_of_Treatment_by_the_Ruqya/ar_Treatment_by_the_Ruqya_Shuwaihi/ar_02_Treatment_by_the_Ruqya_Shuwaihi.mp3",
+        "https://islamhouse.com/ar/audios/325925/"
+    ),
+    DuaAudioTrack(
+        "قراءة الدعاء والعلاج بالرقى — الشريط الثالث",
+        "سعيد بن وهف القحطاني وسليمان الشويهي",
+        "https://d1.islamhouse.com/data/ar/ih_sounds/chain/Reading_Book_of_Treatment_by_the_Ruqya/ar_Treatment_by_the_Ruqya_Shuwaihi/ar_03_Treatment_by_the_Ruqya_Shuwaihi.mp3",
+        "https://islamhouse.com/ar/audios/325925/"
+    ),
+    DuaAudioTrack(
+        "قراءة الدعاء والعلاج بالرقى — الشريط الرابع",
+        "سعيد بن وهف القحطاني وسليمان الشويهي",
+        "https://d1.islamhouse.com/data/ar/ih_sounds/chain/Reading_Book_of_Treatment_by_the_Ruqya/ar_Treatment_by_the_Ruqya_Shuwaihi/ar_04_Treatment_by_the_Ruqya_Shuwaihi.mp3",
+        "https://islamhouse.com/ar/audios/325925/"
+    )
+)
 
 private val verifiedAzkar = listOf(
     "آية الكرسي" to "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ",
