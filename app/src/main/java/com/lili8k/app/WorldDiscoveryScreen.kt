@@ -61,7 +61,21 @@ import org.json.JSONObject
 private val WorldBackground = Color(0xFF07101F)
 private val WorldAccent = Color(0xFF4B8DFF)
 private val WorldText = Color(0xFFF1F5FA)
-private val worldTabs = listOf("CHAÎNES", "ARABES", "FRANÇAIS", "MONDE", "FILMS GRATUITS", "SÉRIES GRATUITES", "FILMS", "SÉRIES", "ÉPISODES", "FAVORIS", "SOURCES")
+private val worldPrimaryTabs = listOf("CHAÎNES", "FILMS", "SÉRIES", "ÉPISODES", "FAVORIS", "SOURCES")
+
+private fun worldPrimaryTab(tab: String): String = when (tab) {
+    "ARABES", "FRANÇAIS", "MONDE" -> "CHAÎNES"
+    "FILMS GRATUITS" -> "FILMS"
+    "SÉRIES GRATUITES" -> "SÉRIES"
+    else -> tab
+}
+
+private fun worldSubTabs(primary: String): List<Pair<String, String>> = when (primary) {
+    "CHAÎNES" -> listOf("CHAÎNES" to "Toutes", "ARABES" to "Arabes", "FRANÇAIS" to "Français", "MONDE" to "International")
+    "FILMS" -> listOf("FILMS GRATUITS" to "Gratuits", "FILMS" to "Catalogue")
+    "SÉRIES" -> listOf("SÉRIES GRATUITES" to "Gratuites", "SÉRIES" to "Catalogue")
+    else -> emptyList()
+}
 
 private fun launchWorldUrl(context: android.content.Context, url: String, video: Boolean = false) {
     runCatching {
@@ -210,19 +224,46 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                 Spacer(Modifier.weight(1f))
                 Text(status, color = WorldText.copy(alpha = .55f), fontSize = 9.sp, maxLines = 1)
             }
-            Text("CENTRE MONDIAL DE DÉCOUVERTE", color = WorldText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                worldTabs.forEach { item ->
-                    val selected = tab == item
-                    Box(
-                        Modifier.clip(RoundedCornerShape(18.dp))
-                            .background(if (selected) WorldAccent.copy(alpha = .2f) else Color.White.copy(alpha = .05f))
-                            .border(1.dp, if (selected) WorldAccent else Color.White.copy(alpha = .16f), RoundedCornerShape(18.dp))
-                            .clickable { tab = item }
-                            .padding(horizontal = 10.dp, vertical = 9.dp)
-                    ) {
-                        Text(item, color = if (selected) WorldAccent else WorldText.copy(alpha = .8f),
-                            fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("VOTRE ESPACE DE DÉCOUVERTE", color = WorldText, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                Text("Télévision, cinéma, séries et épisodes réunis par catégories.", color = WorldText.copy(alpha = .62f), fontSize = 10.sp)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    worldPrimaryTabs.forEach { item ->
+                        val selected = worldPrimaryTab(tab) == item
+                        Box(
+                            Modifier.clip(RoundedCornerShape(11.dp))
+                                .background(if (selected) WorldAccent else Color.White.copy(alpha = .055f))
+                                .border(1.dp, if (selected) WorldAccent else Color.White.copy(alpha = .13f), RoundedCornerShape(11.dp))
+                                .clickable { tab = when (item) {
+                                    "CHAÎNES" -> "CHAÎNES"
+                                    "FILMS" -> "FILMS GRATUITS"
+                                    "SÉRIES" -> "SÉRIES GRATUITES"
+                                    else -> item
+                                } }
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                        ) {
+                            Text(item, color = if (selected) Color.White else WorldText.copy(alpha = .82f),
+                                fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                val activePrimary = worldPrimaryTab(tab)
+                val subTabs = worldSubTabs(activePrimary)
+                if (subTabs.isNotEmpty()) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        subTabs.forEach { (key, label) ->
+                            val selected = tab == key
+                            Box(
+                                Modifier.clip(RoundedCornerShape(18.dp))
+                                    .background(if (selected) WorldAccent.copy(alpha = .18f) else Color.Transparent)
+                                    .border(1.dp, if (selected) WorldAccent.copy(alpha = .75f) else Color.White.copy(alpha = .12f), RoundedCornerShape(18.dp))
+                                    .clickable { tab = key }
+                                    .padding(horizontal = 11.dp, vertical = 7.dp)
+                            ) {
+                                Text(label, color = if (selected) WorldAccent else WorldText.copy(alpha = .74f),
+                                    fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                     }
                 }
             }
