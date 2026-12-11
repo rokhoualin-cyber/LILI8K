@@ -347,13 +347,19 @@ private fun LiliHome() {
                                                 modifier = Modifier.size(width = 58.dp, height = 40.dp)
                                             )
                                         } else {
-                                            Text(
-                                                streamingLogoWordmark(name),
-                                                color = streamingBrandColor(name),
-                                                fontSize = if (name == "NETFLIX") 30.sp else 15.sp,
-                                                fontWeight = FontWeight.Black,
-                                                maxLines = 1
-                                            )
+                                            Box(
+                                                Modifier.size(36.dp).clip(CircleShape)
+                                                    .background(streamingBrandColor(name)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    streamingLogoFallbackMark(name),
+                                                    color = Color.White,
+                                                    fontSize = 22.sp,
+                                                    fontWeight = FontWeight.Black,
+                                                    maxLines = 1
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -438,18 +444,18 @@ private fun streamingLogoUrl(name: String): String {
     return "https://cdn.simpleicons.org/$slug/$color"
 }
 
-private fun streamingLogoWordmark(name: String): String = when (name) {
+private fun streamingLogoFallbackMark(name: String): String = when (name.uppercase()) {
     "NETFLIX" -> "N"
-    "PRIME VIDEO" -> "prime"
-    "DISNEY+" -> "Disney+"
-    "MAX" -> "max"
-    "APPLE TV" -> "tv"
-    "PARAMOUNT+" -> "P+"
-    "HULU" -> "hulu"
-    "PEACOCK" -> "peacock"
-    "CRUNCHYROLL" -> "CR"
+    "PRIME VIDEO" -> "➤"
+    "DISNEY+" -> "✦"
+    "MAX" -> "M"
+    "APPLE TV" -> ""
+    "PARAMOUNT+" -> "★"
+    "HULU" -> "H"
+    "PEACOCK" -> "●"
+    "CRUNCHYROLL" -> "◉"
     "YOUTUBE" -> "▶"
-    else -> name
+    else -> "•"
 }
 
 internal fun streamingBrandColor(name: String): Color = when (name.uppercase()) {
