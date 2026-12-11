@@ -47,6 +47,90 @@ private fun worldGet(url: String, accept: String = "application/json", apiKey: S
 
 private fun worldEncode(value: String): String = URLEncoder.encode(value, "UTF-8")
 
+
+private const val NEXONIC_VERIFIED_M3U = "https://raw.githubusercontent.com/nexonic-technologies/nexonic-iptv/main/playlists/verified.m3u"
+private const val NEXONIC_FREE_MOVIES_M3U = "https://raw.githubusercontent.com/nexonic-technologies/nexonic-iptv/main/playlists/vod/movies.m3u"
+private const val NEXONIC_FREE_SERIES_M3U = "https://raw.githubusercontent.com/nexonic-technologies/nexonic-iptv/main/playlists/vod/series.m3u"
+
+private data class WorldM3uItem(val attributes: Map<String, String>, val title: String, val url: String)
+
+private fun parseWorldM3u(raw: String): List<WorldM3uItem> {
+    val result = ArrayList<WorldM3uItem>()
+    var attributes: Map<String, String>? = null
+    var title = ""
+    val pattern = Regex("([A-Za-z0-9_-]+)=\\\"([^\\\"]*)\\\"")
+    raw.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.forEach { line ->
+        if (line.startsWith("#EXTINF:", true)) {
+            val comma = line.lastIndexOf(',')
+            val meta = if (comma >= 0) line.substring(0, comma) else line
+            title = if (comma >= 0) line.substring(comma + 1).trim() else ""
+            attributes = pattern.findAll(meta).associate { it.groupValues[1].lowercase(Locale.ROOT) to it.groupValues[2] }
+        } else if (!line.startsWith("#") && line.startsWith("http", true) && attributes != null) {
+            val attrs = attributes ?: emptyMap()
+            result.add(WorldM3uItem(attrs, title.ifBlank { attrs["tvg-name"].orEmpty() }, line))
+            attributes = null
+            title = ""
+        }
+    }
+    return result
+}
+
+internal fun loadWorldChannelsByLanguage(language: String = "", countryCode: String = ""): List<WorldEntry> {
+    val playlist = parseWorldM3u(worldGet(NEXONIC_VERIFIED_M3U, "audio/x-mpegurl,*/*"))
+    val lang = language.trim().lowercase(Locale.ROOT)
+    val country = countryCode.trim().uppercase(Locale.ROOT)
+    return playlist.mapNotNull { item ->
+        val a = item.attributes
+        val itemLanguage = a["tvg-language"].orEmpty()
+        val itemCountry = a["tvg-country"].orEmpty()
+        if (lang.isNotBlank() && !itemLanguage.split(',', ';').any { it.trim().equals(lang, true) }) return@mapNotNull null
+        if (country.isNotBlank() && !itemCountry.equals(country, true)) return@mapNotNull null
+        val name = item.title.ifBlank { a["tvg-name"].orEmpty() }
+        if (name.isBlank()) return@mapNotNull null
+        WorldEntry(
+            id = "free-tv-" + (a["tvg-id"] ?: item.url),
+            title = name,
+            details = listOf(itemCountry, itemLanguage, a["group-title"].orEmpty(), "Vérifiée récemment").filter { it.isNotBlank() }.joinToString(" · "),
+            summary = "Chaîne publique gratuite, sans abonnement. Disponibilité selon le diffuseur et le pays.",
+            imageUrl = a["tvg-logo"]?.takeIf { it.startsWith("http") },
+            actionUrl = item.url,
+            kind = "CHANNEL",
+            country = itemCountry
+        )
+    }.distinctBy { it.actionUrl }.sortedBy { it.title.lowercase(Locale.ROOT) }.take(500)
+}
+
+internal fun loadWorldFreeVod(type: String): List<WorldEntry> {
+    require(type == "movie" || type == "series") { "Type de contenu non pris en charge." }
+    val url = if (type == "movie") NEXONIC_FREE_MOVIES_M3U else NEXONIC_FREE_SERIES_M3U
+    val playlist = parseWorldM3u(worldGet(url, "audio/x-mpegurl,*/*"))
+    return playlist.mapNotNull { item ->
+        val a = item.attributes
+        val licence = a["x-licence"].orEmpty()
+        val normalized = licence.lowercase(Locale.ROOT)
+        val allowed = normalized.contains("public domain") || normalized.contains("cc0") ||
+            normalized.contains("cc by 4.0") || normalized.contains("cc by 3.0") ||
+            normalized.contains("cc by-sa 4.0") || normalized.contains("cc by-sa 3.0")
+        if (!allowed) return@mapNotNull null
+        val name = item.title.ifBlank { a["tvg-name"].orEmpty() }
+        if (name.isBlank()) return@mapNotNull null
+        val source = a["x-source"].orEmpty()
+        WorldEntry(
+            id = "free-vod-" + item.url,
+            title = name,
+            details = listOf(a["x-year"].orEmpty(), a["group-title"].orEmpty(), licence).filter { it.isNotBlank() }.joinToString(" · "),
+            summary = "مجاني بدون اشتراك · ملكية عامة أو رخصة مفتوحة. المصدر الأصلي: " + source,
+            imageUrl = a["tvg-logo"]?.takeIf { it.startsWith("http") },
+            actionUrl = item.url,
+            kind = if (type == "movie") "FREE_MOVIE" else "FREE_SERIES",
+            country = source
+        )
+    }.distinctBy { it.actionUrl }.sortedWith(
+        compareByDescending<WorldEntry> { it.details.filter { ch -> ch.isDigit() }.take(4).toIntOrNull() ?: 0 }
+            .thenBy { it.title.lowercase(Locale.ROOT) }
+    ).take(300)
+}
+
 internal fun loadWorldChannels(countryCode: String = "", query: String = ""): List<WorldEntry> {
     val channelJson = JSONArray(worldGet("https://iptv-org.github.io/api/channels.json"))
     val streamJson = JSONArray(worldGet("https://iptv-org.github.io/api/streams.json"))
