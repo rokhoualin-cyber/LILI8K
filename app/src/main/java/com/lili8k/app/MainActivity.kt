@@ -285,26 +285,34 @@ private fun LiliHome() {
                                     "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE"
                                 )
                                 platforms.forEach { name ->
-                                    val brandColor = streamingBrandColor(name)
+                                    var logoFailed by remember(name) { mutableStateOf(false) }
                                     Box(
-                                        Modifier.width(62.dp).height(40.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(Color(0xAA07101F))
-                                            .border(1.dp, Silver.copy(alpha = .18f), RoundedCornerShape(10.dp))
+                                        Modifier.width(66.dp).height(48.dp)
                                             .clickable { selectedPlatform = name },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        AsyncImage(
-                                            model = ImageRequest.Builder(context)
-                                                .data(streamingLogoUrl(name))
-                                                .memoryCachePolicy(CachePolicy.ENABLED)
-                                                .diskCachePolicy(CachePolicy.ENABLED)
-                                                .crossfade(true)
-                                                .build(),
-                                            contentDescription = "$name logo",
-                                            contentScale = ContentScale.Fit,
-                                            modifier = Modifier.size(width = 42.dp, height = 28.dp)
-                                        )
+                                        if (!logoFailed) {
+                                            AsyncImage(
+                                                model = ImageRequest.Builder(context)
+                                                    .data(streamingLogoUrl(name))
+                                                    .memoryCachePolicy(CachePolicy.ENABLED)
+                                                    .diskCachePolicy(CachePolicy.ENABLED)
+                                                    .crossfade(true)
+                                                    .build(),
+                                                contentDescription = "$name logo",
+                                                contentScale = ContentScale.Fit,
+                                                onError = { logoFailed = true },
+                                                modifier = Modifier.size(width = 58.dp, height = 40.dp)
+                                            )
+                                        } else {
+                                            Text(
+                                                streamingLogoWordmark(name),
+                                                color = streamingBrandColor(name),
+                                                fontSize = if (name == "NETFLIX") 30.sp else 15.sp,
+                                                fontWeight = FontWeight.Black,
+                                                maxLines = 1
+                                            )
+                                        }
                                     }
                                 }
                             }

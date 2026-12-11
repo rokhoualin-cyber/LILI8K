@@ -69,7 +69,7 @@ fun IntroCinemaScreen() {
     Box(
         Modifier.fillMaxSize().background(
             Brush.verticalGradient(
-                listOf(Color(0xFF050B16), Color(0xFF102344), Color(0xFF07101F))
+                listOf(Color(0xFF090806), Color(0xFF24190B), Color(0xFF100D08))
             )
         ),
         contentAlignment = Alignment.Center
@@ -84,14 +84,14 @@ fun IntroCinemaScreen() {
             // Deep cinema atmosphere and warm stage lighting.
             drawRect(
                 Brush.radialGradient(
-                    colors = listOf(Color(0x55305FAE), Color(0x00201835)),
+                    colors = listOf(Color(0x55C49A35), Color(0x00201835)),
                     center = Offset(cx, cy),
                     radius = h * 0.82f
                 )
             )
             drawRect(
                 Brush.radialGradient(
-                    colors = listOf(Color(0x448FA9C5), Color.Transparent),
+                    colors = listOf(Color(0x44E8C77A), Color.Transparent),
                     center = Offset(w * 0.5f, h * 0.08f),
                     radius = w * 0.72f
                 )
@@ -103,17 +103,17 @@ fun IntroCinemaScreen() {
                 val y = ((i * 137 + 53) % 991) / 991f * h
                 val r = if (i % 9 == 0) 2.1f else 0.8f
                 val alpha = if (i % 3 == 0) shimmer else 0.34f
-                drawCircle(Color(0xFFE1E8F0).copy(alpha = alpha), r, Offset(x, y))
+                drawCircle(Color(0xFFFFE8B0).copy(alpha = alpha), r, Offset(x, y))
             }
 
             // Elegant light rays from the upper cinema proscenium.
             drawLine(
-                Brush.verticalGradient(listOf(Color(0x33F4C77A), Color.Transparent)),
+                Brush.verticalGradient(listOf(Color(0x55F4C77A), Color.Transparent)),
                 Offset(w * 0.19f, 0f), Offset(w * 0.43f, cy + globeR * 0.5f),
                 strokeWidth = w * 0.055f
             )
             drawLine(
-                Brush.verticalGradient(listOf(Color(0x554B8DFF), Color.Transparent)),
+                Brush.verticalGradient(listOf(Color(0x33E8C77A), Color.Transparent)),
                 Offset(w * 0.82f, 0f), Offset(w * 0.59f, cy + globeR * 0.55f),
                 strokeWidth = w * 0.045f
             )
@@ -121,13 +121,13 @@ fun IntroCinemaScreen() {
             // Rotating golden orbital rings.
             rotate(orbit, Offset(cx, cy)) {
                 drawOval(
-                    Color(0xBFC7D0DC),
+                    Color(0xBFE5BD75),
                     topLeft = Offset(cx - globeR * 1.55f, cy - globeR * 0.42f),
                     size = Size(globeR * 3.1f, globeR * 0.84f),
                     style = Stroke(width = 2.0f)
                 )
                 drawArc(
-                    Color(0x99DCE5F0),
+                    Color(0x99F4D28A),
                     startAngle = 205f,
                     sweepAngle = 125f,
                     useCenter = false,
@@ -140,29 +140,29 @@ fun IntroCinemaScreen() {
             // Luminous globe with slowly turning meridians.
             drawCircle(
                 Brush.radialGradient(
-                    listOf(Color(0xFF8DB7F4), Color(0xFF28549A), Color(0xFF0B1930)),
+                    listOf(Color(0xFFFFD77A), Color(0xFF8B5A1E), Color(0xFF1B1208)),
                     center = Offset(cx - globeR * 0.32f, cy - globeR * 0.42f),
                     radius = globeR * 1.55f
                 ),
                 radius = globeR,
                 center = Offset(cx, cy)
             )
-            drawCircle(Color(0x99C7D0DC), globeR, Offset(cx, cy), style = Stroke(width = 2.2f))
+            drawCircle(Color(0x99E5BD75), globeR, Offset(cx, cy), style = Stroke(width = 2.2f))
             rotate(orbit * 0.72f, Offset(cx, cy)) {
                 drawOval(
-                    Color(0x88DCE5F0),
+                    Color(0x88F4D28A),
                     topLeft = Offset(cx - globeR * 0.38f, cy - globeR),
                     size = Size(globeR * 0.76f, globeR * 2f),
                     style = Stroke(width = 1.5f)
                 )
                 drawOval(
-                    Color(0x66DCE5F0),
+                    Color(0x66F4D28A),
                     topLeft = Offset(cx - globeR * 0.72f, cy - globeR),
                     size = Size(globeR * 1.44f, globeR * 2f),
                     style = Stroke(width = 1.1f)
                 )
                 drawOval(
-                    Color(0x66DCE5F0),
+                    Color(0x66F4D28A),
                     topLeft = Offset(cx - globeR, cy - globeR * 0.36f),
                     size = Size(globeR * 2f, globeR * 0.72f),
                     style = Stroke(width = 1.1f)
@@ -176,13 +176,13 @@ fun IntroCinemaScreen() {
                 val x = w * 0.5f + (i - 3) * seatW * 0.91f - seatW / 2f
                 val top = h * (0.89f + (3 - kotlin.math.abs(i - 3)) * 0.006f)
                 drawRoundRect(
-                    Brush.verticalGradient(listOf(Color(0xFF17345F), Color(0xFF09182D))),
+                    Brush.verticalGradient(listOf(Color(0xFF553916), Color(0xFF1B1208))),
                     topLeft = Offset(x, top),
                     size = Size(seatW * 0.82f, h * 0.15f),
                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(seatW * 0.22f)
                 )
                 drawRoundRect(
-                    Color(0x88AFC0D4),
+                    Color(0x88F4D28A),
                     topLeft = Offset(x + seatW * 0.1f, top + h * 0.018f),
                     size = Size(seatW * 0.62f, h * 0.012f),
                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(8f)
@@ -202,7 +202,7 @@ fun IntroCinemaScreen() {
             Spacer(Modifier.height(13.dp))
             Text(
                 "LILI8K",
-                color = Color(0xFFE1E8F0),
+                color = Color(0xFFFFE8B0),
                 fontSize = 34.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 7.sp
@@ -210,7 +210,7 @@ fun IntroCinemaScreen() {
             Spacer(Modifier.height(9.dp))
             Text(
                 welcomeLine,
-                color = Color(0xFFC7D0DC),
+                color = Color(0xFFE5BD75),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 3.sp
@@ -218,7 +218,7 @@ fun IntroCinemaScreen() {
             Spacer(Modifier.height(7.dp))
             Text(
                 startLine,
-                color = Color(0xFF8DB7F4),
+                color = Color(0xFFFFD77A),
                 fontSize = 9.sp,
                 letterSpacing = 2.2.sp
             )

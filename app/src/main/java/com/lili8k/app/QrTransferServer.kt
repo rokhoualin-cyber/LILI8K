@@ -47,19 +47,19 @@ class QrTransferServer(
             val html = """
                 <!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1">
                 <title>LILI8K - Ajouter un abonnement</title>
-                <body style="font-family:Arial;background:#090914;color:#fff;padding:22px;max-width:560px;margin:auto">
+                <body style="font-family:Arial;background:#100d08;color:#fff;padding:22px;max-width:560px;margin:auto">
                 <h2>LILI8K — Ajouter un abonnement</h2>
-                <p>Connectez votre téléphone au même réseau Wi-Fi que le téléviseur, puis remplissez ce formulaire.</p>
+                <p>Connectez ce téléphone au même Wi-Fi que le téléviseur. Cette page permet uniquement d’envoyer un nouvel abonnement.</p>
                 <form method="post" action="/add?token=$token">
                 <label>Nom</label><input name="name" required>
                 <label>Type</label><select name="type"><option>M3U</option><option>XTREAM</option><option>STALKER</option></select>
                 <label>URL serveur / playlist / portail</label><input name="server" required>
                 <label>Nom d'utilisateur (Xtream)</label><input name="username">
-                <label>Mot de passe (Xtream)</label><input name="password" type="password">
+                <label>Mot de passe (Xtream)</label><input name="password" type="password" autocomplete="new-password">
                 <label>Adresse MAC (Stalker)</label><input name="mac">
                 <button type="submit">Envoyer vers le téléviseur</button></form>
-                <style>input,select,button{box-sizing:border-box;width:100%;padding:12px;margin:7px 0 15px;border-radius:8px;border:0}
-                button{background:#45e0a2;font-weight:bold}label{display:block;color:#c9c5d8}</style></body></html>
+                <style>input,select,button{box-sizing:border-box;width:100%;padding:12px;margin:7px 0 15px;border-radius:10px;border:1px solid #C49A35}
+                button{background:#C49A35;font-weight:bold}label{display:block;color:#c9c5d8}</style></body></html>
             """.trimIndent()
             return secureResponse(Response.Status.OK, "text/html; charset=utf-8", html)
         }

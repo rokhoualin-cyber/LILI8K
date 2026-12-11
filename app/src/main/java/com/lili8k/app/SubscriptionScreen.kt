@@ -655,9 +655,12 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         Text(settingsCopy(language, "TRANSFERT D'ABONNEMENT PAR QR"), color = SettingsWhite, fontSize = 15.sp)
         Text(settingsCopy(language, "Scannez le QR avec un téléphone connecté au même Wi-Fi pour envoyer un abonnement au téléviseur."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         Button(onClick = {
+            scope.launch {
             try {
                 qrServer?.stop()
-                val ip = localWifiAddress(context)
+                qrBitmap = null
+                qrUrl = ""
+                val ip = withContext(Dispatchers.IO) { localWifiAddress(context) }
                 if (ip == null) {
                     qrMessage = "Adresse Wi-Fi introuvable. Connectez le téléviseur au Wi-Fi."
                     qrBitmap = null
@@ -680,7 +683,12 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             qrMessage = "Abonnement reçu : ${item.name}. Réception arrêtée automatiquement."
                         }
                     }
-                    serverInstance.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
+                    withContext(Dispatchers.IO) {
+                        serverInstance.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
+                        java.net.Socket().use { socket ->
+                            socket.connect(java.net.InetSocketAddress(ip, 8765), 1800)
+                        }
+                    }
                     qrServer = serverInstance
                     val url = "http://$ip:8765/?token=$token"
                     qrUrl = url
@@ -700,12 +708,13 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             }
                         }
                     }
-                    qrMessage = "QR prêt. Le téléphone doit être sur le même Wi-Fi."
+                    qrMessage = "QR prêt : serveur local joignable sur le port 8765. Téléphone et téléviseur sur le même Wi-Fi."
                 }
             } catch (e: Exception) {
                 qrMessage = "Impossible de démarrer : ${e.message ?: "erreur"}"
                 qrBitmap = null
                 qrUrl = ""
+            }
             }
         }, colors = ButtonDefaults.buttonColors(containerColor = SettingsRoyalBlue, contentColor = SettingsWhite)) {
             Text(settingsCopy(language, "AFFICHER LE QR DE RÉCEPTION"))
@@ -808,6 +817,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text(item.name, color = SettingsWhite, fontSize = 14.sp)
                         Text(item.type + " • " + item.server, color = SettingsWhite.copy(alpha = .65f), fontSize = 10.sp, maxLines = 1)
+                        Text("Expiration inconnue • Vérification fournisseur requise", color = SettingsOrange, fontSize = 9.sp, maxLines = 1)
                     }
                     Column {
                         Text(settingsCopy(language, "MODIFIER"), color = SettingsRoyalBlue, fontSize = 10.sp,
@@ -888,7 +898,11 @@ private fun readLiliDiagnostics(context: Context): String {
     }.getOrDefault(0)
     val historyCount = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
         .all.keys.count { it.startsWith("position_") }
-    return "Connexion : $connection\\nAbonnements enregistrés : $subscriptionCount\\nFavoris : $favoriteCount\\nReprises de lecture : $historyCount\\nDonnées locales de l’application : $appMb Mo"
+    val activeKey = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+        .getString("active_subscription_key", "").orEmpty()
+    val activeState = if (activeKey.isBlank()) "Aucun abonnement sélectionné" else "Abonnement sélectionné : oui (état fournisseur à vérifier)"
+    val expiryState = if (subscriptionCount == 0) "Expiration : aucun abonnement" else "Expiration : inconnue tant que le fournisseur ne communique pas sa date"
+    return "Connexion : $connection\\nAbonnements enregistrés : $subscriptionCount\\n$activeState\\n$expiryState\\nFavoris : $favoriteCount\\nReprises de lecture : $historyCount\\nDonnées locales de l’application : $appMb Mo"
 }
 
 private fun createLiliBackup(context: Context, subscriptions: List<SavedSubscription>): String {
