@@ -334,33 +334,38 @@ private fun LiliHome() {
                                     var logoFailed by remember(name) { mutableStateOf(false) }
                                     var focused by remember(name) { mutableStateOf(false) }
                                     Box(
-                                        Modifier.width(108.dp).height(58.dp)
+                                        Modifier.width(108.dp).height(64.dp)
                                             .onFocusChanged { focused = it.isFocused }
                                             .focusable()
                                             .clickable { selectedPlatform = name },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        if (!logoFailed) {
-                                            AsyncImage(
-                                                model = ImageRequest.Builder(context)
-                                                    .data(streamingLogoUrl(name))
-                                                    .memoryCachePolicy(CachePolicy.ENABLED)
-                                                    .diskCachePolicy(CachePolicy.ENABLED)
-                                                    .crossfade(true)
-                                                    .build(),
-                                                imageLoader = brandImageLoader,
-                                                contentDescription = "$name logo",
-                                                contentScale = ContentScale.Fit,
-                                                onError = { logoFailed = true },
-                                                modifier = Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 6.dp)
-                                            )
-                                        } else {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
+                                        ) {
+                                            if (!logoFailed) {
+                                                AsyncImage(
+                                                    model = ImageRequest.Builder(context)
+                                                        .data(streamingLogoUrl(name))
+                                                        .memoryCachePolicy(CachePolicy.ENABLED)
+                                                        .diskCachePolicy(CachePolicy.ENABLED)
+                                                        .crossfade(true)
+                                                        .build(),
+                                                    imageLoader = brandImageLoader,
+                                                    contentDescription = "$name logo",
+                                                    contentScale = ContentScale.Fit,
+                                                    onError = { logoFailed = true },
+                                                    modifier = Modifier.fillMaxWidth().height(38.dp).padding(horizontal = 8.dp)
+                                                )
+                                            }
+                                            // Keep every platform recognizable even when its remote logo cannot load.
                                             Text(
                                                 name,
                                                 color = streamingBrandColor(name),
-                                                fontSize = if (name.length > 10) 9.sp else 12.sp,
-                                                fontWeight = FontWeight.Black,
-                                                letterSpacing = .3.sp,
+                                                fontSize = if (name.length > 10) 8.sp else 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                letterSpacing = .25.sp,
                                                 maxLines = 1
                                             )
                                         }
