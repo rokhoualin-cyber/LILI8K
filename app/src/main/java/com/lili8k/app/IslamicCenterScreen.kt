@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.Settings
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -115,35 +117,77 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
 
     Column(
         Modifier.fillMaxSize().background(
-            androidx.compose.ui.graphics.Brush.linearGradient(
-                listOf(Color(0xFFF8F5ED), Color(0xFFEDE5D4), Color(0xFFF7F3E9))
+            androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(Color(0xFFF4F1E8), Color(0xFFE8EDE5), Color(0xFFF7F4EC))
             )
-        ).padding(16.dp)
+        ).drawBehind {
+            // Subtle eight-point arabesque geometry: decorative, never competing with text.
+            val step = 58.dp.toPx()
+            val motif = Color(0xFF28634C).copy(alpha = 0.075f)
+            var y = 0f
+            while (y < size.height + step) {
+                var x = 0f
+                while (x < size.width + step) {
+                    drawCircle(motif, radius = 13.dp.toPx(), center = androidx.compose.ui.geometry.Offset(x, y),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
+                    drawLine(motif, androidx.compose.ui.geometry.Offset(x - 9.dp.toPx(), y - 9.dp.toPx()),
+                        androidx.compose.ui.geometry.Offset(x + 9.dp.toPx(), y + 9.dp.toPx()), 1.dp.toPx())
+                    drawLine(motif, androidx.compose.ui.geometry.Offset(x + 9.dp.toPx(), y - 9.dp.toPx()),
+                        androidx.compose.ui.geometry.Offset(x - 9.dp.toPx(), y + 9.dp.toPx()), 1.dp.toPx())
+                    x += step
+                }
+                y += step
+            }
+        }.padding(16.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("‹ رجوع", color = IslamGreen, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable { player.pause(); onBack() }.padding(8.dp))
-            Spacer(Modifier.weight(1f))
-            Column(horizontalAlignment = Alignment.End) {
-                Text("LILI ISLAM", color = IslamGreen, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                Text("القرآن الكريم والعبادات", color = IslamInk.copy(alpha = .7f), fontSize = 12.sp)
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF153F33))
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("‹ رجوع", color = Color(0xFFF0D79D), fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { player.pause(); onBack() }.padding(8.dp))
+                Spacer(Modifier.weight(1f))
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("۞  المركز الإسلامي  ۞", color = Color(0xFFF0D79D),
+                        fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("القرآن الكريم • الصلاة • الذكر", color = Color(0xFFF5F0E4).copy(alpha = .9f),
+                        fontSize = 12.sp)
+                }
             }
         }
         Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            tabs.forEach { label ->
-                val selected = tab == label
-                Text(
-                    label,
-                    color = if (selected) Color.White else IslamGreen,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f).background(
-                        if (selected) IslamGreen else Color.White.copy(alpha = .8f),
-                        RoundedCornerShape(12.dp)
-                    ).clickable { tab = label }.padding(vertical = 12.dp, horizontal = 2.dp)
-                )
+        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            tabs.chunked(3).forEach { tabRow ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    tabRow.forEach { label ->
+                        val selected = tab == label
+                        Text(
+                            label,
+                            color = if (selected) Color(0xFFFFF9EB) else IslamGreen,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f)
+                                .background(
+                                    if (selected) Color(0xFF28634C) else Color(0xFFFDFBF5).copy(alpha = .92f),
+                                    RoundedCornerShape(50)
+                                )
+                                .border(
+                                    1.dp,
+                                    if (selected) Color(0xFFD8B66E) else Color(0xFFB58A45).copy(alpha = .48f),
+                                    RoundedCornerShape(50)
+                                )
+                                .clickable { tab = label }
+                                .padding(vertical = 11.dp, horizontal = 4.dp)
+                        )
+                    }
+                    repeat(3 - tabRow.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
         Spacer(Modifier.height(12.dp))
