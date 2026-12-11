@@ -140,9 +140,9 @@ object M3uImporter {
         }
 
         override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
-            val count = super.read(buffer, offset, length)
-            if (count > 0) count(count)
-            return count
+            val bytesRead = super.read(buffer, offset, length)
+            if (bytesRead > 0) count(bytesRead)
+            return bytesRead
         }
 
         private fun count(bytes: Int) {
