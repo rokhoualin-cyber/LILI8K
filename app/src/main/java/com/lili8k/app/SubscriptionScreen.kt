@@ -40,6 +40,7 @@ import androidx.compose.foundation.border
 import coil.compose.AsyncImage
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -155,6 +156,7 @@ private data class SavedSubscription(
 @Composable
 fun SubscriptionScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
     var type by remember { mutableStateOf("M3U") }
     var name by remember { mutableStateOf("") }
     var server by remember { mutableStateOf("") }
@@ -411,14 +413,14 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }
             }
         }
-        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(settingsCopy(language, "Nom de l'abonnement")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(value = server, onValueChange = { server = it }, label = { Text(if (type == "M3U") "URL M3U / M3U8" else if (type == "XTREAM") "URL du serveur" else "URL du portail") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(settingsCopy(language, "Nom de l'abonnement")) }, trailingIcon = { TextButton(onClick = { clipboardManager.getText()?.text?.let { name = it } }) { Text("COLLER") } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(value = server, onValueChange = { server = it }, label = { Text(if (type == "M3U") "URL M3U / M3U8" else if (type == "XTREAM") "URL du serveur" else "URL du portail") }, trailingIcon = { TextButton(onClick = { clipboardManager.getText()?.text?.let { server = it.trim() } }) { Text("COLLER") } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         if (type == "XTREAM") {
-            OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(settingsCopy(language, "Nom d'utilisateur")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(settingsCopy(language, "Mot de passe")) }, visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { passwordVisible = !passwordVisible }) { Text(if (passwordVisible) "MASQUER" else "AFFICHER") } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(settingsCopy(language, "Nom d'utilisateur")) }, trailingIcon = { TextButton(onClick = { clipboardManager.getText()?.text?.let { username = it.trim() } }) { Text("COLLER") } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(settingsCopy(language, "Mot de passe")) }, visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { Row { TextButton(onClick = { clipboardManager.getText()?.text?.let { password = it.trim() } }) { Text("COLLER") }; TextButton(onClick = { passwordVisible = !passwordVisible }) { Text(if (passwordVisible) "MASQUER" else "AFFICHER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         }
         if (type == "STALKER") {
-            OutlinedTextField(value = mac, onValueChange = { mac = it }, label = { Text(settingsCopy(language, "Adresse MAC de l'appareil")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = mac, onValueChange = { mac = it }, label = { Text(settingsCopy(language, "Adresse MAC de l'appareil")) }, trailingIcon = { TextButton(onClick = { clipboardManager.getText()?.text?.let { mac = it.trim() } }) { Text("COLLER") } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         }
         if (type == "M3U") {
             Button(
