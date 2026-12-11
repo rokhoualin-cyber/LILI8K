@@ -123,7 +123,7 @@ internal object PrayerAlarmScheduler {
                 .setContentText("الأذان يعمل الآن")
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setOngoing(true)
-                .addAction(Notification.Action.Builder(null, "إيقاف الأذان", stopPending).build())
+                .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(context, android.R.drawable.ic_media_pause), "إيقاف الأذان", stopPending).build())
                 .build()
         } else {
             @Suppress("DEPRECATION")
