@@ -288,7 +288,8 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                                 label = { Text("Nom de la chaîne", color = WorldText.copy(alpha = .7f)) },
                                 colors = worldFieldColors())
                         } else {
-                            Text("Calendrier du jour", color = WorldText.copy(alpha = .7f), fontSize = 11.sp,
+                            Text(if (tab == "ÉPISODES") "Calendrier du jour" else "Flux gratuits · sans abonnement",
+                                color = WorldText.copy(alpha = .7f), fontSize = 11.sp,
                                 modifier = Modifier.weight(1f))
                         }
                         Button(onClick = { refreshCurrent() },
@@ -392,6 +393,10 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                                             else launchWorldUrl(context, entry.actionUrl)
                                         }.padding(vertical = 4.dp)
                                     )
+                                    if (entry.kind in setOf("FREE_MOVIE", "FREE_SERIES") && entry.country.startsWith("http")) {
+                                        Text("SOURCE / LICENCE ↗", color = WorldText.copy(alpha = .72f), fontSize = 8.sp,
+                                            modifier = Modifier.clickable { launchWorldUrl(context, entry.country) }.padding(vertical = 3.dp))
+                                    }
                                     if (entry.kind == "CHANNEL" && entry.guideUrl != null && entry.guideChannelId != null) {
                                         Text("GUIDE TV", color = WorldAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold,
                                             modifier = Modifier.clickable {
