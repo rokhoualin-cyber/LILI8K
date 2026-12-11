@@ -1,6 +1,10 @@
 package com.lili8k.app
 
-import java.io.ByteArrayOutputStream
+import java.io.BufferedReader
+import java.io.FilterInputStream
+import java.io.InputStream
+import java.io.InputStreamReader
+import java.io.StringReader
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -71,39 +75,31 @@ object M3uImporter {
                 if (contentType.contains("text/html", ignoreCase = true)) {
                     throw IllegalStateException("Le lien renvoie une page Web, pas une playlist M3U.")
                 }
-                val text = connection.inputStream.use { input ->
-                    val output = ByteArrayOutputStream()
-                    val buffer = ByteArray(8192)
-                    var total = 0
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        total += count
-                        if (total > 15 * 1024 * 1024) {
-                            throw IllegalStateException("Playlist trop volumineuse (limite 15 Mo).")
-                        }
-                        output.write(buffer, 0, count)
+                return connection.inputStream.use { input ->
+                    val limited = PlaylistLimitInputStream(input, MAX_PLAYLIST_BYTES)
+                    BufferedReader(InputStreamReader(limited, Charsets.UTF_8)).use { reader ->
+                        parse(reader)
                     }
-                    output.toString(Charsets.UTF_8.name()).removePrefix("\uFEFF")
                 }
-                return parse(text)
             } finally {
                 connection.disconnect()
             }
         }
     }
 
-    fun parse(content: String): M3uImportResult {
-        val normalizedContent = content.removePrefix("\uFEFF")
-        if (!normalizedContent.lineSequence().any { it.trim().startsWith("#EXTM3U", ignoreCase = true) }) {
-            throw IllegalArgumentException("Format invalide : l'en-tête #EXTM3U est absent.")
-        }
+    fun parse(content: String): M3uImportResult =
+        parse(BufferedReader(StringReader(content)))
+
+    internal fun parse(reader: BufferedReader): M3uImportResult {
         val channels = mutableListOf<M3uChannel>()
         var name = ""
         var group = ""
         var logo = ""
-        normalizedContent.lineSequence().forEach { raw ->
-            val line = raw.trim()
+        var headerSeen = false
+        while (true) {
+            val raw = reader.readLine() ?: break
+            val line = raw.trim().removePrefix("\uFEFF")
+            if (line.startsWith("#EXTM3U", ignoreCase = true)) headerSeen = true
             when {
                 line.startsWith("#EXTINF", ignoreCase = true) -> {
                     name = displayTitle(line).ifBlank { attribute(line, "tvg-name").ifBlank { "Chaîne sans nom" } }
@@ -117,6 +113,7 @@ object M3uImporter {
                 }
             }
         }
+        if (!headerSeen) throw IllegalArgumentException("Format invalide : l'en-tête #EXTM3U est absent.")
         if (channels.isEmpty()) throw IllegalArgumentException("Aucun flux HTTP/HTTPS trouvé dans cette playlist.")
         fun matches(channel: M3uChannel, terms: List<String>) =
             (channel.group + " " + channel.name).containsAny(terms)
@@ -125,6 +122,33 @@ object M3uImporter {
             .filter { matches(it, listOf("movie", "movies", "film", "vod", "cinéma", "cinema", "أفلام", "افلام", "فيلم")) }
         val liveCount = (channels.size - seriesItems.size - movieItems.size).coerceAtLeast(0)
         return M3uImportResult(channels, liveCount, movieItems.size, seriesItems.size)
+    }
+
+    internal const val MAX_PLAYLIST_BYTES = 128L * 1024L * 1024L
+
+    internal fun isPlaylistSizeAllowed(totalBytes: Long): Boolean =
+        totalBytes in 0L..MAX_PLAYLIST_BYTES
+
+    private class PlaylistLimitInputStream(input: InputStream, private val limit: Long) :
+        FilterInputStream(input) {
+        private var total = 0L
+
+        override fun read(): Int {
+            val value = super.read()
+            if (value >= 0) count(1)
+            return value
+        }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            val count = super.read(buffer, offset, length)
+            if (count > 0) count(count)
+            return count
+        }
+
+        private fun count(bytes: Int) {
+            total += bytes.toLong()
+            if (total > limit) throw IllegalStateException("Playlist trop volumineuse (limite 128 Mo).")
+        }
     }
 
     /** Finds the EXTINF title separator without splitting commas inside quoted attributes. */
