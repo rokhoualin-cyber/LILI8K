@@ -70,6 +70,24 @@ https://example.com/episode.mp4"""
         assertEquals("Channel", result.channels.single().name)
     }
 
+
+    @Test
+    fun parsesPlaylistFromBufferedReaderWithoutBuildingOneLargeString() {
+        val reader = java.io.BufferedReader(java.io.StringReader(
+            "\uFEFF#EXTM3U\\n#EXTINF:-1 group-title=\\"Films\\",Film\\nhttps://example.com/film.mp4"
+        ))
+        val result = M3uImporter.parse(reader)
+        assertEquals(1, result.movieCount)
+        assertEquals("Film", result.channels.single().name)
+    }
+
+    @Test
+    fun acceptsPlaylistSizesAboveFormerFifteenMegabyteLimit() {
+        assertTrue(M3uImporter.isPlaylistSizeAllowed(16L * 1024L * 1024L))
+        assertTrue(M3uImporter.isPlaylistSizeAllowed(100L * 1024L * 1024L))
+        assertTrue(!M3uImporter.isPlaylistSizeAllowed(129L * 1024L * 1024L))
+    }
+
     @Test
     fun rejectsContentWithoutM3uHeader() {
         try {
