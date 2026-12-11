@@ -10,17 +10,21 @@ val releaseStoreBase64 = providers.environmentVariable("LILI8K_KEYSTORE_BASE64")
 val releaseStorePassword = providers.environmentVariable("LILI8K_KEYSTORE_PASSWORD").orNull
 val releaseKeyAlias = providers.environmentVariable("LILI8K_KEY_ALIAS").orNull
 val releaseKeyPassword = providers.environmentVariable("LILI8K_KEY_PASSWORD").orNull
-val hasReleaseSigning = listOf(
-    releaseStoreBase64,
-    releaseStorePassword,
-    releaseKeyAlias,
-    releaseKeyPassword
-).all { !it.isNullOrBlank() }
+// Decode the optional release keystore defensively. A malformed or truncated
+// GitHub secret must not prevent unit tests or the debug APK from building.
+val decodedReleaseStore = releaseStoreBase64
+    ?.takeIf { it.isNotBlank() }
+    ?.let { encoded -> runCatching { Base64.getMimeDecoder().decode(encoded) }.getOrNull() }
+
+val hasReleaseSigning = decodedReleaseStore != null &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
 
 val releaseKeystoreFile = if (hasReleaseSigning) {
     rootProject.layout.buildDirectory.file("signing/lili8k-release.jks").get().asFile.apply {
         parentFile.mkdirs()
-        writeBytes(Base64.getDecoder().decode(releaseStoreBase64!!))
+        writeBytes(decodedReleaseStore!!)
     }
 } else {
     null
