@@ -156,7 +156,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                             surahs.forEach { s ->
                                 DropdownMenuItem(
                                     text = { Text("${s.number}. ${s.name}") },
-                                    onClick = { selectedSurah = s.number; menuExpanded = false }
+                                    onClick = { player.pause(); selectedSurah = s.number; menuExpanded = false; playing = false }
                                 )
                             }
                         }
@@ -187,6 +187,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     color = IslamGreen,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable {
+                        player.pause()
                         reciterIndex = (reciterIndex + 1) % reciters.size
                         playing = false
                     }.padding(vertical = 8.dp)
