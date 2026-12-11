@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lili8k-subscription-relay",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-11",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [
+      { "name": "PAIRING", "class_name": "PairingStore" }
+    ]
+  },
+  "exports": {
+    "PairingStore": { "type": "durable-object", "storage": "sqlite" }
+  }
+}
