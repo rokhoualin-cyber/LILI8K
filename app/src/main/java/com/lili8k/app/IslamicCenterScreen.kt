@@ -1,0 +1,325 @@
+package com.lili8k.app
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URLEncoder
+import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val IslamBg = Color(0xFFF5F1E8)
+private val IslamInk = Color(0xFF24372F)
+private val IslamGreen = Color(0xFF28634C)
+private val IslamGold = Color(0xFFB58A45)
+
+private data class QuranSurah(val number: Int, val name: String, val englishName: String, val verses: Int)
+private data class QuranAyah(val number: Int, val text: String)
+private data class PrayerTime(val name: String, val time: String)
+
+@Composable
+fun IslamicCenterScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val tabs = listOf("المصحف", "الاستماع", "الصلاة", "الأذكار", "الكتب")
+    var tab by remember { mutableStateOf(tabs.first()) }
+    var surahs by remember { mutableStateOf<List<QuranSurah>>(emptyList()) }
+    var selectedSurah by remember { mutableIntStateOf(1) }
+    var ayahs by remember { mutableStateOf<List<QuranAyah>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var menuExpanded by remember { mutableStateOf(false) }
+    var city by remember { mutableStateOf("Skikda") }
+    var prayerTimes by remember { mutableStateOf<List<PrayerTime>>(emptyList()) }
+    var prayerLoading by remember { mutableStateOf(false) }
+    var prayerError by remember { mutableStateOf<String?>(null) }
+    var playing by remember { mutableStateOf(false) }
+
+    val player = remember {
+        ExoPlayer.Builder(context).build()
+    }
+    DisposableEffect(player) {
+        onDispose { player.release() }
+    }
+
+    LaunchedEffect(Unit) {
+        loading = true
+        try {
+            surahs = withContext(Dispatchers.IO) { loadSurahIndex() }
+        } catch (e: Exception) {
+            error = "تعذر تحميل فهرس السور. تحقق من اتصال الإنترنت ثم أعد المحاولة."
+        } finally {
+            loading = false
+        }
+    }
+
+    LaunchedEffect(selectedSurah, tab) {
+        if (tab == "المصحف") {
+            loading = true
+            error = null
+            try {
+                ayahs = withContext(Dispatchers.IO) { loadSurahAyahs(selectedSurah) }
+            } catch (e: Exception) {
+                error = "تعذر تحميل السورة. حاول مرة أخرى عند توفر الإنترنت."
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    fun playSelectedSurah() {
+        val media = MediaItem.fromUri("https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/$selectedSurah.mp3")
+        player.setMediaItem(media)
+        player.prepare()
+        player.play()
+        playing = true
+    }
+
+    Column(
+        Modifier.fillMaxSize().background(
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                listOf(Color(0xFFF8F5ED), Color(0xFFEDE5D4), Color(0xFFF7F3E9))
+            )
+        ).padding(16.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("‹ رجوع", color = IslamGreen, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable { player.pause(); onBack() }.padding(8.dp))
+            Spacer(Modifier.weight(1f))
+            Column(horizontalAlignment = Alignment.End) {
+                Text("LILI ISLAM", color = IslamGreen, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                Text("القرآن الكريم والعبادات", color = IslamInk.copy(alpha = .7f), fontSize = 12.sp)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            tabs.forEach { label ->
+                val selected = tab == label
+                Text(
+                    label,
+                    color = if (selected) Color.White else IslamGreen,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).background(
+                        if (selected) IslamGreen else Color.White.copy(alpha = .8f),
+                        RoundedCornerShape(12.dp)
+                    ).clickable { tab = label }.padding(vertical = 12.dp, horizontal = 2.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+
+        when (tab) {
+            "المصحف" -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("السورة", color = IslamInk, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(10.dp))
+                    Box {
+                        Button(onClick = { menuExpanded = true }, colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)) {
+                            Text(surahs.firstOrNull { it.number == selectedSurah }?.name ?: "اختر السورة")
+                        }
+                        DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                            surahs.forEach { s ->
+                                DropdownMenuItem(
+                                    text = { Text("${s.number}. ${s.name}") },
+                                    onClick = { selectedSurah = s.number; menuExpanded = false }
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                if (loading) CircularProgressIndicator(color = IslamGreen)
+                error?.let { Text(it, color = Color(0xFF9D382F), fontSize = 13.sp) }
+                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(ayahs) { ayah ->
+                        Card(colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .88f))) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                                Text(ayah.text, color = IslamInk, fontSize = 23.sp, lineHeight = 42.sp,
+                                    textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                                Text("﴿ ${ayah.number} ﴾", color = IslamGold, fontSize = 13.sp,
+                                    modifier = Modifier.align(Alignment.Start))
+                            }
+                        }
+                    }
+                }
+            }
+            "الاستماع" -> {
+                Spacer(Modifier.height(14.dp))
+                Text("استمع إلى تلاوة السورة كاملة بصوت الشيخ مشاري العفاسي", color = IslamInk, fontSize = 16.sp)
+                Spacer(Modifier.height(12.dp))
+                Box {
+                    Button(onClick = { menuExpanded = true }, colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)) {
+                        Text(surahs.firstOrNull { it.number == selectedSurah }?.name ?: "اختر السورة")
+                    }
+                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        surahs.forEach { s ->
+                            DropdownMenuItem(text = { Text("${s.number}. ${s.name}") },
+                                onClick = { selectedSurah = s.number; menuExpanded = false })
+                        }
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+                Button(onClick = {
+                    if (playing && player.isPlaying) { player.pause(); playing = false }
+                    else { playSelectedSurah() }
+                }, colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)) {
+                    Text(if (playing && player.isPlaying) "إيقاف مؤقت" else "تشغيل التلاوة")
+                }
+                Spacer(Modifier.height(10.dp))
+                Text("يمكن اختيار أي سورة من القائمة. يحتاج الاستماع إلى اتصال بالإنترنت.",
+                    color = IslamInk.copy(alpha = .7f), fontSize = 13.sp)
+            }
+            "الصلاة" -> {
+                Text("مواقيت الصلاة", color = IslamInk, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(value = city, onValueChange = { city = it },
+                    label = { Text("المدينة") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Button(
+                    onClick = {
+                        prayerLoading = true
+                        prayerError = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)
+                ) { Text("تحديث المواقيت") }
+                LaunchedEffect(prayerLoading) {
+                    if (prayerLoading) {
+                        try {
+                            prayerTimes = withContext(Dispatchers.IO) { loadPrayerTimes(city.trim()) }
+                        } catch (e: Exception) {
+                            prayerError = "تعذر جلب المواقيت. تحقق من اسم المدينة والإنترنت."
+                        } finally {
+                            prayerLoading = false
+                        }
+                    }
+                }
+                if (prayerLoading) CircularProgressIndicator(color = IslamGreen)
+                prayerError?.let { Text(it, color = Color(0xFF9D382F)) }
+                prayerTimes.forEach { p ->
+                    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .9f))) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(p.name, color = IslamGreen, fontWeight = FontWeight.Bold)
+                            Text(p.time, color = IslamInk, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                Text("قد تختلف الحسابات عن توقيت المسجد المحلي؛ اعتمد توقيت الجهة الدينية الرسمية في منطقتك عند الاختلاف.",
+                    color = IslamInk.copy(alpha = .7f), fontSize = 12.sp)
+            }
+            "الأذكار" -> {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(verifiedAzkar) { item ->
+                        Card(colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .92f))) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                                Text(item.first, color = IslamGreen, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Spacer(Modifier.height(6.dp))
+                                Text(item.second, color = IslamInk, fontSize = 19.sp, lineHeight = 34.sp,
+                                    textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                            }
+                        }
+                    }
+                }
+            }
+            else -> {
+                Text("كتب ومراجع إسلامية", color = IslamInk, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                Text("روابط لقراءة الكتب من مصادر إسلامية. يلزم اتصال بالإنترنت لفتحها.",
+                    color = IslamInk.copy(alpha = .75f), fontSize = 13.sp)
+                listOf(
+                    "حصن المسلم" to "https://islamhouse.com/ar/books/282827/",
+                    "مكتبة الكتب الإسلامية" to "https://waqfeya.net/",
+                    "القرآن الكريم – النص والتلاوات" to "https://alquran.cloud/"
+                ).forEach { book ->
+                    Card(Modifier.fillMaxWidth().padding(vertical = 5.dp)
+                        .clickable { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(book.second))) } },
+                        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .92f))) {
+                        Text(book.first, color = IslamGreen, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(16.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val verifiedAzkar = listOf(
+    "آية الكرسي" to "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ...",
+    "سورة الإخلاص" to "قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ",
+    "سورة الفلق" to "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ۝ مِن شَرِّ مَا خَلَقَ ۝ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ۝ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ",
+    "سورة الناس" to "قُلْ أَعُوذُ بِرَبِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلَٰهِ النَّاسِ ۝ مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ۝ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ۝ مِنَ الْجِنَّةِ وَالنَّاسِ",
+    "ذكر" to "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ"
+)
+
+private fun loadSurahIndex(): List<QuranSurah> {
+    val json = getJson("https://api.alquran.cloud/v1/surah").getJSONObject("data").getJSONArray("data")
+    return (0 until json.length()).map { i ->
+        val item = json.getJSONObject(i)
+        QuranSurah(item.getInt("number"), item.getString("name"),
+            item.getString("englishName"), item.getInt("numberOfAyahs"))
+    }
+}
+
+private fun loadSurahAyahs(number: Int): List<QuranAyah> {
+    val json = getJson("https://api.alquran.cloud/v1/surah/$number/quran-uthmani")
+        .getJSONObject("data").getJSONArray("ayahs")
+    return (0 until json.length()).map { i ->
+        val item = json.getJSONObject(i)
+        QuranAyah(item.getInt("numberInSurah"), item.getString("text"))
+    }
+}
+
+private fun loadPrayerTimes(city: String): List<PrayerTime> {
+    require(city.isNotBlank()) { "City is required" }
+    val encodedCity = URLEncoder.encode(city, "UTF-8")
+    val date = SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date())
+    val root = getJson("https://api.aladhan.com/v1/timingsByCity/$date?city=$encodedCity&country=Algeria&method=3")
+    val timings = root.getJSONObject("data").getJSONObject("timings")
+    return listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha").map { key ->
+        PrayerTime(when (key) {
+            "Fajr" -> "الفجر"; "Sunrise" -> "الشروق"; "Dhuhr" -> "الظهر"
+            "Asr" -> "العصر"; "Maghrib" -> "المغرب"; else -> "العشاء"
+        }, timings.getString(key).take(5))
+    }
+}
+
+private fun getJson(address: String): JSONObject {
+    val connection = (URL(address).openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 15000
+        readTimeout = 20000
+        setRequestProperty("Accept", "application/json")
+        setRequestProperty("User-Agent", "LILI8K/0.4.0")
+    }
+    try {
+        val code = connection.responseCode
+        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+        val body = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        check(code in 200..299) { "HTTP $code" }
+        return JSONObject(body)
+    } finally {
+        connection.disconnect()
+    }
+}
