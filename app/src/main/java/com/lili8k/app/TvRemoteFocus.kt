@@ -76,8 +76,11 @@ internal fun Modifier.tvRemoteFocus(
             if (!it.isFocused) isConfirmPressed = false
         }
         .onPreviewKeyEvent { event ->
-            if (event.key == Key.Enter || event.key == Key.DirectionCenter) {
-                isConfirmPressed = event.type == KeyEventType.KeyDown
+            if ((event.key == Key.Enter || event.key == Key.DirectionCenter) &&
+                event.type == KeyEventType.KeyDown
+            ) {
+                // Keep the confirmed color while this control remains focused.
+                isConfirmPressed = true
             }
             false
         }
