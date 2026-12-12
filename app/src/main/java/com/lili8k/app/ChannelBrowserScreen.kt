@@ -404,7 +404,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 onClick = { showFullScreenPlayer = true },
                 modifier = Modifier.size(42.dp).background(Color(0x553A5360), CircleShape)
                     .border(1.dp, Color(0x6688BFB0), CircleShape)
-            ) { Text("⛶", color = BrowserAccent, fontSize = 22.sp) }
+            .tvRemoteFocus()) { Text("⛶", color = BrowserAccent, fontSize = 22.sp) }
             if (showFullScreenPlayer) {
                 Dialog(
                     onDismissRequest = { showFullScreenPlayer = false },
@@ -427,7 +427,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                 modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(12.dp)
                                     .size(44.dp).background(Color(0xAA17202A), CircleShape)
                                     .border(1.dp, BrowserAccent.copy(alpha = .75f), CircleShape)
-                            ) { Text("×", color = BrowserAccent, fontSize = 25.sp) }
+                            .tvRemoteFocus()) { Text("×", color = BrowserAccent, fontSize = 25.sp) }
                             Row(
                             modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
                                 .padding(bottom = 22.dp)
@@ -437,15 +437,15 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                 horizontalArrangement = Arrangement.spacedBy(18.dp),
                                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                             ) {
-                                IconButton(
+                                IconButton( modifier = Modifier.tvRemoteFocus(),
                                     onClick = { if (selectedIndex > 0) playChannelAt(selectedIndex - 1) },
                                 enabled = selectedIndex > 0
                                 ) { Text("‹ PRÉCÉDENT", color = if (selectedIndex > 0) BrowserText else BrowserText.copy(alpha = .35f), fontSize = 12.sp) }
-                                IconButton(
+                                IconButton( modifier = Modifier.tvRemoteFocus(),
                                     onClick = { if (selectedIndex < channels.lastIndex) playChannelAt(selectedIndex + 1) },
                                     enabled = selectedIndex < channels.lastIndex
                                 ) { Text("SUIVANT ›", color = if (selectedIndex < channels.lastIndex) BrowserAccent else BrowserText.copy(alpha = .35f), fontSize = 12.sp) }
-                                IconButton(onClick = { showWatchPartyDialog = true }) {
+                                IconButton( modifier = Modifier.tvRemoteFocus(),onClick = { showWatchPartyDialog = true }) {
                                     Text("👥", color = BrowserAccent, fontSize = 18.sp)
                                 }
                             }
@@ -477,18 +477,18 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                     enabled = selectedIndex > 0,
                     modifier = Modifier.size(44.dp).background(Color(0x553A5360), CircleShape)
                         .border(1.dp, Color(0x6688BFB0), CircleShape)
-                ) { Text("‹", color = BrowserText, fontSize = 28.sp) }
+                .tvRemoteFocus()) { Text("‹", color = BrowserText, fontSize = 28.sp) }
                 IconButton(
                     onClick = { if (selectedIndex < channels.lastIndex) playChannelAt(selectedIndex + 1) },
                     enabled = selectedIndex < channels.lastIndex,
                     modifier = Modifier.size(44.dp).background(Color(0x553A5360), CircleShape)
                         .border(1.dp, Color(0x6688BFB0), CircleShape)
-                ) { Text("›", color = BrowserText, fontSize = 28.sp) }
+                .tvRemoteFocus()) { Text("›", color = BrowserText, fontSize = 28.sp) }
                 IconButton(
                     onClick = { player.pause(); selectedIndex = -1; epgPrograms = emptyList() },
                     modifier = Modifier.size(44.dp).background(Color(0x553A5360), CircleShape)
                         .border(1.dp, BrowserAccent.copy(alpha = .75f), CircleShape)
-                ) { Text("×", color = BrowserAccent, fontSize = 24.sp) }
+                .tvRemoteFocus()) { Text("×", color = BrowserAccent, fontSize = 24.sp) }
             }
             if (section in listOf("LIVE TV", "LIVE")) {
                 TextButton( modifier = Modifier.tvRemoteFocus(),onClick = {
