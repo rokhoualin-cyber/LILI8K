@@ -907,7 +907,7 @@ internal fun latestBrowserSubscription(context: Context): BrowserSubscription? {
         ?: sources.lastOrNull { it.server == activeServer } ?: sources.lastOrNull()
 }
 
-private fun loadChannelsForSource(source: BrowserSubscription, section: String): List<M3uChannel> {
+internal fun loadChannelsForSource(source: BrowserSubscription, section: String): List<M3uChannel> {
     val loaded = when (source.type.uppercase()) {
         "M3U", "M3U8" -> {
             val parsed = M3uImporter.downloadAndParse(source.server)
