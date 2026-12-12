@@ -1,7 +1,16 @@
 package com.lili8k.app
 
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -79,6 +88,22 @@ private fun sportDate(value:String)=runCatching {
     SimpleDateFormat("dd/MM  HH:mm",Locale.getDefault()).format(date)
 }.getOrDefault(value)
 
+private fun postSportScoreNotification(context: android.content.Context, match: SportMatch) {
+    val manager = context.getSystemService(NotificationManager::class.java)
+    val channelId = "lili8k_sport_scores"
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        manager.createNotificationChannel(NotificationChannel(channelId, "تنبيهات النتائج الرياضية", NotificationManager.IMPORTANCE_DEFAULT))
+    }
+    val notification = NotificationCompat.Builder(context, channelId)
+        .setSmallIcon(context.applicationInfo.icon)
+        .setContentTitle("تحديث نتيجة: ${match.home} - ${match.away}")
+        .setContentText("${match.hs} - ${match.ascore} · ${match.league}")
+        .setStyle(NotificationCompat.BigTextStyle().bigText("${match.home} ${match.hs} - ${match.ascore} ${match.away}"))
+        .setAutoCancel(true)
+        .build()
+    NotificationManagerCompat.from(context).notify(match.id.hashCode(), notification)
+}
+
 @Composable
 fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}) {
     val context= LocalContext.current
@@ -91,6 +116,12 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}) {
     var loading by remember{mutableStateOf(false)}
     var error by remember{mutableStateOf("")}
     var updated by remember{mutableStateOf("")}
+    val sportPrefs = remember(context) { context.getSharedPreferences("lili8k_sport_alerts", android.content.Context.MODE_PRIVATE) }
+    var notificationsEnabled by remember { mutableStateOf(sportPrefs.getBoolean("enabled", false)) }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notificationsEnabled = granted || Build.VERSION.SDK_INT < 33
+        sportPrefs.edit().putBoolean("enabled", notificationsEnabled).apply()
+    }
     fun refresh() {
         loading=true; error=""
         val selectedLeague=league; val selectedTab=tab
@@ -98,7 +129,20 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}) {
             try {
                 if(selectedTab=="MATCHS") {
                     val result=withContext(Dispatchers.IO){loadSportMatches(selectedLeague)}
-                    if(league==selectedLeague && tab==selectedTab) matches=result
+                    if(league==selectedLeague && tab==selectedTab) {
+                        if (notificationsEnabled) {
+                            val canNotify = Build.VERSION.SDK_INT < 33 ||
+                                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                            if (canNotify) result.filter { it.state == "in" }.forEach { match ->
+                                val key = "score_${match.id}"
+                                val current = "${match.hs}-${match.ascore}"
+                                val previous = sportPrefs.getString(key, null)
+                                if (previous != null && previous != current) postSportScoreNotification(context, match)
+                                sportPrefs.edit().putString(key, current).apply()
+                            }
+                        }
+                        matches=result
+                    }
                 } else {
                     val result=withContext(Dispatchers.IO){loadSportNews(selectedLeague)}
                     if(league==selectedLeague && tab==selectedTab) news=result
@@ -121,6 +165,21 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}) {
             Text("↻",color=SportAccent,fontSize=24.sp,modifier=Modifier.clickable{refresh()}.padding(8.dp))
         }
         Text("Scores, calendrier et actualités du football",color=SportText.copy(alpha=.65f),fontSize=12.sp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
+            Text("تنبيهات تغيّر النتائج", color=SportText, fontSize=11.sp, modifier=Modifier.weight(1f))
+            Switch(checked=notificationsEnabled, onCheckedChange={ enabled ->
+                if (!enabled) {
+                    notificationsEnabled=false
+                    sportPrefs.edit().putBoolean("enabled",false).apply()
+                } else if (Build.VERSION.SDK_INT >= 33 &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    notificationsEnabled=true
+                    sportPrefs.edit().putBoolean("enabled",true).apply()
+                }
+            })
+        }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             listOf("MATCHS","ACTUALITÉS").forEach { v ->
