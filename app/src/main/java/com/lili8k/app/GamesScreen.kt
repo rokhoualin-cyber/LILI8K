@@ -437,7 +437,7 @@ private fun GameTileCard(tile: GameTile, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 82.dp).onFocusChanged { focused = it.isFocused }
-            .focusable().tvRemoteFocus().clickable(onClick = onClick)
+            .tvRemoteFocus().clickable(onClick = onClick)
             .background(if (focused) Color(0xFF244A79) else GamePanel, RoundedCornerShape(15.dp))
             .border(if (focused) 2.dp else 1.dp, if (focused) GameGold else Color.White.copy(alpha = .12f), RoundedCornerShape(15.dp))
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -568,7 +568,7 @@ private fun WordTreasureGame() {
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             modes.forEachIndexed { index, label ->
-                Box(Modifier.weight(1f).focusable().tvRemoteFocus().clickable {
+                Box(Modifier.weight(1f).tvRemoteFocus().clickable {
                     mode = index; picked = ""; found = false; hintShown = false
                     crosswordAcross = ""; crosswordDown = ""; secretGuess = ""; secretFeedback = ""; selectedGridCells = emptyList()
                 }.background(
@@ -671,7 +671,7 @@ private fun WordTreasureGame() {
                                     val active = cellIndex in selectedGridCells
                                     Box(Modifier.size(27.dp).background(if (active) Color(0xFF176B43) else GameBg, RoundedCornerShape(5.dp))
                                         .border(1.dp, if (active) Color(0xFF75E3A8) else GameBlue, RoundedCornerShape(5.dp))
-                                        .focusable().tvRemoteFocus().clickable {
+                                        .tvRemoteFocus().clickable {
                                             if (!found && cellIndex !in selectedGridCells) {
                                                 val previous = selectedGridCells.lastOrNull()
                                                 val adjacent = previous == null ||
@@ -754,7 +754,7 @@ private fun WordTreasureGame() {
 @Composable
 private fun GameActionButton(label: String, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    Box(Modifier.onFocusChanged { focused = it.isFocused }.focusable().tvRemoteFocus().clickable(onClick = onClick)
+    Box(Modifier.onFocusChanged { focused = it.isFocused }.tvRemoteFocus().clickable(onClick = onClick)
         .background(Color(0xFF203C62), RoundedCornerShape(10.dp))
         .border(if (focused) 2.dp else 1.dp, if (focused) GameGold else GameBlue, RoundedCornerShape(10.dp))
         .padding(horizontal = 15.dp, vertical = 10.dp)) {
@@ -899,7 +899,7 @@ private fun MillionGame(onExit: () -> Unit) {
                     val outline = when { right -> Color(0xFF55E38B); wrong -> Color(0xFFFF525D); active -> GameGold; else -> Color.White.copy(alpha = .16f) }
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).onFocusChanged { if (it.isFocused && !locked) selected = index }
                         .background(tint, RoundedCornerShape(10.dp)).border(if (active || right || wrong) 2.dp else 1.dp, outline, RoundedCornerShape(10.dp))
-                        .focusable().tvRemoteFocus().clickable(enabled = !locked) { selected = index }.padding(horizontal = 12.dp, vertical = 9.dp),
+                        .tvRemoteFocus().clickable(enabled = !locked) { selected = index }.padding(horizontal = 12.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(listOf("A", "B", "C", "D")[index], color = GameGold, fontWeight = FontWeight.Black)
                         Spacer(Modifier.width(12.dp))
@@ -1017,7 +1017,7 @@ private fun WordPuzzleGame(title: String, prompt: String, choices: List<String>,
             Row(Modifier.fillMaxWidth().background(if (active) Color(0xFF315F9D) else GameBg, RoundedCornerShape(10.dp))
                 .border(if (active) 2.dp else 1.dp, if (active) GameGold else Color.White.copy(alpha = .1f), RoundedCornerShape(10.dp))
                 .onFocusChanged { if (it.isFocused) { focusedIndex = index; if (!answered) selected = index } }
-                .focusable().tvRemoteFocus().clickable(enabled = !answered) { selected = index; focusedIndex = index }
+                .tvRemoteFocus().clickable(enabled = !answered) { selected = index; focusedIndex = index }
                 .padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${index + 1}.  $value", color = GameWhite, fontSize = 16.sp)
             }
@@ -1116,7 +1116,7 @@ private fun WordSearchGame() {
                         val active = cellIndex in path
                         Box(Modifier.size(43.dp).background(if (active) Color(0xFF176B43) else GameBg, RoundedCornerShape(7.dp))
                             .border(if (active) 2.dp else 1.dp, if (active) Color(0xFF75E3A8) else GameBlue, RoundedCornerShape(7.dp))
-                            .focusable().tvRemoteFocus().clickable {
+                            .tvRemoteFocus().clickable {
                                 if (cellIndex !in path) {
                                     val previous = path.lastOrNull()
                                     val adjacent = previous == null ||
@@ -1192,7 +1192,7 @@ private fun MemoryGame() {
             for (col in 0..3) {
                 val i = row * 4 + col
                 Box(Modifier.weight(1f).height(85.dp).background(if (i in opened || i in matched) Color(0xFF315F9D) else GameBg, RoundedCornerShape(12.dp))
-                    .focusable().tvRemoteFocus().clickable { if (matched.size < 8 && opened.size < 2 && i !in matched && i !in opened) {
+                    .tvRemoteFocus().clickable { if (matched.size < 8 && opened.size < 2 && i !in matched && i !in opened) {
                         val next = opened + i
                         opened = next
                         if (next.size == 2) { if (symbols[next.first()] == symbols[next.last()]) matched = matched + next; opened = if (symbols[next.first()] == symbols[next.last()]) emptySet() else next }
@@ -1253,7 +1253,7 @@ private fun FamilyGame() {
                 val active = selected == index
                 Row(Modifier.fillMaxWidth().background(if (active) Color(0xFF315F9D) else GameBg, RoundedCornerShape(9.dp))
                     .border(if (active) 2.dp else 1.dp, if (active) GameGold else Color.White.copy(alpha = .1f), RoundedCornerShape(9.dp))
-                    .onFocusChanged { if (it.isFocused && !answered) selected = index }.focusable()
+                    .onFocusChanged { if (it.isFocused && !answered) selected = index }.tvRemoteFocus().focusable()
                     .tvRemoteFocus().clickable(enabled = !answered) { selected = index }.padding(12.dp)) {
                     Text("${listOf("A","B","C","D")[index]} · $answer", color = GameWhite)
                 }
