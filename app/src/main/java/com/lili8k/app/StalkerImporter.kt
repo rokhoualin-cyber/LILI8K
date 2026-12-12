@@ -166,37 +166,41 @@ object StalkerImporter {
 
     private fun requestJson(account: StalkerAccount, token: String, query: String): JSONObject {
         val portal = account.portal.trim().trimEnd('/')
-        val base = when {
-            portal.endsWith("/load.php", ignoreCase = true) -> portal
-            portal.endsWith("/c", ignoreCase = true) -> portal.removeSuffix("/c") + "/server/load.php"
-            else -> portal + "/server/load.php"
-        }
-        val separator = if (base.contains("?")) "&" else "?"
-        val url = "${base}${separator}${query}&JsHttpRequest=1-xml"
         return retryTransientNetworkRequest {
-            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 30000
-                readTimeout = 25000
-                requestMethod = "GET"
-                setRequestProperty("User-Agent", "Mozilla/5.0 (QtEmbedded; U; Linux; C) MAG254")
-                setRequestProperty("X-User-Agent", "Model: MAG254; Link: Ethernet")
-                setRequestProperty("Cookie", "mac=${account.mac}; stb_lang=en; timezone=GMT")
-                if (token.isNotBlank()) setRequestProperty("Authorization", "Bearer $token")
-                // Never forward the MAC cookie or bearer token to a redirected host.
-                instanceFollowRedirects = false
-            }
-            try {
-                val code = connection.responseCode
-                if (code !in 200..299) {
-                    throw TransientHttpStatusException(code, "Portail Stalker : HTTP $code")
+            var lastEndpointError: Exception? = null
+            for (base in stalkerEndpointCandidates(portal)) {
+                val separator = if (base.contains("?")) "&" else "?"
+                val url = "${base}${separator}${query}&JsHttpRequest=1-xml"
+                val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 30000
+                    readTimeout = 25000
+                    requestMethod = "GET"
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (QtEmbedded; U; Linux; C) MAG254")
+                    setRequestProperty("X-User-Agent", "Model: MAG254; Link: Ethernet")
+                    setRequestProperty("Cookie", "mac=${account.mac}; stb_lang=en; timezone=GMT")
+                    if (token.isNotBlank()) setRequestProperty("Authorization", "Bearer $token")
+                    instanceFollowRedirects = false
                 }
-                val body = connection.inputStream.use { readLimitedUtf8(it) }
-                try { JSONObject(body) } catch (_: Exception) {
-                    throw IllegalStateException("Réponse JSON Stalker invalide.")
+                try {
+                    val code = connection.responseCode
+                    if (code == 404 || code == 405) {
+                        lastEndpointError = TransientHttpStatusException(code, "Portail Stalker : HTTP $code")
+                        continue
+                    }
+                    if (code !in 200..299) {
+                        throw TransientHttpStatusException(code, "Portail Stalker : HTTP $code")
+                    }
+                    val body = connection.inputStream.use { readLimitedUtf8(it) }
+                    try {
+                        return@retryTransientNetworkRequest JSONObject(body)
+                    } catch (_: Exception) {
+                        lastEndpointError = IllegalStateException("Réponse JSON Stalker invalide.")
+                    }
+                } finally {
+                    connection.disconnect()
                 }
-            } finally {
-                connection.disconnect()
             }
+            throw lastEndpointError ?: IllegalStateException("Aucun endpoint Stalker compatible trouvé.")
         }
     }
 
@@ -218,3 +222,17 @@ internal fun isRepeatedStalkerPage(page: Int, identity: String, seenPages: Set<S
 
 internal fun validateStalkerAccount(account: StalkerAccount): String? =
     validateSubscriptionFields("STALKER", "Portail", account.portal, "", "", account.mac)
+
+/** Candidate portal endpoints used by common MAG/Stalker installations. */
+internal fun stalkerEndpointCandidates(portalUrl: String): List<String> {
+    val portal = portalUrl.trim().trimEnd('/')
+    if (portal.endsWith("/load.php", ignoreCase = true)) return listOf(portal)
+    val candidates = when {
+        portal.endsWith("/c", ignoreCase = true) ->
+            listOf("$portal/server/load.php", "${portal.removeSuffix("/c")}/server/load.php")
+        portal.endsWith("/stalker_portal", ignoreCase = true) ->
+            listOf("$portal/server/load.php", "${portal.removeSuffix("/stalker_portal")}/server/load.php")
+        else -> listOf("$portal/server/load.php", "$portal/c/server/load.php", "$portal/stalker_portal/server/load.php")
+    }
+    return candidates.distinct()
+}

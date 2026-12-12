@@ -112,6 +112,26 @@ https://example.com/b.mp4"""
     }
 
     @Test
+    fun classifiesTurkishFilmAndSeriesGroups() {
+        val result = M3uImporter.parse(
+            """#EXTM3U
+#EXTINF:-1 group-title="Filmler",Yeni Film
+https://example.com/movie.mp4
+#EXTINF:-1 group-title="Diziler",Bolum 1
+https://example.com/episode.mp4"""
+        )
+        assertEquals(1, result.movieCount)
+        assertEquals(1, result.seriesCount)
+        assertEquals(0, result.liveCount)
+    }
+
+    @Test
+    fun honorsTurkishPlaylistCharsetDeclarations() {
+        assertEquals("ISO-8859-9", playlistCharset("audio/x-mpegurl; charset=ISO-8859-9").name())
+        assertEquals(Charsets.UTF_8, playlistCharset("audio/x-mpegurl"))
+    }
+
+    @Test
     fun rejectsContentWithoutM3uHeader() {
         try {
             M3uImporter.parse("#EXTINF:-1,Channel\nhttps://example.com/live.m3u8")

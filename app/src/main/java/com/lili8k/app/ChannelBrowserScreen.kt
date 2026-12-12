@@ -1047,18 +1047,18 @@ private fun isFilm(channel: M3uChannel): Boolean {
     val type = channel.contentType.trim().lowercase()
     if (type in listOf("movie", "movies", "film", "films", "vod", "video")) return true
     if (type in listOf("series", "serie", "tv", "show", "episode")) return false
-    return (channel.group + " " + channel.name).contains(
-        Regex("movie|movies|film|vod|cinéma|cinema|أفلام|افلام|فيلم", RegexOption.IGNORE_CASE)
-    )
+    val label = normalizeIptvLabel(channel.group + " " + channel.name)
+    return listOf("movie", "movies", "film", "filmler", "sinema", "vod", "cinema", "أفلام", "افلام", "فيلم")
+        .any { label.contains(normalizeIptvLabel(it)) }
 }
 
 private fun isSeries(channel: M3uChannel): Boolean {
     val type = channel.contentType.trim().lowercase()
     if (type in listOf("series", "serie", "tv show", "shows", "episode")) return true
     if (type in listOf("movie", "movies", "film", "films", "vod", "video")) return false
-    return (channel.group + " " + channel.name).contains(
-        Regex("series|serie|tv show|saison|season|episode|مسلسل|مسلسلات|موسم|حلقة", RegexOption.IGNORE_CASE)
-    )
+    val label = normalizeIptvLabel(channel.group + " " + channel.name)
+    return listOf("series", "serie", "tv show", "saison", "season", "episode", "dizi", "diziler", "bolum", "sezon", "مسلسل", "مسلسلات", "موسم", "حلقة")
+        .any { label.contains(normalizeIptvLabel(it)) }
 }
 
 internal fun filterAdultContent(channels: List<M3uChannel>, blockAdult: Boolean): List<M3uChannel> =
@@ -1094,7 +1094,7 @@ internal fun isKidsContent(channel: M3uChannel): Boolean {
         "kids", "kid", "children", "cartoon", "animation", "jeunesse", "enfant",
         "dessin animé", "dessins animés", "child", "junior", "disney junior",
         "أطفال", "اطفال", "للأطفال", "للاطفال", "طفل", "كرتون", "رسوم متحركة",
-        "براعم", "طيور الجنة", "ماجد"
+        "براعم", "طيور الجنة", "ماجد", "cocuk", "cocuklar", "cizgi film"
     ).any { label.contains(it) }
 }
 
@@ -1105,7 +1105,7 @@ internal fun isSportContent(channel: M3uChannel): Boolean {
     return listOf(
         "sport", "sports", "football", "soccer", "tennis", "basket", "basketball",
         "rugby", "formula 1", "formula1", "f1", "motorsport", "cricket", "volleyball",
-        "رياضة", "رياضية", "رياضي", "كرة القدم", "كرة السلة", "كرة اليد",
+        "رياضة", "رياضية", "رياضي", "كرة القدم", "كرة السلة", "كرة اليد", "spor", "futbol", "basketbol",
         "كرة الطائرة", "تنس", "مصارعة", "سباق", "فورمولا"
     ).any { label.contains(it) }
 }

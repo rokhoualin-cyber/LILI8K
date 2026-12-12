@@ -7,6 +7,8 @@ import java.io.InputStreamReader
 import java.io.StringReader
 import java.net.HttpURLConnection
 import java.net.URL
+import java.nio.charset.Charset
+import java.util.Locale
 
 data class M3uChannel(
     val name: String,
@@ -122,7 +124,7 @@ object M3uImporter {
                 if (code !in 200..299) throw IllegalStateException("Le serveur a répondu HTTP $code")
                 return connection.inputStream.use { input ->
                     val limited = PlaylistLimitInputStream(input, MAX_PLAYLIST_BYTES)
-                    BufferedReader(InputStreamReader(limited, Charsets.UTF_8)).use { reader ->
+                    BufferedReader(InputStreamReader(limited, playlistCharset(connection.contentType))).use { reader ->
                         // Some IPTV hosts incorrectly label a real #EXTM3U response as text/html.
                         // Inspect the payload itself instead of trusting the HTTP Content-Type.
                         reader.mark(64 * 1024)
@@ -184,11 +186,11 @@ object M3uImporter {
         if (channels.isEmpty()) throw IllegalArgumentException("Aucun flux HTTP/HTTPS trouvé dans cette playlist.")
         fun matches(channel: M3uChannel, terms: List<String>) =
             (channel.group + " " + channel.name).containsAny(terms)
-        val seriesTerms = listOf("series", "serie", "tv show", "saison", "season", "episode", "مسلسل", "مسلسلات", "موسم", "حلقة")
-        val movieTerms = listOf("movie", "movies", "film", "vod", "cinéma", "cinema", "أفلام", "افلام", "فيلم")
+        val seriesTerms = listOf("series", "serie", "tv show", "saison", "season", "episode", "dizi", "diziler", "bolum", "sezon", "مسلسل", "مسلسلات", "موسم", "حلقة")
+        val movieTerms = listOf("movie", "movies", "film", "filmler", "sinema", "vod", "cinéma", "cinema", "أفلام", "افلام", "فيلم")
         fun explicitTypeMatches(channel: M3uChannel, terms: List<String>): Boolean {
-            val type = channel.contentType.trim().lowercase()
-            return type.isNotEmpty() && terms.any { type.contains(it, ignoreCase = true) }
+            val type = normalizeIptvLabel(channel.contentType)
+            return type.isNotEmpty() && terms.any { type.contains(normalizeIptvLabel(it)) }
         }
         val seriesItems = channels.filter { explicitTypeMatches(it, seriesTerms) || matches(it, seriesTerms) }
         val movieItems = channels.filterNot { it in seriesItems }
@@ -250,8 +252,10 @@ object M3uImporter {
         return ""
     }
 
-    private fun String.containsAny(terms: List<String>): Boolean =
-        terms.any { contains(it, ignoreCase = true) }
+    private fun String.containsAny(terms: List<String>): Boolean {
+        val normalized = normalizeIptvLabel(this)
+        return terms.any { normalized.contains(normalizeIptvLabel(it)) }
+    }
 
     private fun attribute(line: String, key: String): String {
         val regex = Regex("""(?:^|\s)$key="([^"]*)"""", RegexOption.IGNORE_CASE)
@@ -272,4 +276,23 @@ internal fun isHtmlPlaylistDocument(firstContentLine: String): Boolean {
         line.startsWith("<body") ||
         line.startsWith("<script") ||
         line.startsWith("<?xml") && line.contains("html")
+}
+
+/** Normalize Turkish dotted/dotless letters and accents for multilingual IPTV labels. */
+internal fun normalizeIptvLabel(value: String): String = value
+    .lowercase(Locale.ROOT)
+    .replace('ı', 'i')
+    .replace('İ', 'i')
+    .replace('ş', 's')
+    .replace('ğ', 'g')
+    .replace('ç', 'c')
+    .replace('ö', 'o')
+    .replace('ü', 'u')
+
+/** IPTV servers often omit or mislabel the charset; honor a valid declared charset, else UTF-8. */
+internal fun playlistCharset(contentType: String?): Charset {
+    val declared = Regex("""(?i)charset\\s*=\\s*["']?([^;"'\\s]+)""")
+        .find(contentType.orEmpty())?.groupValues?.getOrNull(1)
+    return runCatching { if (declared.isNullOrBlank()) Charsets.UTF_8 else Charset.forName(declared) }
+        .getOrDefault(Charsets.UTF_8)
 }

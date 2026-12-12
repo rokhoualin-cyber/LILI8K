@@ -6,6 +6,13 @@ import org.junit.Test
 
 class StalkerPaginationTest {
     @Test
+    fun supportsCommonStalkerPortalEndpointVariants() {
+        assertTrue(stalkerEndpointCandidates("http://portal.example/c/").contains("http://portal.example/c/server/load.php"))
+        assertTrue(stalkerEndpointCandidates("http://portal.example/stalker_portal/").contains("http://portal.example/stalker_portal/server/load.php"))
+        assertTrue(stalkerEndpointCandidates("http://portal.example/load.php").single() == "http://portal.example/load.php")
+    }
+
+    @Test
     fun stopsWhenPortalRepeatsAnEarlierPage() {
         val seen = setOf("101|102")
         assertTrue(isRepeatedStalkerPage(2, "101|102", seen))
