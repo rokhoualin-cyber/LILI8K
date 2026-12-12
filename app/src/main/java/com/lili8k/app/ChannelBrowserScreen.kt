@@ -161,7 +161,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                     sources.map { source -> source to runCatching { loadChannelsForSource(source, section) } }
                 }
                 val loadedChannels = results.flatMap { (_, result) -> result.getOrDefault(emptyList()) }
-                    .distinctBy { it.sourceType + "|" + it.sourceServer + "|" + it.sourceUsername + "|" + it.sourceMac + "|" + it.streamUrl }
+                    .distinctBy { browserChannelIdentity(it) }
                 channels = loadedChannels
                 if (platformBrand != null) {
                     channels = channels.filter { isPlatformCatalogMatch(it, platformBrand) }
@@ -876,6 +876,11 @@ private fun BrowserSubscription.tag(channels: List<M3uChannel>): List<M3uChannel
 private fun M3uChannel.browserSource(): BrowserSubscription? =
     if (sourceType.isBlank() || sourceServer.isBlank()) null else BrowserSubscription(sourceType, sourceServer, sourceUsername, sourcePassword, sourceMac)
 
+internal fun browserChannelIdentity(channel: M3uChannel): String = listOf(
+    channel.sourceType.uppercase(), channel.sourceServer.trim().trimEnd('/').lowercase(),
+    channel.sourceUsername.trim(), channel.sourceMac.trim().uppercase(), channel.streamUrl
+).joinToString("|")
+
 internal fun allBrowserSubscriptions(context: Context): List<BrowserSubscription> {
     val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
     val encrypted = prefs.getString("items_secure", null)
@@ -934,7 +939,7 @@ private fun loadChannelsForSource(source: BrowserSubscription, section: String):
 internal suspend fun loadHomeCatalog(context: Context, section: String): List<M3uChannel> = withContext(Dispatchers.IO) {
     val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).getBoolean("adult_block", false)
     allBrowserSubscriptions(context).flatMap { source -> runCatching { loadChannelsForSource(source, section) }.getOrDefault(emptyList()) }
-        .distinctBy { it.sourceType + "|" + it.sourceServer + "|" + it.sourceUsername + "|" + it.sourceMac + "|" + it.streamUrl }
+        .distinctBy { browserChannelIdentity(it) }
         .let { filterHomeSection(it, section, blockAdult) }
 }
 internal fun filterHomeSection(
