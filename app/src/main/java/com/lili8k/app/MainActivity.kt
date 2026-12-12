@@ -187,7 +187,7 @@ private fun LiliHome() {
 
     Box(
         modifier = Modifier.fillMaxSize()
-            .background(Brush.linearGradient(backgrounds[backgroundIndex]))
+            .background(Brush.linearGradient(backgrounds[backgroundIndex % backgrounds.size]))
     ) {
         backgroundImages.getOrNull(backgroundIndex)?.let { artworkUrl ->
             AsyncImage(
