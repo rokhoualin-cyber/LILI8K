@@ -40,6 +40,8 @@ internal object LiliRemotePalette {
         "REPLAY" to LiliSectionColors(Color(0xFFD7D9FF), Color(0xFFB9BEFF), Color(0xFFE8E9FF)),
         "SETTINGS" to LiliSectionColors(Color(0xFFFFE7A8), Color(0xFFFFD36A), Color(0xFFFFF1C9)),
         "ISLAM" to LiliSectionColors(Color(0xFFBDEBD8), Color(0xFF91D8BA), Color(0xFFD9F5E9)),
+        "ACTUALITÉS" to LiliSectionColors(Color(0xFFD1E2FF), Color(0xFFB1CCFF), Color(0xFFE5EEFF)),
+        "ENFANTS" to LiliSectionColors(Color(0xFFE4F0B8), Color(0xFFCDE28B), Color(0xFFF2F8D8)),
         "CULTURE" to LiliSectionColors(Color(0xFFE6D2FF), Color(0xFFD1B0FF), Color(0xFFF1E5FF)),
         "PLANÈTE" to LiliSectionColors(Color(0xFFC8E9FF), Color(0xFFA7D9FF), Color(0xFFE0F3FF)),
         "LIVRES" to LiliSectionColors(Color(0xFFFFD8C2), Color(0xFFFFBE9B), Color(0xFFFFE9DC)),
