@@ -361,7 +361,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                         .background(if (backFocused) Color(0x66B8860B) else Color(0x553A5360))
                         .border(if (backFocused) 3.dp else 1.dp,
                             if (backFocused) Color(0xFFFFD36A) else Color(0x6688BFB0), CircleShape)
-                        .onFocusChanged { backFocused = it.isFocused }.focusable()
+                        .onFocusChanged { backFocused = it.isFocused }.tvRemoteFocus().focusable()
                         .tvRemoteFocus().clickable { onBack() },
                     contentAlignment = androidx.compose.ui.Alignment.Center
                 ) { Text("‹", color = if (backFocused) Color(0xFFFFD36A) else BrowserText, fontSize = 30.sp) }
