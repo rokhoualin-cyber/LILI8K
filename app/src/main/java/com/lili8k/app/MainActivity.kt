@@ -238,8 +238,11 @@ private fun LiliHome() {
         } else if (selected == "SPORT") {
             SportCenterScreen(
                 onBack = { selected = "HOME" },
-                onOpenSportDocs = { selected = "DOCUMENTAIRES SPORT" }
+                onOpenSportDocs = { selected = "DOCUMENTAIRES SPORT" },
+                onOpenSportChannels = { selected = "SPORT LIVE" }
             )
+        } else if (selected == "SPORT LIVE") {
+            ChannelBrowserScreen(section = "SPORT", onBack = { selected = "SPORT" })
         } else if (selected == "DOCUMENTAIRES" || selected == "DOCUMENTAIRES SPORT") {
             DocumentaryScreen(
                 onBack = { selected = if (selected == "DOCUMENTAIRES SPORT") "SPORT" else "HOME" },
