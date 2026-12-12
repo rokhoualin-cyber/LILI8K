@@ -266,12 +266,12 @@ private fun LiliTopNavItem(
         fontSize = 13.sp,
         fontWeight = if (focused) FontWeight.ExtraBold else FontWeight.SemiBold,
         maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(18.dp))
-            .background(if (focused) Color(0xFF17365B) else Color.Transparent)
+        modifier = Modifier.clip(CircleShape)
+            .background(if (focused) Color(0x66B8860B) else Color.Transparent)
             .border(
-                width = if (focused) 2.dp else 1.dp,
+                width = if (focused) 3.dp else 1.dp,
                 color = if (focused) Color(0xFFFFD36A) else Color.Transparent,
-                shape = RoundedCornerShape(18.dp)
+                shape = CircleShape
             )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
@@ -289,6 +289,8 @@ private fun LiliCinemaHome(
     onSelectPlatform: (String) -> Unit
 ) {
     var showSections by remember { mutableStateOf(false) }
+    var menuFocused by remember { mutableStateOf(false) }
+    var settingsFocused by remember { mutableStateOf(false) }
     val platforms = listOf("NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV", "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE", "OSN+", "CANAL+", "TUBI", "PLUTO TV", "PLEX", "RAKUTEN TV", "STREMIO", "ROKU")
     val sections = listOf(
         "REPLAY" to "Replay & programmes récents", "DOCS" to "Documentaires",
@@ -339,14 +341,20 @@ private fun LiliCinemaHome(
                     tint = if (networkConnected) Color(0xFF63D6A2) else Silver.copy(alpha = .65f),
                     modifier = Modifier.size(16.dp))
                 Text(currentTime, color = SoftWhite, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Box(Modifier.size(34.dp).clip(CircleShape).background(Color(0x66202D45))
-                    .border(1.dp, SoftWhite.copy(alpha = .25f), CircleShape)
+                Box(Modifier.size(38.dp).clip(CircleShape)
+                    .background(if (menuFocused) Color(0x66B8860B) else Color(0x66202D45))
+                    .border(if (menuFocused) 3.dp else 1.dp,
+                        if (menuFocused) Color(0xFFFFD36A) else SoftWhite.copy(alpha = .25f), CircleShape)
+                    .onFocusChanged { menuFocused = it.isFocused }.focusable()
                     .clickable { showSections = !showSections }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Menu, contentDescription = "Toutes les rubriques",
                         tint = SoftWhite, modifier = Modifier.size(18.dp))
                 }
-                Box(Modifier.size(34.dp).clip(CircleShape).background(Color(0x66202D45))
-                    .border(1.dp, SoftWhite.copy(alpha = .25f), CircleShape)
+                Box(Modifier.size(38.dp).clip(CircleShape)
+                    .background(if (settingsFocused) Color(0x66B8860B) else Color(0x66202D45))
+                    .border(if (settingsFocused) 3.dp else 1.dp,
+                        if (settingsFocused) Color(0xFFFFD36A) else SoftWhite.copy(alpha = .25f), CircleShape)
+                    .onFocusChanged { settingsFocused = it.isFocused }.focusable()
                     .clickable { onSelectSection("SETTINGS") }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Settings, contentDescription = "Réglages",
                         tint = SoftWhite, modifier = Modifier.size(17.dp))
@@ -370,8 +378,13 @@ private fun LiliCinemaHome(
                         modifier = Modifier.clickable { showSections = false }.padding(5.dp))
                 }
                 sections.forEach { (key, label) ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                        .background(Color(0x442D4568)).clickable {
+                    var focused by remember(key) { mutableStateOf(false) }
+                    Row(Modifier.fillMaxWidth().clip(CircleShape)
+                        .background(if (focused) Color(0x55B8860B) else Color(0x442D4568))
+                        .border(if (focused) 2.dp else 1.dp,
+                            if (focused) Color(0xFFFFD36A) else Color.Transparent, CircleShape)
+                        .onFocusChanged { focused = it.isFocused }.focusable()
+                        .clickable {
                             showSections = false
                             onSelectSection(key)
                         }.padding(horizontal = 13.dp, vertical = 13.dp),
@@ -594,8 +607,13 @@ private fun HomeMovieFeed(
                         fontWeight = FontWeight.Black, maxLines = 2)
                     Text("Découvrez votre sélection cinéma", color = SoftWhite.copy(alpha = .8f),
                         fontSize = 11.sp, maxLines = 2)
-                    Box(Modifier.clip(RoundedCornerShape(7.dp))
-                        .background(Color(0xFF2864D8)).clickable { onSelectSection("FILMS") }
+                    var heroFocused by remember { mutableStateOf(false) }
+                    Box(Modifier.clip(CircleShape)
+                        .background(if (heroFocused) Color(0xFFB8860B) else Color(0xFF2864D8))
+                        .border(if (heroFocused) 3.dp else 1.dp,
+                            if (heroFocused) Color(0xFFFFD36A) else Color.Transparent, CircleShape)
+                        .onFocusChanged { heroFocused = it.isFocused }.focusable()
+                        .clickable { onSelectSection("FILMS") }
                         .padding(horizontal = 17.dp, vertical = 9.dp)) {
                         Text("DÉCOUVRIR", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
@@ -608,6 +626,39 @@ private fun HomeMovieFeed(
                 fontSize = 11.sp,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp)
             )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("MES PLATEFORMES", color = SoftWhite, fontSize = 14.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(platforms, key = { it }) { platform ->
+                    var focused by remember(platform) { mutableStateOf(false) }
+                    val brandColor = streamingBrandColor(platform)
+                    Column(
+                        Modifier.width(126.dp).height(82.dp).clip(CircleShape)
+                            .background(if (focused) Color(0x55B8860B) else brandColor.copy(alpha = .14f))
+                            .border(if (focused) 3.dp else 1.dp,
+                                if (focused) Color(0xFFFFD36A) else brandColor.copy(alpha = .55f), CircleShape)
+                            .onFocusChanged { focused = it.isFocused }.focusable()
+                            .clickable { onSelectPlatform(platform) }
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        AsyncImage(
+                            model = streamingLogoUrl(platform),
+                            imageLoader = brandImageLoader,
+                            contentDescription = platform,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxWidth().height(34.dp)
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(platform, color = if (focused) Color(0xFFFFD36A) else SoftWhite,
+                            fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                }
+            }
         }
 
         val feedSections = buildHomeFeedSections(live, films, series)
@@ -626,7 +677,13 @@ private fun HomeFeedRow(
     onOpen: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Row(Modifier.fillMaxWidth().clickable(onClick = onOpen),
+        var headerFocused by remember(title) { mutableStateOf(false) }
+        Row(Modifier.fillMaxWidth().clip(CircleShape)
+            .background(if (headerFocused) Color(0x44B8860B) else Color.Transparent)
+            .border(if (headerFocused) 2.dp else 1.dp,
+                if (headerFocused) Color(0xFFFFD36A) else Color.Transparent, CircleShape)
+            .onFocusChanged { headerFocused = it.isFocused }.focusable()
+            .clickable(onClick = onOpen).padding(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = SoftWhite, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
             Text("VOIR TOUT  ›", color = BlueGlow, fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -640,11 +697,20 @@ private fun HomeFeedRow(
         } else LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(channels.take(16), key = { it.streamUrl + title }) { channel ->
                 val shape = if (circular) CircleShape else RoundedCornerShape(9.dp)
-                Column(Modifier.width(if (circular) 88.dp else 112.dp).clickable(onClick = onOpen),
+                var focused by remember(channel.streamUrl) { mutableStateOf(false) }
+                Column(Modifier.width(if (circular) 88.dp else 112.dp)
+                    .clip(if (circular) CircleShape else RoundedCornerShape(13.dp))
+                    .background(if (focused) Color(0x55B8860B) else Color.Transparent)
+                    .border(if (focused) 3.dp else 1.dp,
+                        if (focused) Color(0xFFFFD36A) else Color.Transparent,
+                        if (circular) CircleShape else RoundedCornerShape(13.dp))
+                    .onFocusChanged { focused = it.isFocused }.focusable()
+                    .clickable(onClick = onOpen).padding(4.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Box(Modifier.fillMaxWidth().height(if (circular) 88.dp else 148.dp)
                         .clip(shape).background(Color(0xAA101827))
-                        .border(1.dp, SoftWhite.copy(alpha = .16f), shape),
+                        .border(if (focused) 2.dp else 1.dp,
+                            if (focused) Color(0xFFFFD36A) else SoftWhite.copy(alpha = .16f), shape),
                         contentAlignment = Alignment.Center) {
                         if (channel.logo.startsWith("http", true)) {
                             AsyncImage(model = channel.logo, contentDescription = channel.name,
