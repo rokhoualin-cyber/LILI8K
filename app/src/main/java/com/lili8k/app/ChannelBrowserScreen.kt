@@ -119,6 +119,13 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
     val browserFocusRequester = remember { FocusRequester() }
     val savedBrowserSources = remember(context) { allBrowserSubscriptions(context) }
     var selectedSubscriptionKey by remember { mutableStateOf("ALL") }
+    var showWatchPartyDialog by remember { mutableStateOf(false) }
+    var watchPartyInput by remember { mutableStateOf("") }
+    var watchPartyCode by remember { mutableStateOf("") }
+    var watchPartyToken by remember { mutableStateOf("") }
+    var watchPartyHost by remember { mutableStateOf(false) }
+    var watchPartyStatus by remember { mutableStateOf("") }
+    var watchPartyLastUpdate by remember { mutableLongStateOf(0L) }
 
     BackHandler {
         when {
@@ -285,6 +292,43 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
         }
     }
 
+    LaunchedEffect(watchPartyCode, watchPartyToken, watchPartyHost, channels, selectedIndex) {
+        if (watchPartyCode.isBlank() || watchPartyToken.isBlank()) return@LaunchedEffect
+        val credentials = WatchPartyCredentials(watchPartyCode, watchPartyToken)
+        while (true) {
+            try {
+                if (watchPartyHost) {
+                    val current = channels.getOrNull(selectedIndex)
+                    if (current != null) {
+                        WatchPartyClient.update(credentials, current.name, current.name.trim().lowercase(),
+                            player.currentPosition, player.isPlaying)
+                    }
+                } else {
+                    val state = WatchPartyClient.poll(credentials)
+                    if (state.updatedAt != watchPartyLastUpdate) {
+                        val target = channels.indexOfFirst {
+                            it.name.equals(state.title, ignoreCase = true) ||
+                                it.name.trim().lowercase() == state.mediaKey
+                        }
+                        if (target >= 0 && selectedIndex != target) playChannelAt(target)
+                        else if (target < 0 && state.title.isNotBlank()) {
+                            watchPartyStatus = "ابحث عن القناة «${state.title}» في اشتراكك حتى تتم المزامنة."
+                        }
+                        if (target >= 0) {
+                            if (kotlin.math.abs(player.currentPosition - state.positionMs) > 2500L) player.seekTo(state.positionMs)
+                            if (state.isPlaying && !player.isPlaying) player.play()
+                            if (!state.isPlaying && player.isPlaying) player.pause()
+                        }
+                        watchPartyLastUpdate = state.updatedAt
+                    }
+                }
+            } catch (e: Exception) {
+                watchPartyStatus = e.message ?: "انقطع اتصال المشاهدة الجماعية."
+            }
+            delay(1500L)
+        }
+    }
+
     val groups = remember(channels) { channels.map { it.group }.filter { it.isNotBlank() }.distinct().sorted() }
     val visibleChannels = remember(channels, query, favorites, showFavorites, selectedGroup, sortAlphabetically) {
         val filtered = channels.filter { channel ->
@@ -442,6 +486,9 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                     onClick = { if (selectedIndex < channels.lastIndex) playChannelAt(selectedIndex + 1) },
                                     enabled = selectedIndex < channels.lastIndex
                                 ) { Text("SUIVANT ›", color = if (selectedIndex < channels.lastIndex) BrowserAccent else BrowserText.copy(alpha = .35f), fontSize = 12.sp) }
+                                IconButton(onClick = { showWatchPartyDialog = true }) {
+                                    Text("👥", color = BrowserAccent, fontSize = 18.sp)
+                                }
                             }
                         }
                     }
@@ -804,6 +851,81 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 }
             }
         }
+    if (showWatchPartyDialog) {
+        AlertDialog(
+            onDismissRequest = { showWatchPartyDialog = false },
+            title = { Text("مشاهدة جماعية", color = BrowserText, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (watchPartyCode.isNotBlank()) {
+                        Text("رمز الدعوة", color = BrowserAccent, fontSize = 12.sp)
+                        Text(watchPartyCode, color = BrowserText, fontSize = 27.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black)
+                        Text(if (watchPartyHost) "أنت المضيف. سيُزامَن التشغيل والتوقف وتقديم المقطع مع الضيوف." else "أنت متصل كضيف. يجب أن يتوفر المحتوى نفسه في اشتراكك للمزامنة.",
+                            color = BrowserText.copy(alpha = .75f), fontSize = 11.sp)
+                    } else {
+                        Text("أنشئ جلسة للقناة الحالية أو أدخل رمز المضيف للانضمام.", color = BrowserText, fontSize = 12.sp)
+                        OutlinedTextField(value = watchPartyInput, onValueChange = { watchPartyInput = it.uppercase().take(8) },
+                            label = { Text("رمز الجلسة") }, singleLine = true)
+                    }
+                    if (watchPartyStatus.isNotBlank()) Text(watchPartyStatus, color = Color(0xFFFFD08A), fontSize = 11.sp)
+                }
+            },
+            confirmButton = {
+                if (watchPartyCode.isNotBlank()) {
+                    TextButton(onClick = {
+                        val share = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, "انضم إلى جلسة المشاهدة الجماعية في LILI8K. رمز الجلسة: $watchPartyCode")
+                        }
+                        runCatching { context.startActivity(Intent.createChooser(share, "مشاركة الدعوة")) }
+                    }) { Text("مشاركة الرمز") }
+                } else {
+                    Row {
+                        TextButton(onClick = {
+                            val current = channels.getOrNull(selectedIndex)
+                            if (current == null) {
+                                watchPartyStatus = "شغّل قناة أو فيلمًا أولًا ثم أنشئ الجلسة."
+                            } else scope.launch {
+                                runCatching { WatchPartyClient.create(current.name, current.name.trim().lowercase()) }
+                                    .onSuccess {
+                                        watchPartyCode = it.roomCode
+                                        watchPartyToken = it.token
+                                        watchPartyHost = true
+                                        watchPartyStatus = "تم إنشاء الجلسة. شارك الرمز مع أصدقائك."
+                                    }
+                                    .onFailure { watchPartyStatus = it.message ?: "تعذّر إنشاء الجلسة." }
+                            }
+                        }) { Text("إنشاء جلسة") }
+                        TextButton(onClick = {
+                            if (watchPartyInput.length != 8) watchPartyStatus = "أدخل رمزًا من 8 أحرف."
+                            else scope.launch {
+                                runCatching { WatchPartyClient.join(watchPartyInput) }
+                                    .onSuccess {
+                                        watchPartyCode = it.roomCode
+                                        watchPartyToken = it.token
+                                        watchPartyHost = false
+                                        watchPartyStatus = "تم الانضمام. جارٍ انتظار مزامنة المضيف."
+                                    }
+                                    .onFailure { watchPartyStatus = it.message ?: "تعذّر الانضمام." }
+                            }
+                        }) { Text("انضمام") }
+                    }
+                }
+            },
+            dismissButton = {
+                Row {
+                    if (watchPartyCode.isNotBlank()) TextButton(onClick = {
+                        scope.launch { runCatching { WatchPartyClient.leave(WatchPartyCredentials(watchPartyCode, watchPartyToken)) } }
+                        watchPartyCode = ""; watchPartyToken = ""; watchPartyHost = false; watchPartyLastUpdate = 0L
+                        watchPartyStatus = "تم مغادرة الجلسة."
+                    }) { Text("مغادرة") }
+                    TextButton(onClick = { showWatchPartyDialog = false }) { Text("إغلاق") }
+                }
+            },
+            containerColor = Color(0xFF101D30)
+        )
+    }
+
     }
 }
 
