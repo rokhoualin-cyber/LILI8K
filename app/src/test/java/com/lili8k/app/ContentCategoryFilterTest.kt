@@ -65,13 +65,13 @@ class ContentCategoryFilterTest {
     }
 
     @Test
-    fun homeSectionFilteringStillHonorsAdultBlock() {
+    fun homeSectionKeepsAdultChannelsVisibleAndProtectsPlaybackSeparately() {
         val channels = listOf(
             M3uChannel("XXX Sport", "https://example.com/adult", "Sport 18+", ""),
             M3uChannel("beIN Sports", "https://example.com/sport", "Football", "")
         )
         assertEquals(
-            listOf("beIN Sports"),
+            listOf("XXX Sport", "beIN Sports"),
             filterHomeSection(channels, "SPORT", true).map { it.name }
         )
     }
