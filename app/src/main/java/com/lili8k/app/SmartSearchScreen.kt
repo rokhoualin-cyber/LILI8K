@@ -89,15 +89,19 @@ fun SmartSearchScreen(onBack: () -> Unit) {
                 val result = withContext(Dispatchers.IO) {
                     val found = ArrayList<SmartSearchHit>()
                     val sources = allBrowserSubscriptions(context)
-                    val adultBlocked = context.getSharedPreferences("lili8k_parental", android.content.Context.MODE_PRIVATE)
-                        .getBoolean("adult_block", false)
-                    val subscriptionHits = sources.flatMap { source ->
-                        listOf("LIVE TV", "FILMS", "SERIES", "SPORT").flatMap { section ->
-                            runCatching { loadChannelsForSource(source, section) }.getOrDefault(emptyList())
+                    val sections: List<String> = listOf("LIVE TV", "FILMS", "SERIES", "SPORT")
+                    val subscriptionHits: List<M3uChannel> = sources
+                        .flatMap { source: BrowserSubscription ->
+                            sections.flatMap { section: String ->
+                                runCatching<List<M3uChannel>> {
+                                    loadChannelsForSource(source, section)
+                                }.getOrDefault(emptyList<M3uChannel>())
+                            }
                         }
-                    }.distinctBy { browserChannelIdentity(it) }
-                        .let { filterAdultContent(it, adultBlocked) }
-                        .filter { it.name.contains(term, true) || it.group.contains(term, true) }
+                        .distinctBy { channel: M3uChannel -> browserChannelIdentity(channel) }
+                        .filter { channel: M3uChannel ->
+                            channel.name.contains(term, true) || channel.group.contains(term, true)
+                        }
                         .take(80)
                     subscriptionHits.forEach { channel ->
                         found.add(
