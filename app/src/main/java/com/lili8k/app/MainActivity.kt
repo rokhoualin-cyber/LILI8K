@@ -189,10 +189,11 @@ private fun LiliHome() {
             IntroCinemaScreen()
         } else if (selectedPlatform != null) {
             ChannelBrowserScreen(section = "FILMS", onBack = { selectedPlatform = null }, platformBrand = selectedPlatform)
-        } else if (selected in listOf("CULTURE", "LIVRES", "MUSIQUE", "JEUX", "FAMILLE")) {
+        } else if (selected in listOf("CULTURE", "LIVRES", "MUSIQUE", "ACTUS", "JEUX", "FAMILLE")) {
             val hubTab = when (selected) {
                 "LIVRES" -> "LIVRES"
                 "MUSIQUE" -> "MUSIQUE"
+                "ACTUS" -> "ACTUALITÉS"
                 "JEUX" -> "QUIZ"
                 "FAMILLE" -> "ENFANTS"
                 else -> "CULTURE"
@@ -282,7 +283,7 @@ private fun LiliHome() {
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        listOf("CULTURE", "CINÉMA", "DOCS", "LIVRES", "MUSIQUE", "JEUX", "FAMILLE", "SPORT").forEach { item ->
+                        listOf("CULTURE", "CINÉMA", "DOCS", "LIVRES", "MUSIQUE", "ACTUS", "JEUX", "FAMILLE").forEach { item ->
                             val active = selected == item
                             val icon = when (item) {
                                 "CULTURE" -> Icons.Filled.MovieFilter
@@ -290,6 +291,7 @@ private fun LiliHome() {
                                 "DOCS" -> Icons.Filled.MenuBook
                                 "LIVRES" -> Icons.Filled.MenuBook
                                 "MUSIQUE" -> Icons.Filled.Tv
+                                "ACTUS" -> Icons.Filled.MovieFilter
                                 "JEUX" -> Icons.Filled.SportsSoccer
                                 "FAMILLE" -> Icons.Filled.ChildCare
                                 else -> Icons.Filled.SportsSoccer
@@ -367,7 +369,12 @@ private fun LiliHome() {
                                 modifier = Modifier.clickable { selected = "FAMILLE" }.padding(vertical = 5.dp)
                             )
                             Text(
-                                "SPORT & ACTUALITÉS SPORTIVES",
+                                "ACTUALITÉS & DÉCOUVERTE DU MONDE",
+                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { selected = "ACTUS" }.padding(vertical = 5.dp)
+                            )
+                            Text(
+                                "SPORT & ACTIVITÉS SPORTIVES",
                                 color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.clickable { selected = "SPORT" }.padding(vertical = 5.dp)
                             )
