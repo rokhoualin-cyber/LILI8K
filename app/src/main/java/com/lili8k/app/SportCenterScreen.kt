@@ -176,7 +176,7 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}) {
                     notificationsEnabled=false
                     sportPrefs.edit().putBoolean("enabled",false).apply()
                 } else if (Build.VERSION.SDK_INT >= 33 &&
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                     notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
                     notificationsEnabled=true
