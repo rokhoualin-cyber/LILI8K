@@ -201,6 +201,8 @@ private fun LiliHome() {
                 else -> "CULTURE"
             }
             EntertainmentHubScreen(onBack = { selected = "HOME" }, initialTab = hubTab)
+        } else if (selected == "CHAÎNES OUVERTES") {
+            WorldDiscoveryScreen(onBack = { selected = "HOME" }, initialTab = "CHAÎNES")
         } else if (selected == "CINÉMA" || selected == "WORLD") {
             WorldDiscoveryScreen(onBack = { selected = "HOME" })
         } else if (selected == "DOCS") {
@@ -242,7 +244,7 @@ private fun LiliCinemaHome(
     var showSections by remember { mutableStateOf(false) }
     val platforms = listOf("NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV", "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE", "OSN+", "CANAL+")
     val sections = listOf(
-        "LIVE TV" to "Télévision en direct", "FILMS" to "Films", "SERIES" to "Séries",
+        "LIVE TV" to "Télévision en direct", "CHAÎNES OUVERTES" to "Chaînes gratuites sans abonnement", "FILMS" to "Films", "SERIES" to "Séries",
         "SPORT" to "Sport", "REPLAY" to "Replay", "KIDS" to "Enfants & famille",
         "CINÉMA" to "Découverte du cinéma", "DOCS" to "Documentaires",
         "CULTURE" to "Culture & connaissances", "LIVRES" to "Livres & bibliothèque",
