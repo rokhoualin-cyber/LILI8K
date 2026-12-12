@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [ "main", "update-005-internet-qr-relay", "redesign-premium-ui-dec-2026", "fix/multi-subscription-source-playback", "update-010-arabic-games" ]
+    branches: [ "main", "update-005-internet-qr-relay", "redesign-premium-ui-dec-2026", "fix/multi-subscription-source-playback", "update-010-arabic-games", "update-011-complete" ]
   workflow_dispatch:
 
 permissions:
