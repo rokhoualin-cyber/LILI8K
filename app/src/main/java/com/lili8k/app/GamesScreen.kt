@@ -537,8 +537,8 @@ private fun WordTreasureGame() {
             }
         }
         when (mode) {
-            0, 1, 2 -> {
-                Text(if (french) "Lettres : $picked" else "الحروف: $picked", color = GameGold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            0, 1 -> {
+                Text(if (french) "Lettres choisies : $picked" else "الحروف المختارة: $picked", color = GameGold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                     letters.forEach { letter ->
                         GameActionButton(letter.toString()) {
@@ -550,6 +550,30 @@ private fun WordTreasureGame() {
                         }
                     }
                 }
+                GameActionButton(if (french) "Effacer" else "مسح الحروف") { picked = ""; found = false }
+            }
+            2 -> {
+                val grid = remember(level, french) {
+                    (answer.toList() + (if (french) "ABCDEF" else "ابتثجح").toList()).take(16).shuffled()
+                }
+                Text(if (french) "Sélectionne les lettres dans l'ordre du mot." else "اختر حروف الكلمة بالترتيب الصحيح.",
+                    color = GameWhite.copy(alpha = .8f), fontSize = 11.sp)
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    grid.chunked(4).forEach { line ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                            line.forEach { letter ->
+                                GameActionButton(letter.toString()) {
+                                    if (!found && picked.length < answer.length) {
+                                        picked += letter
+                                        if (picked == answer) { found = true; points += 10 }
+                                        else if (picked.length >= answer.length) picked = ""
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Text(if (french) "Mot : $picked" else "الكلمة: $picked", color = GameGold, fontWeight = FontWeight.Bold)
                 GameActionButton(if (french) "Effacer" else "مسح") { picked = ""; found = false }
             }
             else -> choices.forEach { choice ->
