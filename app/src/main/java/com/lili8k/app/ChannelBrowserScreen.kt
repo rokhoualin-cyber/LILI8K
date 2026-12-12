@@ -860,7 +860,23 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                     } else if (!verifyParentalPin(adultPinInput, savedHash)) {
                         adultPinMessage = "Code PIN incorrect."
                     } else {
-                        if (!savedHash.startsWith("pbkdf2-sha1" + '
+                        if (!savedHash.startsWith("pbkdf2-sha1" + 36.toChar())) {
+                            prefs.edit().putString("pin_hash", hashParentalPin(adultPinInput)).apply()
+                        }
+                        val allowedIndex = adultPinPendingIndex
+                        adultPinUnlockedIndex = allowedIndex
+                        showAdultPinDialog = false
+                        adultPinInput = ""
+                        adultPinPendingIndex = -1
+                        if (allowedIndex >= 0) playChannelAt(allowedIndex)
+                    }
+                }) { Text("Valider") }
+            },
+            dismissButton = { TextButton(onClick = { showAdultPinDialog = false; adultPinInput = ""; adultPinPendingIndex = -1 }) { Text("Annuler") } }
+        )
+    }
+
+    if (showWatchPartyDialog) {
         AlertDialog(
             onDismissRequest = { showWatchPartyDialog = false },
             title = { Text("مشاهدة جماعية", color = BrowserText, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) },
