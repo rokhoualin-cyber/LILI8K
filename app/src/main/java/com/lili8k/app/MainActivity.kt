@@ -230,7 +230,6 @@ private fun LiliHome() {
             LiliCinemaHome(
                 currentTime = currentTime,
                 networkConnected = networkConnected,
-                brandImageLoader = brandImageLoader,
                 onSelectSection = navigateTo,
                 onSelectPlatform = { selectedPlatform = it }
             )
@@ -274,7 +273,6 @@ private fun LiliTopNavItem(
 private fun LiliCinemaHome(
     currentTime: String,
     networkConnected: Boolean,
-    brandImageLoader: ImageLoader,
     onSelectSection: (String) -> Unit,
     onSelectPlatform: (String) -> Unit
 ) {
@@ -349,7 +347,7 @@ private fun LiliCinemaHome(
                         tint = SoftWhite, modifier = Modifier.size(17.dp))
                 }
             }
-            HomeMovieFeed(platforms = platforms, brandImageLoader = brandImageLoader,
+            HomeMovieFeed(platforms = platforms,
                 onSelectPlatform = onSelectPlatform, onSelectSection = onSelectSection)
         }
         if (showSections) {
@@ -542,7 +540,6 @@ private fun HomeCircleShortcut(symbol: String, description: String, onClick: () 
 @Composable
 private fun HomeMovieFeed(
     platforms: List<String>,
-    brandImageLoader: ImageLoader,
     onSelectPlatform: (String) -> Unit,
     onSelectSection: (String) -> Unit
 ) {
