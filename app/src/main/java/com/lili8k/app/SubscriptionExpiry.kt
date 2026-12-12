@@ -16,6 +16,8 @@ internal fun isKnownSubscriptionExpired(expiryValue: String?, nowMillis: Long): 
     val epoch = value.toLongOrNull()
     if (epoch != null) {
         if (epoch <= 0L) return false
+        // An out-of-range seconds value is malformed metadata, not proof of expiry.
+        if (epoch < 100_000_000_000L && epoch > Long.MAX_VALUE / 1000L) return false
         val expiryMillis = if (epoch < 100_000_000_000L) epoch * 1000L else epoch
         return expiryMillis < nowMillis
     }
