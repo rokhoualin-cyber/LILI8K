@@ -229,7 +229,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("‹ رجوع", color = Color(0xFFF0D79D), fontWeight = FontWeight.Bold,
+                Text("← رجوع", color = Color(0xFFF0D79D), fontWeight = FontWeight.Bold,
                     modifier = Modifier.tvRemoteFocus("ISLAM").clickable { player.pause(); onBack() }.padding(8.dp))
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
