@@ -223,7 +223,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             .all.keys.count { it.startsWith("position_") })
     }
     val homeBackgroundImages = remember { lili8kHomeBackgroundImages() }
-    var selectedBackground by remember { mutableIntStateOf(context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, homeBackgroundImages.lastIndex)) }
+    var selectedBackground by remember { mutableIntStateOf(context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, (homeBackgroundImages.size - 1).coerceAtLeast(0))) }
     var language by remember { mutableStateOf(context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty()) }
     var playbackSpeed by remember { mutableFloatStateOf(context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getFloat("speed", 1f).coerceIn(0.5f, 2f)) }
     var audioLanguage by remember { mutableStateOf(context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getString("audio_language", "").orEmpty()) }
@@ -278,7 +278,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 "Sauvegarde chiffrée détectée. Saisissez son mot de passe pour continuer."
             } else {
                 subscriptions = restoreLiliBackup(context, raw)
-                selectedBackground = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, homeBackgroundImages.lastIndex)
+                selectedBackground = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, (homeBackgroundImages.size - 1).coerceAtLeast(0))
                 language = context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty()
                 playbackSpeed = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getFloat("speed", 1f).coerceIn(0.5f, 2f)
                 audioLanguage = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getString("audio_language", "").orEmpty()
@@ -337,7 +337,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     runCatching {
                         val plain = BackupCrypto.decrypt(pendingEncryptedRestore ?: error("Fichier manquant."), restorePassword.toCharArray())
                         subscriptions = restoreLiliBackup(context, plain)
-                        selectedBackground = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, homeBackgroundImages.lastIndex)
+                        selectedBackground = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, (homeBackgroundImages.size - 1).coerceAtLeast(0))
                         language = context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty()
                         playbackSpeed = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getFloat("speed", 1f).coerceIn(0.5f, 2f)
                         audioLanguage = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getString("audio_language", "").orEmpty()
