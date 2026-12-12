@@ -9,7 +9,6 @@ import android.os.Build
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -137,7 +136,7 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}) {
                     if(league==selectedLeague && tab==selectedTab) {
                         if (notificationsEnabled) {
                             val canNotify = Build.VERSION.SDK_INT < 33 ||
-                                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
                             if (canNotify) result.filter { it.state == "in" }.forEach { match ->
                                 val key = "score_${match.id}"
                                 val current = "${match.hs}-${match.ascore}"
