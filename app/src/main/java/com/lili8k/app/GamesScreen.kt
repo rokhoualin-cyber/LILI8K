@@ -161,6 +161,7 @@ private fun MillionGame(onExit: () -> Unit) {
         else -> "0"
     }
     var ttsReady by remember { mutableStateOf(false) }
+    var hostIntroduced by remember { mutableStateOf(false) }
     val tts = remember(context) { TextToSpeech(context) { status -> ttsReady = status == TextToSpeech.SUCCESS } }
     DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
 
@@ -168,7 +169,13 @@ private fun MillionGame(onExit: () -> Unit) {
         if (!finished && ttsReady) {
             val language = tts.setLanguage(Locale("ar"))
             if (language != TextToSpeech.LANG_MISSING_DATA && language != TextToSpeech.LANG_NOT_SUPPORTED) {
-                tts.speak("السؤال رقم ${questionIndex + 1}. ${question.question}", TextToSpeech.QUEUE_FLUSH, null, "million-question")
+                if (!hostIntroduced) {
+                    tts.speak("مرحباً بكم في مسابقة من سيربح المليون. أنا مقدمكم الافتراضي، استعدوا للسؤال الأول. السؤال رقم ${questionIndex + 1}. ${question.question}",
+                        TextToSpeech.QUEUE_FLUSH, null, "million-intro")
+                    hostIntroduced = true
+                } else {
+                    tts.speak("السؤال رقم ${questionIndex + 1}. ${question.question}", TextToSpeech.QUEUE_FLUSH, null, "million-question")
+                }
             }
         }
     }
@@ -179,6 +186,16 @@ private fun MillionGame(onExit: () -> Unit) {
             GameActionButton("خروج", onExit)
         }
         Text(if (finished) "انتهت المسابقة" else "السؤال ${questionIndex + 1} من ${millionQuestions.size} · الجائزة: ${prizeLadder[questionIndex]}", color = GameWhite, fontSize = 13.sp)
+        if (!finished) {
+            Row(Modifier.fillMaxWidth().background(Color(0xFF182F50), RoundedCornerShape(12.dp)).padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("🎙️", fontSize = 28.sp)
+                Column {
+                    Text("المقدم الافتراضي", color = GameGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("أهلاً بكم! فكر جيداً واختر إجابتك.", color = GameWhite.copy(alpha = .8f), fontSize = 11.sp)
+                }
+            }
+        }
         if (finished) {
             Text(if (won) "مبروك! ربحت الجائزة الكبرى" else "انتهت المسابقة",
                 color = GameGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
