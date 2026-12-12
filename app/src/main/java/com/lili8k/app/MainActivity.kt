@@ -286,6 +286,7 @@ private fun LiliCinemaHome(
     onSelectPlatform: (String) -> Unit
 ) {
     var showSections by remember { mutableStateOf(false) }
+    BackHandler(enabled = showSections) { showSections = false }
     var menuFocused by remember { mutableStateOf(false) }
     var settingsFocused by remember { mutableStateOf(false) }
     val platforms = listOf("NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV", "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE", "OSN+", "CANAL+", "TUBI", "PLUTO TV", "PLEX", "RAKUTEN TV", "STREMIO", "ROKU")
