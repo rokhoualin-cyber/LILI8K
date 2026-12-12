@@ -114,7 +114,7 @@ fun AiCinemaScreen(onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(CinemaBg).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("‹ رجوع", color = CinemaGold, fontWeight = FontWeight.Bold,
+            Text("← رجوع", color = CinemaGold, fontWeight = FontWeight.Bold,
                 modifier = Modifier.tvRemoteFocus("AI CINEMA").clickable { if (playing != null) { player.stop(); playing = null } else onBack() }.padding(8.dp))
             Spacer(Modifier.width(14.dp))
             Column {
