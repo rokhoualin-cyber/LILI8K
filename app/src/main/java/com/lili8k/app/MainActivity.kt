@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.MovieFilter
 import androidx.compose.material.icons.filled.ArrowForward
@@ -211,6 +212,8 @@ private fun LiliHome() {
             ChannelBrowserScreen(section = "FILMS", onBack = { selectedPlatform = null }, platformBrand = selectedPlatform)
         } else if (selected == "JEUX") {
             GamesScreen(onBack = { selected = "HOME" })
+        } else if (selected == "SEARCH") {
+            SmartSearchScreen(onBack = { selected = "HOME" })
         } else if (selected in listOf("CULTURE", "LIVRES", "MUSIQUE", "ACTUS", "FAMILLE")) {
             val hubTab = when (selected) {
                 "LIVRES" -> "LIVRES"
@@ -291,7 +294,7 @@ private fun LiliCinemaHome(
         "CULTURE" to "Culture & connaissances", "LIVRES" to "Livres & bibliothèque",
         "MUSIQUE" to "Musique & podcasts", "ACTUS" to "Actualités",
         "JEUX" to "Jeux & quiz", "FAMILLE" to "Espace famille",
-        "ISLAM" to "Espace islamique", "SETTINGS" to "Réglages & abonnements"
+        "ISLAM" to "Espace islamique", "SEARCH" to "Recherche intelligente", "SETTINGS" to "Réglages & abonnements"
     )
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
