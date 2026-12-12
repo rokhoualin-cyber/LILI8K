@@ -115,6 +115,10 @@ fun ChannelBrowserScreen(
             fullScreenControlsVisible = false
         }
     }
+    LaunchedEffect(showFullScreenPlayer, player.isPlaying) {
+        // Keep the saver disabled while the player surface is open, including paused playback.
+        onPlaybackStateChanged(showFullScreenPlayer || player.isPlaying)
+    }
     LaunchedEffect(player) {
         val preferences = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE)
         player.setPlaybackSpeed(preferences.getFloat("speed", 1f).coerceIn(0.5f, 2f))
@@ -206,10 +210,6 @@ fun ChannelBrowserScreen(
     }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                onPlaybackStateChanged(isPlaying)
-            }
-
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 playbackError = when (error.errorCode) {
                     androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ->
@@ -222,7 +222,6 @@ fun ChannelBrowserScreen(
             }
         }
         player.addListener(listener)
-        onPlaybackStateChanged(player.isPlaying)
         onDispose {
             onPlaybackStateChanged(false)
             player.removeListener(listener)
