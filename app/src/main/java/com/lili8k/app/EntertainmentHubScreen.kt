@@ -197,7 +197,7 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹  RETOUR", color = HubAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            Text("←  RETOUR", color = HubAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.tvRemoteFocus("CULTURE").clickable { onBack() }.padding(vertical = 8.dp))
             Spacer(Modifier.width(18.dp))
             Text("CULTURE & LOISIRS", color = HubText, fontSize = 20.sp, fontWeight = FontWeight.Black)
