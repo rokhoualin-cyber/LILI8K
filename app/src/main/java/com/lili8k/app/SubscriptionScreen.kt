@@ -246,9 +246,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var qrUrl by remember { mutableStateOf("") }
     var qrServer by remember { mutableStateOf<QrTransferServer?>(null) }
     var qrMessage by remember { mutableStateOf("Configurez l'adresse HTTPS du relais Cloudflare pour recevoir un abonnement depuis n'importe quel réseau.") }
-    private const val DEFAULT_QR_RELAY_ENDPOINT = "https://lili8k-subscription-relay.rokhoualin.workers.dev"
-
-var qrEndpoint by remember { mutableStateOf(context.getSharedPreferences("lili8k_qr", Context.MODE_PRIVATE).getString("endpoint", DEFAULT_QR_RELAY_ENDPOINT).orEmpty().ifBlank { DEFAULT_QR_RELAY_ENDPOINT }) }
+    var qrEndpoint by remember { mutableStateOf(context.getSharedPreferences("lili8k_qr", Context.MODE_PRIVATE).getString("endpoint", "https://lili8k-subscription-relay.rokhoualin.workers.dev").orEmpty().ifBlank { "https://lili8k-subscription-relay.rokhoualin.workers.dev" }) }
     var qrPollJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
     DisposableEffect(qrServer, qrPollJob) { onDispose { qrPollJob?.cancel(); qrServer?.stop() } }
