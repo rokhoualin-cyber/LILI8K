@@ -214,6 +214,8 @@ private fun LiliHome() {
             GamesScreen(onBack = { selected = "HOME" })
         } else if (selected == "SEARCH") {
             SmartSearchScreen(onBack = { selected = "HOME" })
+        } else if (selected == "AI CINEMA") {
+            AiCinemaScreen(onBack = { selected = "HOME" })
         } else if (selected in listOf("CULTURE", "LIVRES", "MUSIQUE", "ACTUS", "FAMILLE")) {
             val hubTab = when (selected) {
                 "LIVRES" -> "LIVRES"
@@ -294,7 +296,7 @@ private fun LiliCinemaHome(
         "CULTURE" to "Culture & connaissances", "LIVRES" to "Livres & bibliothèque",
         "MUSIQUE" to "Musique & podcasts", "ACTUS" to "Actualités",
         "JEUX" to "Jeux & quiz", "FAMILLE" to "Espace famille",
-        "ISLAM" to "Espace islamique", "SEARCH" to "Recherche intelligente", "SETTINGS" to "Réglages & abonnements"
+        "ISLAM" to "Espace islamique", "SEARCH" to "Recherche intelligente", "AI CINEMA" to "AI CINEMA — اقتراحات ذكية", "SETTINGS" to "Réglages & abonnements"
     )
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
