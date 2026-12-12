@@ -216,8 +216,9 @@ private fun LiliHome() {
             SmartSearchScreen(onBack = { selected = "HOME" })
         } else if (selected == "AI CINEMA") {
             AiCinemaScreen(onBack = { selected = "HOME" })
-        } else if (selected in listOf("CULTURE", "LIVRES", "MUSIQUE", "ACTUS", "FAMILLE")) {
+        } else if (selected in listOf("CULTURE", "PLANÈTE", "LIVRES", "MUSIQUE", "ACTUS", "FAMILLE")) {
             val hubTab = when (selected) {
+                "PLANÈTE" -> "PLANÈTE"
                 "LIVRES" -> "LIVRES"
                 "MUSIQUE" -> "MUSIQUE"
                 "ACTUS" -> "ACTUALITÉS"
@@ -296,7 +297,7 @@ private fun LiliCinemaHome(
         "LIVE TV" to "Télévision en direct", "CHAÎNES OUVERTES" to "Chaînes gratuites sans abonnement", "FILMS" to "Films", "SERIES" to "Séries",
         "SPORT" to "Sport", "REPLAY" to "Replay", "KIDS" to "Enfants & famille",
         "CINÉMA" to "Découverte du cinéma", "DOCS" to "Documentaires",
-        "CULTURE" to "Culture & connaissances", "LIVRES" to "Livres & bibliothèque",
+        "CULTURE" to "Culture & connaissances", "PLANÈTE" to "Planète, espace & nature", "LIVRES" to "Livres & bibliothèque",
         "MUSIQUE" to "Musique & podcasts", "ACTUS" to "Actualités",
         "JEUX" to "Jeux & quiz", "FAMILLE" to "Espace famille",
         "ISLAM" to "Espace islamique", "SEARCH" to "Recherche intelligente", "AI CINEMA" to "AI CINEMA — اقتراحات ذكية", "SETTINGS" to "Réglages & abonnements"
