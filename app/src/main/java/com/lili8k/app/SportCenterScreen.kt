@@ -160,7 +160,7 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}, onOpenSpor
     LaunchedEffect(league,tab){while(true){delay(300000);refresh()}}
     Column(Modifier.fillMaxSize().background(SportBg).padding(22.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
-            Text("‹ RETOUR",color=SportAccent,fontSize=13.sp,fontWeight=FontWeight.Bold,modifier=Modifier.tvRemoteFocus("SPORT").clickable{onBack()}.padding(8.dp))
+            Text("← RETOUR",color=SportAccent,fontSize=13.sp,fontWeight=FontWeight.Bold,modifier=Modifier.tvRemoteFocus("SPORT").clickable{onBack()}.padding(8.dp))
             Spacer(Modifier.width(18.dp))
             Text("CENTRE SPORTIF",color=SportText,fontSize=20.sp,fontWeight=FontWeight.Black)
             Spacer(Modifier.weight(1f))
