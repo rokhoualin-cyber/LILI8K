@@ -364,7 +364,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                         .onFocusChanged { backFocused = it.isFocused }.tvRemoteFocus("LIVE TV").focusable()
                         .tvRemoteFocus("LIVE TV").clickable { onBack() },
                     contentAlignment = androidx.compose.ui.Alignment.Center
-                ) { Text("‹", color = if (backFocused) Color(0xFFFFD36A) else BrowserText, fontSize = 30.sp) }
+                ) { Text("←", color = if (backFocused) Color(0xFFFFD36A) else BrowserText, fontSize = 30.sp) }
                 Spacer(Modifier.width(12.dp))
                 if (platformBrand != null) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
