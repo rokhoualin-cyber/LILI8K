@@ -540,7 +540,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     message = ""
                     scope.launch {
                         try {
-                            val result = withContext(Dispatchers.IO) { M3uImporter.downloadAndParse(server.trim()) }
+                            val result = withContext(Dispatchers.IO) { M3uImporter.downloadAndParse(server.trim(), forceRefresh = true) }
                             importSummary = result
                             val entryName = name.trim().ifBlank { "Playlist M3U" }
                             val m3uKey = listOf(type, server.trim().trimEnd('/').lowercase(), "", "").joinToString("|")
