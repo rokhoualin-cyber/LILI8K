@@ -245,6 +245,28 @@ private fun LiliHome() {
 }
 
 @Composable
+private fun LiliTopNavItem(
+    icon: ImageVector,
+    label: String,
+    section: String,
+    onSelectSection: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(9.dp))
+            .clickable { onSelectSection(section) }
+            .padding(horizontal = 5.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Icon(icon, contentDescription = label, tint = SoftWhite.copy(alpha = .92f),
+            modifier = Modifier.size(19.dp))
+        Text(label, color = SoftWhite, fontSize = 8.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1)
+    }
+}
+
+@Composable
 private fun LiliCinemaHome(
     currentTime: String,
     networkConnected: Boolean,
@@ -286,18 +308,20 @@ private fun LiliCinemaHome(
                 Spacer(Modifier.width(13.dp))
                 Text(currentTime, color = SoftWhite, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.width(14.dp))
-                Icon(Icons.Filled.LiveTv, contentDescription = "Direct",
-                    tint = SoftWhite.copy(alpha = .88f), modifier = Modifier.size(21.dp)
-                        .clickable { onSelectSection("LIVE TV") })
-                Spacer(Modifier.width(14.dp))
-                Icon(Icons.Filled.Movie, contentDescription = "Films",
-                    tint = SoftWhite.copy(alpha = .88f), modifier = Modifier.size(21.dp)
-                        .clickable { onSelectSection("FILMS") })
-                Spacer(Modifier.width(14.dp))
-                Icon(Icons.Filled.Tv, contentDescription = "Séries",
-                    tint = SoftWhite.copy(alpha = .88f), modifier = Modifier.size(21.dp)
-                        .clickable { onSelectSection("SERIES") })
-                Spacer(Modifier.width(14.dp))
+                Row(
+                    modifier = Modifier.weight(0.0f).horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    LiliTopNavItem(Icons.Filled.LiveTv, "LIVE", "LIVE TV", onSelectSection)
+                    LiliTopNavItem(Icons.Filled.Movie, "FILMS", "FILMS", onSelectSection)
+                    LiliTopNavItem(Icons.Filled.Tv, "SÉRIES", "SERIES", onSelectSection)
+                    LiliTopNavItem(Icons.Filled.ChildCare, "KIDS", "KIDS", onSelectSection)
+                    LiliTopNavItem(Icons.Filled.SportsSoccer, "SPORT", "SPORT", onSelectSection)
+                    LiliTopNavItem(Icons.Filled.MovieFilter, "LIRI WORLD", "WORLD", onSelectSection)
+                    LiliTopNavItem(Icons.Filled.MenuBook, "LILI ISLAMIC", "ISLAM", onSelectSection)
+                }
+                Spacer(Modifier.width(8.dp))
                 Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0x66202D45))
                     .border(1.dp, SoftWhite.copy(alpha = .25f), CircleShape)
                     .clickable { showSections = !showSections }, contentAlignment = Alignment.Center) {
