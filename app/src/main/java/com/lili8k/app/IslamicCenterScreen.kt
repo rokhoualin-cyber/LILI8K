@@ -139,8 +139,8 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
         }
     }
 
-    LaunchedEffect(tab, city) {
-        if (tab == "رمضان" && prayerTimes.isEmpty() && city.isNotBlank()) {
+    LaunchedEffect(tab, city, prayerLoading) {
+        if (tab == "رمضان" && prayerLoading && city.isNotBlank()) {
             prayerLoading = true
             prayerError = null
             try {
@@ -262,7 +262,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                                     if (selected) Color(0xFFD8B66E) else Color(0xFFB58A45).copy(alpha = .48f),
                                     RoundedCornerShape(50)
                                 )
-                                .clickable { tab = label }
+                                .clickable { tab = label; if (label == "رمضان") prayerLoading = true }
                                 .padding(vertical = 11.dp, horizontal = 4.dp)
                         )
                     }
@@ -612,7 +612,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                         }
                     }
                     item {
-                        OutlinedTextField(value = city, onValueChange = { city = it },
+                        OutlinedTextField(value = city, onValueChange = { city = it; prayerLoading = true },
                             label = { Text("المدينة لحساب المواقيت") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         Button(onClick = {
                             prayerLoading = true
@@ -629,11 +629,11 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFCF3))) {
                             Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("خطة يوم رمضاني", color = IslamGreen, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                                Text("• السحور مع تأخير السحور إلى ما قبل الفجر.
+                                Text("""• السحور مع تأخير السحور إلى ما قبل الفجر.
 • المحافظة على الصلوات في أوقاتها.
 • ورد يومي من القرآن الكريم، ويمكن فتح المصحف أو الاستماع من الأقسام أعلاه.
 • الإكثار من الذكر والدعاء والصدقة.
-• الإفطار عند دخول المغرب، ثم صلاة المغرب.", color = IslamInk, fontSize = 14.sp, lineHeight = 25.sp)
+• الإفطار عند دخول المغرب، ثم صلاة المغرب.""", color = IslamInk, fontSize = 14.sp, lineHeight = 25.sp)
                             }
                         }
                     }
