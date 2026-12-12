@@ -270,15 +270,24 @@ private fun LiliTopNavItem(
     section: String,
     onSelectSection: (String) -> Unit
 ) {
+    var focused by remember(section) { mutableStateOf(false) }
     Text(
         text = label,
-        color = SoftWhite,
+        color = if (focused) Color(0xFFFFD36A) else SoftWhite,
         fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = if (focused) FontWeight.ExtraBold else FontWeight.SemiBold,
         maxLines = 1,
         modifier = Modifier.clip(RoundedCornerShape(18.dp))
+            .background(if (focused) Color(0xFF17365B) else Color.Transparent)
+            .border(
+                width = if (focused) 2.dp else 1.dp,
+                color = if (focused) Color(0xFFFFD36A) else Color.Transparent,
+                shape = RoundedCornerShape(18.dp)
+            )
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
             .clickable { onSelectSection(section) }
-            .padding(horizontal = 9.dp, vertical = 11.dp)
+            .padding(horizontal = 11.dp, vertical = 11.dp)
     )
 }
 
