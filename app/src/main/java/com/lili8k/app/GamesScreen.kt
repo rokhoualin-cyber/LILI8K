@@ -456,5 +456,67 @@ private fun MemoryGame() {
 
 @Composable
 private fun FamilyGame() {
-    WordPuzzleGame("العائلة والأصدقاء", "من يستطيع الإجابة أولاً؟ ما ناتج 5 × 6؟", listOf("25", "30", "35", "40"), 1)
+    val questions = listOf(
+        Triple("ما ناتج 5 × 6؟", listOf("25", "30", "35", "40"), 1),
+        Triple("ما عاصمة الجزائر؟", listOf("وهران", "الجزائر", "عنابة", "سطيف"), 1),
+        Triple("كم عدد ألوان قوس قزح؟", listOf("خمسة", "ستة", "سبعة", "ثمانية"), 2),
+        Triple("ما أكبر كوكب؟", listOf("الأرض", "المريخ", "المشتري", "الزهرة"), 2),
+        Triple("ما الحيوان الذي يلقب بسفينة الصحراء؟", listOf("الجمل", "الحصان", "الفيل", "الغزال"), 0)
+    )
+    var playerCount by remember { mutableIntStateOf(2) }
+    var names by remember { mutableStateOf(listOf("اللاعب 1", "اللاعب 2", "اللاعب 3", "اللاعب 4")) }
+    var scores by remember { mutableStateOf(listOf(0, 0, 0, 0)) }
+    var turn by remember { mutableIntStateOf(0) }
+    var questionIndex by remember { mutableIntStateOf(0) }
+    var selected by remember { mutableIntStateOf(-1) }
+    var answered by remember { mutableStateOf(false) }
+    var finished by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().background(GamePanel, RoundedCornerShape(16.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("العائلة والأصدقاء", color = GameGold, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        if (finished) {
+            Text("انتهت الجولة!", color = GameGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            val winner = scores.take(playerCount).indices.maxByOrNull { scores[it] } ?: 0
+            Text("الفائز: ${names[winner]} · ${scores[winner]} نقطة", color = GameWhite, fontSize = 18.sp)
+            GameActionButton("جولة جديدة") { scores = listOf(0,0,0,0); turn = 0; questionIndex = 0; selected = -1; answered = false; finished = false }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("عدد اللاعبين", color = GameWhite)
+                listOf(2,3,4).forEach { count ->
+                    GameActionButton(if (playerCount == count) "✓ $count" else "$count") {
+                        playerCount = count; turn = 0; scores = listOf(0,0,0,0); questionIndex = 0; selected = -1; answered = false
+                    }
+                }
+            }
+            Text("الدور الآن: ${names[turn]}", color = GameGold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (0 until playerCount).forEach { i ->
+                    Text("${names[i]}: ${scores[i]}", color = if (i == turn) GameGold else GameWhite, fontSize = 11.sp)
+                }
+            }
+            Text("السؤال ${questionIndex + 1} / ${questions.size}", color = GameWhite.copy(alpha = .7f))
+            Text(questions[questionIndex].first, color = GameWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            questions[questionIndex].second.forEachIndexed { index, answer ->
+                val active = selected == index
+                Row(Modifier.fillMaxWidth().background(if (active) Color(0xFF315F9D) else GameBg, RoundedCornerShape(9.dp))
+                    .border(if (active) 2.dp else 1.dp, if (active) GameGold else Color.White.copy(alpha = .1f), RoundedCornerShape(9.dp))
+                    .onFocusChanged { if (it.isFocused && !answered) selected = index }.focusable()
+                    .clickable(enabled = !answered) { selected = index }.padding(12.dp)) {
+                    Text("${listOf("A","B","C","D")[index]} · $answer", color = GameWhite)
+                }
+            }
+            GameActionButton(if (answered) "التالي" else "تأكيد الإجابة") {
+                if (answered) {
+                    questionIndex++
+                    if (questionIndex >= questions.size) finished = true
+                    else { turn = (turn + 1) % playerCount; selected = -1; answered = false }
+                } else if (selected >= 0) {
+                    if (selected == questions[questionIndex].third) scores = scores.toMutableList().also { it[turn] = it[turn] + 1 }
+                    answered = true
+                }
+            }
+            if (answered) Text(if (selected == questions[questionIndex].third) "إجابة صحيحة!" else "الإجابة الصحيحة: ${questions[questionIndex].second[questions[questionIndex].third]}",
+                color = if (selected == questions[questionIndex].third) Color(0xFF75E3A8) else GameGold, fontWeight = FontWeight.Bold)
+        }
+    }
 }
