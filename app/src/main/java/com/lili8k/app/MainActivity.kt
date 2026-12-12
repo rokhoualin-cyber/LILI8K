@@ -43,8 +43,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.focusable
-import coil.ImageLoader
-import coil.decode.SvgDecoder
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -97,9 +95,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun LiliHome() {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val brandImageLoader = remember(context) {
-        ImageLoader.Builder(context).components { add(SvgDecoder.Factory()) }.build()
-    }
     val sections = listOf("HOME", "LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY")
     var navigationStack by remember { mutableStateOf(listOf(LILI_HOME_ROUTE)) }
     val selected = navigationStack.last()
@@ -627,27 +622,27 @@ private fun HomeMovieFeed(
                 items(platforms, key = { it }) { platform ->
                     var focused by remember(platform) { mutableStateOf(false) }
                     val brandColor = streamingBrandColor(platform)
-                    Column(
-                        Modifier.size(width = 84.dp, height = 76.dp).clip(CircleShape)
-                            .background(if (focused) Color(0x55B8860B) else brandColor.copy(alpha = .12f))
-                            .border(if (focused) 3.dp else 1.dp,
-                                if (focused) Color(0xFFFFD36A) else brandColor.copy(alpha = .5f), CircleShape)
-                            .onFocusChanged { focused = it.isFocused }.focusable().tvRemoteFocus("HOME").clickable { onSelectPlatform(platform) }
-                            .padding(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                    Box(
+                        Modifier.height(38.dp).widthIn(min = 70.dp)
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(if (focused) Color(0x332B66B8) else Color.Transparent)
+                            .border(if (focused) 1.dp else 0.dp,
+                                if (focused) Color(0xFFFFD36A) else Color.Transparent,
+                                RoundedCornerShape(7.dp))
+                            .onFocusChanged { focused = it.isFocused }
+                            .focusable().tvRemoteFocus("HOME")
+                            .clickable { onSelectPlatform(platform) }
+                            .padding(horizontal = 9.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(streamingLogoFallbackMark(platform), color = brandColor,
-                                fontSize = 23.sp, fontWeight = FontWeight.Black)
-                            AsyncImage(
-                                model = streamingLogoUrl(platform),
-                                imageLoader = brandImageLoader,
-                                contentDescription = platform,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
+                        Text(
+                            platform,
+                            color = brandColor,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.35.sp,
+                            maxLines = 1
+                        )
                     }
                 }
             }
@@ -854,10 +849,10 @@ internal fun isSupportedNetworkConnected(
 
 /** Curated cinematic wallpapers are independent of IPTV subscriptions, so Home is never left as a flat gradient. */
 internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
-    "https://images.unsplash.com/photo-1604975701397-6365ccbd028a?auto=format&fit=crop&w=2400&q=85",
-    "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=2400&q=85",
-    "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=2400&q=85",
-    "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=2400&q=85"
+    "https://images.unsplash.com/photo-1747582362221-a460909fafea?auto=format&fit=crop&w=3840&h=2160&q=90",
+    "https://images.unsplash.com/photo-1758404196311-70c62a445e9c?auto=format&fit=crop&w=3840&h=2160&q=90",
+    "https://images.unsplash.com/photo-1732631486925-8f7e9924f993?auto=format&fit=crop&w=3840&h=2160&q=90",
+    "https://images.unsplash.com/photo-1763198216825-06c985c712a2?auto=format&fit=crop&w=3840&h=2160&q=90"
 )
 
 /** Color palettes follow the wallpaper catalogue so every saved index remains safe. */
