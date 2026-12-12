@@ -644,7 +644,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                     }
                                 } else if (channel.streamUrl.startsWith("xtream-series://")) {
                                     val seriesId = channel.streamUrl.removePrefix("xtream-series://")
-                                    val source = latestBrowserSubscription(context)
+                                    val source = channel.browserSource() ?: latestBrowserSubscription(context)
                                     if (source?.type != "XTREAM") {
                                         status = "Compte Xtream introuvable."
                                     } else {
@@ -696,7 +696,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                         }
                                     }
                                 } else if (channel.streamUrl.startsWith("stalker-vod://")) {
-                                    val source = latestBrowserSubscription(context)
+                                    val source = channel.browserSource() ?: latestBrowserSubscription(context)
                                     if (source?.type != "STALKER") {
                                         status = "Compte Stalker introuvable."
                                     } else {
