@@ -162,13 +162,15 @@ private fun MillionGame(onExit: () -> Unit) {
     }
     var ttsReady by remember { mutableStateOf(false) }
     var hostIntroduced by remember { mutableStateOf(false) }
+    var ttsArabicAvailable by remember { mutableStateOf(true) }
     val tts = remember(context) { TextToSpeech(context) { status -> ttsReady = status == TextToSpeech.SUCCESS } }
     DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
 
     LaunchedEffect(questionIndex, finished, ttsReady) {
         if (!finished && ttsReady) {
             val language = tts.setLanguage(Locale("ar"))
-            if (language != TextToSpeech.LANG_MISSING_DATA && language != TextToSpeech.LANG_NOT_SUPPORTED) {
+            ttsArabicAvailable = language != TextToSpeech.LANG_MISSING_DATA && language != TextToSpeech.LANG_NOT_SUPPORTED
+            if (ttsArabicAvailable) {
                 if (!hostIntroduced) {
                     tts.speak("مرحباً بكم في مسابقة من سيربح المليون. أنا مقدمكم الافتراضي، استعدوا للسؤال الأول. السؤال رقم ${questionIndex + 1}. ${question.question}",
                         TextToSpeech.QUEUE_FLUSH, null, "million-intro")
@@ -186,6 +188,10 @@ private fun MillionGame(onExit: () -> Unit) {
             GameActionButton("خروج", onExit)
         }
         Text(if (finished) "انتهت المسابقة" else "السؤال ${questionIndex + 1} من ${millionQuestions.size} · الجائزة: ${prizeLadder[questionIndex]}", color = GameWhite, fontSize = 13.sp)
+        if (ttsReady && !ttsArabicAvailable) {
+            Text("الصوت العربي غير متوفر على هذا الجهاز. ثبّت محرك نطق يدعم العربية لتفعيل صوت المقدم.",
+                color = Color(0xFFFFD36A), fontSize = 11.sp, textAlign = TextAlign.Center)
+        }
         if (!finished) {
             Row(Modifier.fillMaxWidth().background(Color(0xFF182F50), RoundedCornerShape(12.dp)).padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
