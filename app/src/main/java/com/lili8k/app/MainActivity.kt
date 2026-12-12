@@ -947,8 +947,12 @@ internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
  * The currently verified source set is shared with Home until a larger licensed
  * wallpaper pack is added; do not label these as 4K originals without metadata checks.
  */
-internal fun lili8kScreensaverBackgroundImages(): List<String> =
-    lili8kHomeBackgroundImages().asReversed()
+internal fun lili8kScreensaverBackgroundImages(): List<String> = listOf(
+    "https://images.unsplash.com/photo-1676744625189-48f9f6ad077f?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000",
+    "https://images.unsplash.com/photo-1743653537429-a94889a6fd47?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000",
+    "https://images.unsplash.com/photo-1716915548261-6ed1899806b9?auto=format&fit=crop&fm=jpg&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&ixlib=rb-4.1.0&q=60&w=3000",
+    "https://images.unsplash.com/photo-1789539382502-b49e96773a43?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000"
+)
 
 /** Color palettes follow the wallpaper catalogue so every saved index remains safe. */
 internal fun lili8kBackgroundPalettes(): List<List<Color>> {
