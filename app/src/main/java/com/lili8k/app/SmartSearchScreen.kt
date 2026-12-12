@@ -156,7 +156,7 @@ fun SmartSearchScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("‹ رجوع", color = SearchAccent, fontWeight = FontWeight.Bold,
-                modifier = Modifier.tvRemoteFocus().clickable { if (currentHit != null) { player.stop(); currentHit = null } else onBack() }.padding(8.dp))
+                modifier = Modifier.tvRemoteFocus("SEARCH").clickable { if (currentHit != null) { player.stop(); currentHit = null } else onBack() }.padding(8.dp))
             Spacer(Modifier.width(16.dp))
             Text("البحث الذكي", color = SearchText, fontSize = 22.sp, fontWeight = FontWeight.Black)
         }
@@ -164,7 +164,7 @@ fun SmartSearchScreen(onBack: () -> Unit) {
             OutlinedTextField(value = query, onValueChange = { query = it },
                 modifier = Modifier.weight(1f), singleLine = true,
                 label = { Text("اسم قناة أو فيلم أو مسلسل") })
-            Button( modifier = Modifier.tvRemoteFocus(),onClick = { runSearch() }, enabled = !loading,
+            Button( modifier = Modifier.tvRemoteFocus("SEARCH"),onClick = { runSearch() }, enabled = !loading,
                 colors = ButtonDefaults.buttonColors(containerColor = SearchAccent)) {
                 Text(if (loading) "..." else "بحث")
             }
@@ -178,14 +178,14 @@ fun SmartSearchScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().weight(1f)
             )
             Text(active.detail, color = SearchText.copy(alpha = .65f), fontSize = 11.sp)
-            Button( modifier = Modifier.tvRemoteFocus(),onClick = { player.stop(); currentHit = null },
+            Button( modifier = Modifier.tvRemoteFocus("SEARCH"),onClick = { player.stop(); currentHit = null },
                 colors = ButtonDefaults.buttonColors(containerColor = SearchAccent)) { Text("إغلاق المشغّل") }
         } else {
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(hits, key = { it.id }) { hit ->
                     var focused by remember { mutableStateOf(false) }
-                    Row(Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.tvRemoteFocus().focusable()
-                        .tvRemoteFocus().clickable {
+                    Row(Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.tvRemoteFocus("SEARCH").focusable()
+                        .tvRemoteFocus("SEARCH").clickable {
                             if (hit.playable) {
                                 currentHit = hit
                                 player.setMediaItem(MediaItem.fromUri(hit.url))
