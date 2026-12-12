@@ -101,14 +101,19 @@ private fun LiliHome() {
         ImageLoader.Builder(context).components { add(SvgDecoder.Factory()) }.build()
     }
     val sections = listOf("HOME", "LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY")
-    var selected by remember { mutableStateOf("HOME") }
+    var navigationStack by remember { mutableStateOf(listOf("HOME")) }
+    val selected = navigationStack.last()
     var selectedPlatform by remember { mutableStateOf<String?>(null) }
-    var showExitConfirmation by remember { mutableStateOf(false) }
-    var intro by remember { mutableStateOf(true) }
-    BackHandler(enabled = !intro) {
-        if (selectedPlatform != null) selectedPlatform = null
-        else if (selected != "HOME") selected = "HOME" else showExitConfirmation = true
+    val navigateTo: (String) -> Unit = { destination ->
+        if (navigationStack.lastOrNull() != destination) navigationStack = navigationStack + destination
     }
+    val goBack: () -> Unit = {
+        if (selectedPlatform != null) selectedPlatform = null
+        else if (navigationStack.size > 1) navigationStack = navigationStack.dropLast(1)
+        else navigationStack = listOf("HOME")
+    }
+    var intro by remember { mutableStateOf(true) }
+    BackHandler(enabled = !intro) { goBack() }
     var currentTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
     var networkConnected by remember { mutableStateOf(isNetworkConnected(context)) }
     var updateInfo by remember { mutableStateOf<LiliUpdateInfo?>(null) }
@@ -155,20 +160,6 @@ private fun LiliHome() {
         }
     }
 
-    if (showExitConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showExitConfirmation = false },
-            title = { Text("QUITTER LILI8K ?") },
-            text = { Text("Voulez-vous vraiment quitter l’application ?") },
-            confirmButton = {
-                TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { (context as? Activity)?.finish() }) { Text("QUITTER") }
-            },
-            dismissButton = {
-                TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { showExitConfirmation = false }) { Text("ANNULER") }
-            }
-        )
-    }
-
     updateInfo?.let { update ->
         AlertDialog(
             onDismissRequest = { updateInfo = null },
@@ -203,11 +194,11 @@ private fun LiliHome() {
         } else if (selectedPlatform != null) {
             ChannelBrowserScreen(section = "FILMS", onBack = { selectedPlatform = null }, platformBrand = selectedPlatform)
         } else if (selected == "JEUX") {
-            GamesScreen(onBack = { selected = "HOME" })
+            GamesScreen(onBack = goBack)
         } else if (selected == "SEARCH") {
-            SmartSearchScreen(onBack = { selected = "HOME" })
+            SmartSearchScreen(onBack = goBack)
         } else if (selected == "AI CINEMA") {
-            AiCinemaScreen(onBack = { selected = "HOME" })
+            AiCinemaScreen(onBack = goBack)
         } else if (selected in listOf("CULTURE", "PLANÈTE", "LIVRES", "MUSIQUE", "ACTUS", "FAMILLE")) {
             val hubTab = when (selected) {
                 "PLANÈTE" -> "PLANÈTE"
@@ -217,38 +208,38 @@ private fun LiliHome() {
                 "FAMILLE" -> "ENFANTS"
                 else -> "CULTURE"
             }
-            EntertainmentHubScreen(onBack = { selected = "HOME" }, initialTab = hubTab)
+            EntertainmentHubScreen(onBack = goBack, initialTab = hubTab)
         } else if (selected == "CHAÎNES OUVERTES") {
-            WorldDiscoveryScreen(onBack = { selected = "HOME" }, initialTab = "CHAÎNES")
+            WorldDiscoveryScreen(onBack = goBack, initialTab = "CHAÎNES")
         } else if (selected == "CINÉMA" || selected == "WORLD") {
-            WorldDiscoveryScreen(onBack = { selected = "HOME" })
+            WorldDiscoveryScreen(onBack = goBack)
         } else if (selected == "DOCS") {
-            DocumentaryScreen(onBack = { selected = "HOME" })
+            DocumentaryScreen(onBack = goBack)
         } else if (selected == "ISLAM") {
-            IslamicCenterScreen(onBack = { selected = "HOME" })
+            IslamicCenterScreen(onBack = goBack)
         } else if (selected == "SETTINGS") {
-            SubscriptionScreen(onBack = { selected = "HOME" })
+            SubscriptionScreen(onBack = goBack)
         } else if (selected == "SPORT") {
             SportCenterScreen(
-                onBack = { selected = "HOME" },
-                onOpenSportDocs = { selected = "DOCUMENTAIRES SPORT" },
-                onOpenSportChannels = { selected = "SPORT LIVE" }
+                onBack = goBack,
+                onOpenSportDocs = { navigateTo("DOCUMENTAIRES SPORT") },
+                onOpenSportChannels = { navigateTo("SPORT LIVE") }
             )
         } else if (selected == "SPORT LIVE") {
-            ChannelBrowserScreen(section = "SPORT", onBack = { selected = "SPORT" })
+            ChannelBrowserScreen(section = "SPORT", onBack = goBack)
         } else if (selected == "DOCUMENTAIRES" || selected == "DOCUMENTAIRES SPORT") {
             DocumentaryScreen(
-                onBack = { selected = if (selected == "DOCUMENTAIRES SPORT") "SPORT" else "HOME" },
+                onBack = goBack,
                 sportOnly = selected == "DOCUMENTAIRES SPORT"
             )
         } else if (selected in listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "REPLAY")) {
-            ChannelBrowserScreen(section = selected, onBack = { selected = "HOME" })
+            ChannelBrowserScreen(section = selected, onBack = goBack)
         } else {
             LiliCinemaHome(
                 currentTime = currentTime,
                 networkConnected = networkConnected,
                 brandImageLoader = brandImageLoader,
-                onSelectSection = { selected = it },
+                onSelectSection = navigateTo,
                 onSelectPlatform = { selectedPlatform = it }
             )
         }
