@@ -51,13 +51,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val SettingsWhite = Color(0xFF17263D)
-private val SettingsBlue = Color(0xFF2868B2)
-private val SettingsRoyalBlue = Color(0xFF2868B2)
-private val SettingsAmethyst = Color(0xFF2868B2)
-private val SettingsGold = Color(0xFF4A82B8)
-private val SettingsOrange = Color(0xFF2868B2)
-private val SettingsPink = Color(0xFF4A82B8)
+private val SettingsWhite = Color(0xFF10264A)
+private val SettingsBlue = Color(0xFF173F82)
+private val SettingsRoyalBlue = Color(0xFF174A9C)
+private val SettingsAmethyst = Color(0xFF174A9C)
+private val SettingsGold = Color(0xFFB8860B)
+private val SettingsOrange = Color(0xFFB8860B)
+private val SettingsPink = Color(0xFF174A9C)
 private val SettingsRed = Color(0xFFC83D52)
 
 private fun settingsCopy(language: String, french: String): String {
@@ -449,10 +449,10 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 .background(
                     Brush.linearGradient(
                         colors = listOf(
-                            Color(0xFFF7F9FC),
-                            Color(0xFFEDF2F8),
-                            Color(0xFFF3F6FA),
-                            Color(0xFFF7F9FC)
+                            Color(0xFFE7EEF8),
+                            Color(0xFFDCE7F5),
+                            Color(0xFFF4F1E8),
+                            Color(0xFFE8EFF8)
                         )
                     )
                 )
@@ -461,7 +461,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 Modifier.align(Alignment.TopEnd).size(300.dp)
                     .background(
                         Brush.radialGradient(
-                            colors = listOf(SettingsRoyalBlue.copy(alpha = .12f), SettingsRoyalBlue.copy(alpha = .05f), Color.Transparent)
+                            colors = listOf(Color(0xFF174A9C).copy(alpha = .16f), Color(0xFFB8860B).copy(alpha = .07f), Color.Transparent)
                         )
                     )
             )
@@ -469,7 +469,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 Modifier.align(Alignment.BottomStart).size(260.dp)
                     .background(
                         Brush.radialGradient(
-                            colors = listOf(SettingsRoyalBlue.copy(alpha = .10f), SettingsRoyalBlue.copy(alpha = .04f), Color.Transparent)
+                            colors = listOf(Color(0xFFB8860B).copy(alpha = .10f), Color(0xFF174A9C).copy(alpha = .06f), Color.Transparent)
                         )
                     )
             )
@@ -491,11 +491,11 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     }
                 }
                 Text("Choisissez une rubrique pour accéder directement à ses réglages.", color = SettingsWhite.copy(alpha = .62f), fontSize = 11.sp)
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFE8EEF5)).padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFD7E2F1)).border(1.dp, SettingsGold.copy(alpha = .42f), RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     settingsTabs.forEach { (key, frenchLabel) ->
                         Column(
                             Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
-                                .background(if (settingsTab == key) Color.White else Color.Transparent)
+                                .background(if (settingsTab == key) Color(0xFFF8F5EC) else Color.Transparent)
                                 .clickable { settingsTab = key }.padding(horizontal = 5.dp, vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(5.dp)
