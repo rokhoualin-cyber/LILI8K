@@ -1,63 +1,65 @@
-# Cahier des charges — LILI8K
+# Cahier des charges — LILI8K Culture & Loisirs
 
-## 1. Présentation
-LILI8K est une application IPTV destinée aux appareils Android, Android TV et Smart TV compatibles.
+## 1. Vision du produit
 
-## 2. Périmètre fonctionnel initial
-Les éléments ci-dessous constituent le périmètre de départ à valider avant l'implémentation :
+LILI8K est une application culturelle et de divertissement général destinée à toute la famille, sur Android téléphone, tablette et Android TV.
 
-### Sources et abonnements
-- Playlists M3U et M3U8.
-- Connexion Xtream Codes.
-- Connexion Stalker Portal.
-- Ajout, modification et suppression des sources par l'utilisateur.
-- Affichage clair de l'état de connexion d'une source.
+La télévision par abonnement n'est plus le centre de l'expérience. L'accueil met en avant la culture, la connaissance, le cinéma, les documentaires, les livres, la musique, les actualités et les loisirs familiaux. Les sources de télévision ajoutées par l'utilisateur restent facultatives et secondaires.
 
-### Contenus
-- Télévision en direct.
-- Films à la demande.
-- Séries.
-- Recherche et favoris.
+## 2. Sections principales
 
-### Lecture
-- Lecteur vidéo intégré.
-- Commandes compatibles télécommande TV et écran tactile.
-- Gestion des erreurs de lecture avec messages compréhensibles.
+- **Culture et connaissances** : histoire, géographie, sciences, personnalités et découverte du monde.
+- **Cinéma et séries** : catalogues, fiches, recherche et informations de disponibilité via des services autorisés.
+- **Documentaires** : nature, histoire, sciences, espace et patrimoine.
+- **Livres** : recherche de titres, auteurs, couvertures et notices bibliographiques.
+- **Musique** : recherche d'artistes, albums et morceaux avec liens vers les services officiels.
+- **Actualités** : recherche d'articles et ouverture chez l'éditeur d'origine.
+- **Jeux et quiz** : quiz de culture générale, explications et score, avec un premier jeu disponible hors ligne.
+- **Famille et jeunesse** : ressources éducatives et navigation vers des sources adaptées aux jeunes.
+- **Sport** : actualités, clubs, joueurs et documentaires sportifs.
+- **Espace culturel islamique** : conservé comme espace complémentaire.
 
-### Compatibilité et ergonomie
-- Interface adaptée aux grands écrans et aux petits écrans.
-- Navigation au clavier et à la télécommande.
+## 3. Services et sources de données
+
+- Wikipédia pour la recherche de connaissances générales.
+- Vikidia pour les recherches éducatives jeunesse.
+- Open Library pour les notices de livres.
+- iTunes Search pour les métadonnées musicales et les liens officiels.
+- Google Actualités RSS pour les résultats d'actualité.
+- Les catalogues et API de cinéma déjà intégrés, lorsque les clés requises sont configurées.
+
+Les services externes peuvent changer, limiter les requêtes ou être indisponibles selon la région. L'application doit afficher des erreurs compréhensibles et ne doit pas prétendre fournir les droits de lecture, d'écoute ou de téléchargement des contenus tiers.
+
+## 4. Sources personnelles facultatives
+
+Les formats M3U/M3U8, Xtream et Stalker sont conservés pour les utilisateurs qui ajoutent leurs propres sources autorisées. Ils ne doivent plus dominer l'écran d'accueil ni la navigation principale. Leur gestion reste accessible dans les réglages.
+
+## 5. Expérience utilisateur
+
 - Interface française en première langue.
+- Navigation adaptée à la télécommande Android TV et aux écrans tactiles.
+- Recherche et favoris lorsque disponibles.
+- Contenus et liens clairement attribués à leur source.
+- Contrôle parental et espace jeunesse.
+- Gestion des erreurs réseau sans bloquer toute l'application.
+- Mise à jour par-dessus la version précédente lorsque l'identifiant et la signature Android sont compatibles.
 
-### Sécurité
-- Contrôle parental configurable.
-- Protection des réglages sensibles.
-- Aucun contenu IPTV fourni avec l'application : l'utilisateur ajoute ses propres sources autorisées.
+## 6. Sécurité et conformité
 
-## 3. Principes de développement
-- Garder le code organisé par fonctionnalités.
-- Éviter les fichiers et réglages dupliqués.
-- Séparer l'interface, les sources IPTV et le moteur de lecture.
-- Tester chaque étape avant de passer à la suivante.
-- Documenter les changements dans GitHub.
+- Ne pas contourner les DRM, abonnements ou protections des plateformes.
+- Ne pas fournir de flux protégés sans autorisation.
+- Ne pas enregistrer de mots de passe ou jetons dans les journaux.
+- Distinguer les métadonnées, les liens externes et les contenus réellement lisibles.
+- Garder les fonctions sensibles de gestion des sources protégées.
 
-## 4. Étapes du projet
-1. Valider les plateformes et le périmètre exact.
-2. Définir l'architecture technique.
-3. Créer la structure de l'application.
-4. Construire l'interface principale.
-5. Ajouter la gestion des sources IPTV.
-6. Intégrer le lecteur.
-7. Ajouter les fonctions de sécurité et de personnalisation validées.
-8. Tester sur téléphone, Android TV et les appareils réellement pris en charge.
-9. Préparer les builds de test.
+## 7. Qualité et validation
 
-## 5. Points à confirmer
-- Modèles et systèmes Smart TV visés (Samsung Tizen, LG webOS ou Android/Google TV).
-- Version minimale d'Android.
-- Design final de l'écran d'accueil.
-- Fonctions supplémentaires souhaitées.
-- Méthode de distribution et de mise à jour.
+- Tests unitaires pour les règles de quiz, les parseurs et les fonctions métier.
+- Compilation Android et tests automatisés à chaque lot de changements.
+- Vérification des APK debug et release lorsqu'ils sont produits.
+- Essais sur téléphone et Android TV réels avant de déclarer l'expérience finale validée.
+- Une compilation réussie ne remplace pas les tests manuels des sources externes ni les essais sur appareils physiques.
 
-## 6. État
-Document initial — le périmètre doit être confirmé avant de figer les choix techniques.
+## 8. État de la version 0.5.0
+
+La première étape de transformation ajoute la navigation culturelle et de loisirs, les recherches Wikipédia/Vikidia, livres Open Library, musique iTunes, actualités RSS et un quiz hors ligne. Les sections cinéma, documentaires, sport et espace culturel islamique sont conservées. Les tests et la compilation de cette version doivent confirmer l'intégration avant publication.
