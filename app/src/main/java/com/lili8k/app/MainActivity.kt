@@ -943,9 +943,8 @@ internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
 )
 
 /**
- * Screensaver uses its own ordered catalogue and independent rotation.
- * The currently verified source set is shared with Home until a larger licensed
- * wallpaper pack is added; do not label these as 4K originals without metadata checks.
+ * Screensaver uses a separate Unsplash-licensed photo catalogue and independent rotation.
+ * These sources are delivered at up to 3000px wide; do not label them as native 4K originals.
  */
 internal fun lili8kScreensaverBackgroundImages(): List<String> = listOf(
     "https://images.unsplash.com/photo-1676744625189-48f9f6ad077f?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000",
