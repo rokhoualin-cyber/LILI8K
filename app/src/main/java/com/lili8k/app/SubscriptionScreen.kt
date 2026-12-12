@@ -507,7 +507,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                     if (focused) SettingsGold else Color.Transparent,
                                     CircleShape
                                 )
-                                .onFocusChanged { focused = it.isFocused }.focusable()
+                                .onFocusChanged { focused = it.isFocused }.tvRemoteFocus().focusable()
                                 .tvRemoteFocus().clickable { settingsTab = key }.padding(horizontal = 5.dp, vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(5.dp)
