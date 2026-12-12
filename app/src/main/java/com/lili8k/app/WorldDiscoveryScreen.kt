@@ -18,11 +18,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -97,6 +100,8 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
     var watchmodeKey by remember { mutableStateOf(prefs.getString("watchmode_key", "").orEmpty()) }
     var guideTitle by remember { mutableStateOf("") }
     var playingEntry by remember { mutableStateOf<WorldEntry?>(null) }
+    var selectedInfoEntry by remember { mutableStateOf<WorldEntry?>(null) }
+    var worldPlaybackError by remember { mutableStateOf<String?>(null) }
     var worldPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
     var entries by remember { mutableStateOf<List<WorldEntry>>(emptyList()) }
     var favorites by remember { mutableStateOf<List<WorldEntry>>(loadWorldFavorites(prefs)) }
@@ -113,11 +118,24 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
             val headers = linkedMapOf<String, String>()
             item.referrer?.let { headers["Referer"] = it }
             item.userAgent?.let { headers["User-Agent"] = it }
-            val httpFactory = DefaultHttpDataSource.Factory().setDefaultRequestProperties(headers)
+            headers.putIfAbsent("User-Agent", "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36")
+            headers.putIfAbsent("Accept", "video/*,application/vnd.apple.mpegurl,application/dash+xml,audio/*,*/*;q=0.8")
+            val httpFactory = DefaultHttpDataSource.Factory()
+                .setUserAgent(headers.remove("User-Agent") ?: "LILI8K-Android/0.5")
+                .setAllowCrossProtocolRedirects(true)
+                .setDefaultRequestProperties(headers)
             val sourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(context, httpFactory))
             ExoPlayer.Builder(context).setMediaSourceFactory(sourceFactory).build().also { exo ->
                 exo.setMediaItem(MediaItem.fromUri(item.actionUrl))
                 exo.prepare()
+                exo.addListener(object : androidx.media3.common.Player.Listener {
+                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                        worldPlaybackError = "Lecture impossible : ${error.errorCodeName}. Le flux peut être indisponible ou bloqué par sa source."
+                    }
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        if (isPlaying) worldPlaybackError = null
+                    }
+                })
                 exo.playWhenReady = true
             }
         } else null
@@ -393,66 +411,66 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                             color = WorldText.copy(alpha = .65f), fontSize = 12.sp)
                     }
                 } else {
-                    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 190.dp),
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         items(entries, key = { it.id }) { entry ->
-                            Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            Column(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                                     .background(Color.White.copy(alpha = .055f))
-                                    .border(1.dp, Color.White.copy(alpha = .08f), RoundedCornerShape(12.dp))
+                                    .border(1.dp, Color.White.copy(alpha = .10f), RoundedCornerShape(14.dp))
                                     .padding(10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 if (entry.imageUrl != null) {
                                     AsyncImage(entry.imageUrl, contentDescription = entry.title,
-                                        modifier = Modifier.width(if (entry.kind == "CHANNEL") 64.dp else 72.dp)
-                                            .height(if (entry.kind == "CHANNEL") 64.dp else 96.dp)
-                                            .clip(RoundedCornerShape(7.dp)),
-                                        contentScale = ContentScale.Crop)
+                                        modifier = Modifier.fillMaxWidth().height(if (entry.kind == "CHANNEL") 104.dp else 150.dp)
+                                            .clip(RoundedCornerShape(9.dp)), contentScale = ContentScale.Crop)
                                 } else {
-                                    Box(Modifier.width(64.dp).height(64.dp).background(Color.White.copy(alpha = .08f),
-                                        RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
-                                        Text("LILI8K", color = WorldAccent, fontSize = 9.sp)
+                                    Box(Modifier.fillMaxWidth().height(104.dp).background(Color.White.copy(alpha = .08f),
+                                        RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                                        Text("LILI8K", color = WorldAccent, fontSize = 10.sp)
                                     }
                                 }
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(entry.title, color = WorldText, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                                    if (entry.details.isNotBlank()) Text(entry.details, color = WorldAccent, fontSize = 9.sp, maxLines = 2)
-                                    if (entry.summary.isNotBlank()) Text(entry.summary.take(190),
-                                        color = WorldText.copy(alpha = .7f), fontSize = 10.sp, maxLines = 3)
-                                    Text(
-                                        when (entry.kind) {
-                                            "CHANNEL" -> "LECTEUR GRATUIT ▶"
-                                            "FREE_MOVIE", "FREE_SERIES" -> "REGARDER GRATUITEMENT ▶"
-                                            "AVAILABILITY" -> "OUVRIR LA PLATEFORME ↗"
-                                            "EPG" -> "SOURCE DU GUIDE ↗"
-                                            else -> "OUVRIR LA FICHE ↗"
-                                        },
-                                        color = WorldAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.clickable {
-                                            if (entry.kind in setOf("CHANNEL", "FREE_MOVIE", "FREE_SERIES")) playingEntry = entry
-                                            else launchWorldUrl(context, entry.actionUrl)
-                                        }.padding(vertical = 4.dp)
-                                    )
-                                    if (entry.kind in setOf("FREE_MOVIE", "FREE_SERIES") && entry.country.startsWith("http")) {
-                                        Text("SOURCE / LICENCE ↗", color = WorldText.copy(alpha = .72f), fontSize = 8.sp,
-                                            modifier = Modifier.clickable { launchWorldUrl(context, entry.country) }.padding(vertical = 3.dp))
-                                    }
-                                    if (entry.kind == "CHANNEL" && entry.guideUrl != null && entry.guideChannelId != null) {
-                                        Text("GUIDE TV", color = WorldAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.clickable {
-                                                val channelId = entry.guideChannelId.orEmpty()
-                                                val guideUrl = entry.guideUrl.orEmpty()
-                                                guideTitle = entry.title
-                                                runLoad { loadWorldEpg(channelId, guideUrl) }
-                                            }.padding(vertical = 3.dp))
-                                    }
-                                }
+                                Text(entry.title, color = WorldText, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                                if (entry.details.isNotBlank()) Text(entry.details, color = WorldAccent, fontSize = 9.sp, maxLines = 2)
+                                if (entry.summary.isNotBlank()) Text(entry.summary.take(150), color = WorldText.copy(alpha = .7f), fontSize = 10.sp, maxLines = 3)
                                 Text(
-                                    if (favorites.any { it.id == entry.id }) "★" else "☆",
-                                    color = WorldAccent, fontSize = 22.sp,
-                                    modifier = Modifier.clickable { toggleFavorite(entry) }.padding(6.dp)
+                                    when (entry.kind) {
+                                        "CHANNEL" -> "LECTEUR GRATUIT ▶"
+                                        "FREE_MOVIE", "FREE_SERIES" -> "REGARDER GRATUITEMENT ▶"
+                                        "FILM" -> "FICHE DU FILM"
+                                        "AVAILABILITY" -> "OUVRIR LA PLATEFORME ↗"
+                                        "EPG" -> "SOURCE DU GUIDE ↗"
+                                        else -> "OUVRIR LA FICHE ↗"
+                                    },
+                                    color = WorldAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clickable {
+                                        when (entry.kind) {
+                                            "CHANNEL", "FREE_MOVIE", "FREE_SERIES" -> { worldPlaybackError = null; playingEntry = entry }
+                                            "FILM" -> selectedInfoEntry = entry
+                                            else -> launchWorldUrl(context, entry.actionUrl)
+                                        }
+                                    }.padding(vertical = 5.dp)
                                 )
+                                if (entry.kind in setOf("FREE_MOVIE", "FREE_SERIES") && entry.country.startsWith("http")) {
+                                    Text("SOURCE / LICENCE ↗", color = WorldText.copy(alpha = .72f), fontSize = 8.sp,
+                                        modifier = Modifier.clickable { launchWorldUrl(context, entry.country) }.padding(vertical = 3.dp))
+                                }
+                                if (entry.kind == "CHANNEL" && entry.guideUrl != null && entry.guideChannelId != null) {
+                                    Text("GUIDE TV", color = WorldAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.clickable {
+                                            val channelId = entry.guideChannelId.orEmpty()
+                                            val guideUrl = entry.guideUrl.orEmpty()
+                                            guideTitle = entry.title
+                                            runLoad { loadWorldEpg(channelId, guideUrl) }
+                                        }.padding(vertical = 3.dp))
+                                }
+                                Text(if (favorites.any { it.id == entry.id }) "★" else "☆", color = WorldAccent,
+                                    fontSize = 20.sp, modifier = Modifier.align(Alignment.End).clickable { toggleFavorite(entry) }.padding(4.dp))
                             }
                         }
                     }
@@ -461,6 +479,15 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                     color = WorldText.copy(alpha = .4f), fontSize = 8.sp)
             }
         }
+    }
+
+    selectedInfoEntry?.let { info ->
+        AlertDialog(
+            onDismissRequest = { selectedInfoEntry = null },
+            title = { Text(info.title) },
+            text = { Text(info.details + "\n\n" + info.summary + "\n\nCe catalogue fournit des informations sur le film, pas un flux vidéo. Pour regarder dans l’application, choisissez un titre dans FILMS GRATUITS lorsque son lien vidéo direct est disponible.") },
+            confirmButton = { TextButton(onClick = { selectedInfoEntry = null }) { Text("FERMER") } }
+        )
     }
 
     if (playingEntry != null) {
@@ -483,6 +510,10 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                         .clickable { playingEntry = null }.padding(12.dp))
                 Text(playingEntry?.title.orEmpty(), color = Color.White, fontSize = 11.sp,
                     modifier = Modifier.padding(start = 8.dp, top = 6.dp))
+                worldPlaybackError?.let { message ->
+                    Text(message, color = Color(0xFFFFC4C4), fontSize = 12.sp,
+                        modifier = Modifier.padding(start = 8.dp, top = 8.dp))
+                }
             }
         }
     }
