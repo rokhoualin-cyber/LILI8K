@@ -281,6 +281,9 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 "Sauvegarde chiffrée détectée. Saisissez son mot de passe pour continuer."
             } else {
                 subscriptions = restoreLiliBackup(context, raw)
+                parentalEnabled = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).getBoolean("adult_block", false)
+                parentalPin = ""
+                parentalNewPin = ""
                 selectedBackground = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, (homeBackgroundImages.size - 1).coerceAtLeast(0))
                 language = context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty()
                 playbackSpeed = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getFloat("speed", 1f).coerceIn(0.5f, 2f)
@@ -340,6 +343,9 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     runCatching {
                         val plain = BackupCrypto.decrypt(pendingEncryptedRestore ?: error("Fichier manquant."), restorePassword.toCharArray())
                         subscriptions = restoreLiliBackup(context, plain)
+                        parentalEnabled = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).getBoolean("adult_block", false)
+                        parentalPin = ""
+                        parentalNewPin = ""
                         selectedBackground = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, (homeBackgroundImages.size - 1).coerceAtLeast(0))
                         language = context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty()
                         playbackSpeed = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).getFloat("speed", 1f).coerceIn(0.5f, 2f)
@@ -1098,7 +1104,10 @@ private fun createLiliBackup(context: Context, subscriptions: List<SavedSubscrip
     root.put("settings", JSONObject().put("background_index", appearance.getInt("background_index", 0))
         .put("language", ui.getString("language", "fr")).put("speed", player.getFloat("speed", 1f).toDouble())
         .put("audio_language", player.getString("audio_language", "")).put("subtitle_language", player.getString("subtitle_language", ""))
-        .put("subtitles_enabled", player.getBoolean("subtitles_enabled", true)).put("adult_block", parental.getBoolean("adult_block", false)))
+        .put("subtitles_enabled", player.getBoolean("subtitles_enabled", true))
+        .put("adult_block", parental.getBoolean("adult_block", false))
+        // The PIN hash is included only inside the AES-GCM encrypted backup.
+        .put("parental_pin_hash", parental.getString("pin_hash", "")))
     root.put("favorites", JSONArray(context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE).getString("urls", "[]") ?: "[]"))
     val history = JSONObject()
     context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE).all.filterKeys { it.startsWith("position_") }
@@ -1145,6 +1154,15 @@ private fun restoreLiliBackup(context: Context, raw: String): List<SavedSubscrip
         if (settings.has(key)) require(settings.opt(key) is Boolean) { "Option de sécurité invalide." }
     }
 
+    if (settings.has("parental_pin_hash")) {
+        val hash = settings.opt("parental_pin_hash")
+        val legacyHash = hash is String && Regex("(?i)^[0-9a-f]{64}$").matches(hash)
+        val modernHash = hash is String && Regex("(?i)^pbkdf2-sha1\\$[0-9]{5,7}\\$[0-9a-f]{32}\\$[0-9a-f]{64}$").matches(hash)
+        require(hash is String && (hash.isEmpty() || legacyHash || modernHash)) {
+            "Code PIN parental invalide dans la sauvegarde."
+        }
+    }
+
     val favoriteArray = if (root.has("favorites")) root.optJSONArray("favorites")
         ?: throw IllegalArgumentException("Liste des favoris invalide.") else JSONArray()
     require(favoriteArray.length() <= 10_000) { "Trop de favoris dans le fichier." }
@@ -1180,7 +1198,12 @@ private fun restoreLiliBackup(context: Context, raw: String): List<SavedSubscrip
         .putString("audio_language", settings.optString("audio_language", ""))
         .putString("subtitle_language", settings.optString("subtitle_language", ""))
         .putBoolean("subtitles_enabled", settings.optBoolean("subtitles_enabled", true)).apply()
-    context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).edit().putBoolean("adult_block", settings.optBoolean("adult_block", false)).apply()
+    val parentalEditor = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).edit()
+        .putBoolean("adult_block", settings.optBoolean("adult_block", false))
+    val restoredPinHash = settings.optString("parental_pin_hash", "")
+    if (restoredPinHash.isBlank()) parentalEditor.remove("pin_hash")
+    else parentalEditor.putString("pin_hash", restoredPinHash)
+    parentalEditor.apply()
     context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE).edit().putString("urls", favoriteArray.toString()).apply()
     val editor = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE).edit().clear()
     history.keys().forEach { key -> editor.putLong(key, history.optLong(key, 0L)) }
