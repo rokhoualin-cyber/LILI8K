@@ -9,7 +9,6 @@ import android.os.Build
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -94,14 +93,20 @@ private fun postSportScoreNotification(context: android.content.Context, match: 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         manager.createNotificationChannel(NotificationChannel(channelId, "تنبيهات النتائج الرياضية", NotificationManager.IMPORTANCE_DEFAULT))
     }
-    val notification = NotificationCompat.Builder(context, channelId)
+    val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        android.app.Notification.Builder(context, channelId)
+    } else {
+        @Suppress("DEPRECATION")
+        android.app.Notification.Builder(context)
+    }
+    val notification = builder
         .setSmallIcon(context.applicationInfo.icon)
         .setContentTitle("تحديث نتيجة: ${match.home} - ${match.away}")
         .setContentText("${match.hs} - ${match.ascore} · ${match.league}")
-        .setStyle(NotificationCompat.BigTextStyle().bigText("${match.home} ${match.hs} - ${match.ascore} ${match.away}"))
+        .setStyle(android.app.Notification.BigTextStyle().bigText("${match.home} ${match.hs} - ${match.ascore} ${match.away}"))
         .setAutoCancel(true)
         .build()
-    NotificationManagerCompat.from(context).notify(match.id.hashCode(), notification)
+    manager.notify(match.id.hashCode(), notification)
 }
 
 @Composable
