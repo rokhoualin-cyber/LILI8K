@@ -719,7 +719,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                         }
                                     }
                                 } else if (channel.streamUrl.startsWith("stalker-channel://")) {
-                                    val source = latestBrowserSubscription(context)
+                                    val source = channel.browserSource() ?: latestBrowserSubscription(context)
                                     if (source?.type != "STALKER") {
                                         status = "Compte Stalker introuvable."
                                     } else {
