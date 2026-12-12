@@ -63,3 +63,13 @@ Status: In progress — do not publish as complete until the verification gates 
 - [ ] Final review with the user: list completed items, remaining limitations, and any proposed additions before deciding whether to stop or continue.
 
 Do not mark Update 011 complete, publish a release, or promise a final APK until every applicable release gate is verified.
+
+
+## Journal de vérification — 12 décembre 2026
+
+- La tentative GitHub Actions no 617 associée au commit `a4226dc2f4e33a61ffe5543aef67145939354552` est terminée avec le statut `cancelled`. Elle ne constitue pas une validation de compilation.
+- Les fichiers de gestion des abonnements et d'import M3U ont été relus : la politique de mise à jour doit continuer à accepter les abonnements sans date d'expiration et ne considérer expiré qu'un abonnement dont l'expiration passée est effectivement établie.
+- Le transfert QR est limité à la soumission d'un abonnement depuis le téléphone ; le contrôle local du téléviseur reste séparé.
+- Le contrôle parental utilise un hachage PBKDF2 salé pour le PIN ; le filtrage des contenus adultes doit encore être vérifié sur chaque chemin de navigation (direct, recherche, films, séries et lecture).
+- Les résultats sportifs et les données du Centre islamique dépendent de services réseau externes ; leur disponibilité réelle doit être testée sur appareil.
+- Aucun APK issu du commit annulé ne doit être présenté comme version validée. Une nouvelle exécution CI est nécessaire avant toute publication.
