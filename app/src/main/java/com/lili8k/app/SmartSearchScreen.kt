@@ -1,7 +1,5 @@
 package com.lili8k.app
 
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,7 +22,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +55,15 @@ fun SmartSearchScreen(onBack: () -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("ابحث في اشتراكاتك والقنوات المفتوحة والأفلام والمسلسلات.") }
     var currentHit by remember { mutableStateOf<SmartSearchHit?>(null) }
-    val player = remember(context) { ExoPlayer.Builder(context).build() }
+    val player = remember(context) {
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setUserAgent("LILI8K-Android/0.11")
+            .setAllowCrossProtocolRedirects(true)
+        val mediaSourceFactory = DefaultMediaSourceFactory(
+            DefaultDataSource.Factory(context, httpFactory)
+        )
+        ExoPlayer.Builder(context).setMediaSourceFactory(mediaSourceFactory).build()
+    }
 
     DisposableEffect(player) {
         onDispose { player.release() }
