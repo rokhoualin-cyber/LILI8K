@@ -623,28 +623,52 @@ private fun HomeMovieFeed(
                 fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(22.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                items(platforms) { platform ->
+                items(platforms, key = { it }) { platform ->
                     var logoFailed by remember(platform) { mutableStateOf(false) }
-                    Box(Modifier.width(94.dp).height(50.dp).clickable { onSelectPlatform(platform) },
-                        contentAlignment = Alignment.Center) {
-                        if (streamingLogoUrl(platform).isNotBlank() && !logoFailed) {
-                            AsyncImage(
-                                model = streamingLogoUrl(platform),
-                                contentDescription = platform,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.fillMaxWidth().height(43.dp),
-                                imageLoader = brandImageLoader,
-                                onError = { logoFailed = true }
+                    var focused by remember(platform) { mutableStateOf(false) }
+                    Column(
+                        Modifier.width(112.dp).height(82.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (focused) Color(0xFF172B49) else Color(0x66101A2B))
+                            .border(
+                                width = if (focused) 2.dp else 1.dp,
+                                color = if (focused) Color(0xFFFFD36A) else Color(0x557F91AA),
+                                shape = RoundedCornerShape(12.dp)
                             )
-                        } else {
-                            Text(
-                                streamingLogoFallbackMark(platform),
-                                color = streamingBrandColor(platform),
-                                fontSize = if (platform == "OSN+" || platform == "CANAL+") 15.sp else 27.sp,
-                                fontWeight = FontWeight.Black,
-                                maxLines = 1
-                            )
+                            .onFocusChanged { focused = it.isFocused }
+                            .focusable()
+                            .clickable { onSelectPlatform(platform) }
+                            .padding(horizontal = 7.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                            if (streamingLogoUrl(platform).isNotBlank() && !logoFailed) {
+                                AsyncImage(
+                                    model = streamingLogoUrl(platform),
+                                    contentDescription = platform,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxWidth().height(38.dp),
+                                    imageLoader = brandImageLoader,
+                                    onError = { logoFailed = true }
+                                )
+                            } else {
+                                Text(
+                                    streamingLogoFallbackMark(platform),
+                                    color = streamingBrandColor(platform),
+                                    fontSize = if (platform == "OSN+" || platform == "CANAL+") 18.sp else 28.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1
+                                )
+                            }
                         }
+                        Text(
+                            platform,
+                            color = if (focused) Color(0xFFFFD36A) else SoftWhite,
+                            fontSize = 10.sp,
+                            fontWeight = if (focused) FontWeight.ExtraBold else FontWeight.Bold,
+                            maxLines = 1
+                        )
                     }
                 }
             }
