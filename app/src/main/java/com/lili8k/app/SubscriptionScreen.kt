@@ -701,7 +701,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingsSectionHeader(settingsCopy(language, "PARAMÈTRES DU LECTEUR"), SettingsRoyalBlue)
         Text("Vitesse : ${"%.2f".format(java.util.Locale.US, playbackSpeed)}×", color = SettingsWhite.copy(alpha = .75f), fontSize = 12.sp)
-        Slider(value = playbackSpeed, onValueChange = { playbackSpeed = it }, valueRange = 0.5f..2f, steps = 5,
+        Slider( modifier = Modifier.tvRemoteFocus(),value = playbackSpeed, onValueChange = { playbackSpeed = it }, valueRange = 0.5f..2f, steps = 5,
             onValueChangeFinished = { context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).edit().putFloat("speed", playbackSpeed).apply() })
         Text(settingsCopy(language, "Langue audio préférée"), color = SettingsWhite.copy(alpha = .7f), fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -714,7 +714,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         }
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Text(settingsCopy(language, "Activer les sous-titres"), color = SettingsWhite, fontSize = 12.sp)
-            Switch(checked = subtitlesEnabled, onCheckedChange = {
+            Switch( modifier = Modifier.tvRemoteFocus(),checked = subtitlesEnabled, onCheckedChange = {
                 subtitlesEnabled = it
                 context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).edit().putBoolean("subtitles_enabled", it).apply()
             })
@@ -880,7 +880,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }
             }) { Text(settingsCopy(language, "ENREGISTRER LE PIN")) }
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Switch(checked = parentalEnabled, onCheckedChange = { enabled ->
+                Switch( modifier = Modifier.tvRemoteFocus(),checked = parentalEnabled, onCheckedChange = { enabled ->
                     val prefs = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
                     val savedHash = prefs.getString("pin_hash", "").orEmpty()
                     if (savedHash.isBlank()) {
