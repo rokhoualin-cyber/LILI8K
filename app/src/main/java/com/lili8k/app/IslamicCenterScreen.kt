@@ -230,7 +230,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("‹ رجوع", color = Color(0xFFF0D79D), fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable { player.pause(); onBack() }.padding(8.dp))
+                    modifier = Modifier.tvRemoteFocus().clickable { player.pause(); onBack() }.padding(8.dp))
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
                     Text("۞  المركز الإسلامي  ۞", color = Color(0xFFF0D79D),
@@ -262,7 +262,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                                     if (selected) Color(0xFFD8B66E) else Color(0xFFB58A45).copy(alpha = .48f),
                                     RoundedCornerShape(50)
                                 )
-                                .clickable { tab = label; if (label == "رمضان") prayerLoading = true }
+                                .tvRemoteFocus().clickable { tab = label; if (label == "رمضان") prayerLoading = true }
                                 .padding(vertical = 11.dp, horizontal = 4.dp)
                         )
                     }
@@ -309,9 +309,9 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedButton(onClick = { showSurahPicker = true }, modifier = Modifier.weight(1f),
+                        OutlinedButton(onClick = { showSurahPicker = true }, modifier = Modifier.weight(1f).tvRemoteFocus(),
                             shape = RoundedCornerShape(13.dp)) { Text("☷  فهرس السور", maxLines = 1) }
-                        OutlinedButton(onClick = {
+                        OutlinedButton( modifier = Modifier.tvRemoteFocus(),onClick = {
                             selectedSurah = savedSurah.coerceIn(1, 114)
                             player.pause(); playing = false
                         }, shape = RoundedCornerShape(13.dp)) { Text("↶ آخر موضع") }
@@ -332,7 +332,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                                                 "\u0024{s.number}.  \u0024{s.name}     •     \u0024{s.verses} آية",
                                                 color = if (s.number == selectedSurah) IslamGold else IslamInk,
                                                 fontWeight = if (s.number == selectedSurah) FontWeight.Bold else FontWeight.Medium,
-                                                modifier = Modifier.fillMaxWidth().clickable {
+                                                modifier = Modifier.fillMaxWidth().tvRemoteFocus().clickable {
                                                     player.pause(); playing = false
                                                     selectedSurah = s.number
                                                     showSurahPicker = false; surahSearch = ""
@@ -345,7 +345,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                                 }
                             },
                             confirmButton = {
-                                TextButton(onClick = { showSurahPicker = false; surahSearch = "" }) {
+                                TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { showSurahPicker = false; surahSearch = "" }) {
                                     Text("إغلاق", color = IslamGreen)
                                 }
                             },
@@ -354,19 +354,19 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(enabled = selectedSurah > 1,
+                        TextButton( modifier = Modifier.tvRemoteFocus(),enabled = selectedSurah > 1,
                             onClick = { selectedSurah--; player.pause(); playing = false }) {
                             Text("السورة السابقة", color = IslamGreen)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = { fontSize = (fontSize - 2).coerceAtLeast(20) }) {
+                            TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { fontSize = (fontSize - 2).coerceAtLeast(20) }) {
                                 Text("A−", color = IslamGreen, fontWeight = FontWeight.Bold)
                             }
-                            TextButton(onClick = { fontSize = (fontSize + 2).coerceAtMost(38) }) {
+                            TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { fontSize = (fontSize + 2).coerceAtMost(38) }) {
                                 Text("A+", color = IslamGreen, fontWeight = FontWeight.Bold)
                             }
                         }
-                        TextButton(enabled = selectedSurah < 114,
+                        TextButton( modifier = Modifier.tvRemoteFocus(),enabled = selectedSurah < 114,
                             onClick = { selectedSurah++; player.pause(); playing = false }) {
                             Text("السورة التالية", color = IslamGreen)
                         }
@@ -379,7 +379,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                         Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center) {
                             Text(error.orEmpty(), color = Color(0xFF9D382F), textAlign = TextAlign.Center)
-                            Button(onClick = { selectedSurah = selectedSurah },
+                            Button( modifier = Modifier.tvRemoteFocus(),onClick = { selectedSurah = selectedSurah },
                                 colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)) {
                                 Text("إعادة المحاولة")
                             }
@@ -413,13 +413,13 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                         Button(onClick = {
                             readerPrefs.edit().putInt("saved_surah", selectedSurah)
                                 .putInt("last_surah", selectedSurah).apply()
-                        }, modifier = Modifier.weight(1f),
+                        }, modifier = Modifier.weight(1f).tvRemoteFocus(),
                             colors = ButtonDefaults.buttonColors(containerColor = IslamGreen),
                             shape = RoundedCornerShape(13.dp)) { Text("☆  حفظ موضع القراءة") }
                         OutlinedButton(onClick = {
                             if (playing && player.isPlaying) { player.pause(); playing = false }
                             else { playSelectedSurah() }
-                        }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(13.dp)) {
+                        }, modifier = Modifier.weight(1f).tvRemoteFocus(), shape = RoundedCornerShape(13.dp)) {
                             Text(if (playing && player.isPlaying) "إيقاف التلاوة" else "▶ استمع للسورة")
                         }
                     }
@@ -433,7 +433,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     "القارئ: ${reciters[reciterIndex].second}  ·  اضغط لتغيير القارئ",
                     color = IslamGreen,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable {
+                    modifier = Modifier.tvRemoteFocus().clickable {
                         player.pause()
                         reciterIndex = (reciterIndex + 1) % reciters.size
                         playing = false
@@ -441,7 +441,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                 )
                 Spacer(Modifier.height(12.dp))
                 Box {
-                    Button(onClick = { menuExpanded = true }, colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)) {
+                    Button( modifier = Modifier.tvRemoteFocus(),onClick = { menuExpanded = true }, colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)) {
                         Text(surahs.firstOrNull { it.number == selectedSurah }?.name ?: "اختر السورة")
                     }
                     DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
@@ -452,7 +452,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(20.dp))
-                Button(onClick = {
+                Button( modifier = Modifier.tvRemoteFocus(),onClick = {
                     if (playing && player.isPlaying) player.pause()
                     else playSelectedSurah()
                 }, colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)) {
@@ -478,7 +478,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                             context.getSharedPreferences("lili8k_prayer_preferences", android.content.Context.MODE_PRIVATE)
                                 .edit().putString("city", it).apply()
                         }, label = { Text("المدينة") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        Button(
+                        Button( modifier = Modifier.tvRemoteFocus(),
                             onClick = { prayerLoading = true; prayerError = null },
                             colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)
                         ) { Text("تحديث المواقيت") }
@@ -538,7 +538,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     }
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
+                            Button( modifier = Modifier.tvRemoteFocus(),
                                 onClick = {
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                         runCatching {
@@ -551,7 +551,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)
                             ) { Text("ضبط دقة المنبّه") }
-                            OutlinedButton(
+                            OutlinedButton( modifier = Modifier.tvRemoteFocus(),
                                 onClick = {
                                     runCatching {
                                         context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
@@ -559,7 +559,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                                 }
                             ) { Text("إعدادات الإشعارات") }
                         }
-                        Button(
+                        Button( modifier = Modifier.tvRemoteFocus(),
                             onClick = {
                                 val test = Intent(context, AdhanPlaybackService::class.java).apply {
                                     action = PrayerAlarmScheduler.ACTION_PLAY
@@ -614,7 +614,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     item {
                         OutlinedTextField(value = city, onValueChange = { city = it; prayerLoading = true },
                             label = { Text("المدينة لحساب المواقيت") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        Button(onClick = {
+                        Button( modifier = Modifier.tvRemoteFocus(),onClick = {
                             prayerLoading = true
                             prayerError = null
                         }, enabled = !prayerLoading, colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)) {
@@ -704,7 +704,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                         Text(
                             "فتح مكتبة الأدعية الصوتية",
                             color = IslamGreen, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable {
+                            modifier = Modifier.tvRemoteFocus().clickable {
                                 runCatching {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ourquraan.com/audios/")))
                                 }
@@ -713,7 +713,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                         Text(
                             "مصادر الأذكار وأدعية البيت والتحصين",
                             color = IslamGreen, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable {
+                            modifier = Modifier.tvRemoteFocus().clickable {
                                 runCatching {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sh.mta.sa/adhkar/home")))
                                 }
@@ -736,7 +736,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     items(duaAudioTracks.filter { it.title.startsWith("آيات") }) { track ->
                         val index = duaAudioTracks.indexOf(track)
                         Card(
-                            Modifier.fillMaxWidth().clickable {
+                            Modifier.fillMaxWidth().tvRemoteFocus().clickable {
                                 playDuaTrack(track, index)
                             },
                             colors = CardDefaults.cardColors(
@@ -757,7 +757,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                                 Text(
                                     "فتح صفحة المصدر والتوثيق",
                                     color = IslamGreen, fontSize = 11.sp,
-                                    modifier = Modifier.clickable {
+                                    modifier = Modifier.tvRemoteFocus().clickable {
                                         runCatching {
                                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(track.sourceUrl)))
                                         }
@@ -774,7 +774,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     items(duaAudioTracks.filter { !it.title.startsWith("آيات") }) { track ->
                         val index = duaAudioTracks.indexOf(track)
                         Card(
-                            Modifier.fillMaxWidth().clickable { playDuaTrack(track, index) },
+                            Modifier.fillMaxWidth().tvRemoteFocus().clickable { playDuaTrack(track, index) },
                             colors = CardDefaults.cardColors(
                                 containerColor = if (selectedDuaAudio == index) Color(0xFFE4EFE7) else Color.White.copy(alpha = .94f)
                             )
@@ -793,7 +793,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                                 Text(
                                     "فتح صفحة المصدر والتوثيق",
                                     color = IslamGreen, fontSize = 11.sp,
-                                    modifier = Modifier.clickable {
+                                    modifier = Modifier.tvRemoteFocus().clickable {
                                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(track.sourceUrl))) }
                                     }.padding(top = 5.dp)
                                 )
@@ -801,7 +801,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                         }
                     }
                     item {
-                        Button(
+                        Button( modifier = Modifier.tvRemoteFocus(),
                             onClick = { player.pause() },
                             colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)
                         ) { Text("إيقاف مؤقت") }
@@ -833,7 +833,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     "القرآن الكريم – النص والتلاوات" to "https://alquran.cloud/"
                 ).forEach { book ->
                     Card(Modifier.fillMaxWidth().padding(vertical = 5.dp)
-                        .clickable { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(book.second))) } },
+                        .tvRemoteFocus().clickable { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(book.second))) } },
                         colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .92f))) {
                         Text(book.first, color = IslamGreen, fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(16.dp))
