@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -853,7 +855,8 @@ private fun MillionGame(onExit: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF07152D), RoundedCornerShape(18.dp)).padding(15.dp),
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        .background(Color(0xFF07152D), RoundedCornerShape(18.dp)).padding(15.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("من سيربح المليون؟", color = GameGold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
@@ -879,6 +882,13 @@ private fun MillionGame(onExit: () -> Unit) {
         if (finished) {
             Text(if (won) "مبروك! ربحت المليون دولار!" else if (walkedAway) "أحسنت! انسحبت بالمبلغ الذي جمعته." else "انتهت المسابقة", color = GameGold, fontSize = 23.sp, fontWeight = FontWeight.Black)
             Text("${if (won) "1,000,000" else if (walkedAway) if (questionIndex == 0) "0" else prizeLadder[questionIndex - 1] else guaranteedPrize} \\$", color = GameWhite, fontSize = 25.sp, fontWeight = FontWeight.Black)
+            if (!won && !walkedAway) {
+                Text("الإجابة الصحيحة: ${question.answers[question.correct]}",
+                    color = Color(0xFF75E3A8), fontSize = 19.sp, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center)
+                Text(question.note, color = GameWhite.copy(alpha = .85f), fontSize = 14.sp,
+                    textAlign = TextAlign.Center)
+            }
             GameActionButton("العب من جديد") {
                 questionIndex = 0; gameQuestions = listOf(selectMillionQuestion(context, 0)); selected = -1
                 locked = false; finished = false; won = false; walkedAway = false
