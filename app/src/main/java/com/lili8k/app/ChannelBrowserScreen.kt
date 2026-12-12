@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
@@ -872,73 +873,80 @@ private fun saveFavoriteUrls(context: Context, fingerprints: Set<String>) {
 }
 
 internal data class BrowserSubscription(
-    val type: String, val server: String, val username: String, val password: String, val mac: String
-)
+    val type: String, val server: String, val username: String, val password: String, val mac: String,
+    val name: String = ""
+) {
+    val key: String get() = listOf(type.uppercase(), server.trim().trimEnd('/').lowercase(), username.trim(), mac.trim().uppercase()).joinToString("|")
+}
+
+private fun BrowserSubscription.tag(channels: List<M3uChannel>): List<M3uChannel> = channels.map { channel ->
+    channel.copy(sourceType = type, sourceServer = server, sourceUsername = username, sourcePassword = password, sourceMac = mac)
+}
+
+private fun M3uChannel.browserSource(): BrowserSubscription? =
+    if (sourceType.isBlank() || sourceServer.isBlank()) null else BrowserSubscription(sourceType, sourceServer, sourceUsername, sourcePassword, sourceMac)
+
+internal fun allBrowserSubscriptions(context: Context): List<BrowserSubscription> {
+    val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+    val encrypted = prefs.getString("items_secure", null)
+    val raw = if (encrypted != null) runCatching { SubscriptionVault.decrypt(context, encrypted) }.getOrElse { return emptyList() }
+        else prefs.getString("items", "[]") ?: "[]"
+    return runCatching {
+        val array = JSONArray(raw)
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            val type = item.optString("type").uppercase()
+            val server = item.optString("server").trim()
+            if (type !in listOf("M3U", "M3U8", "XTREAM", "STALKER") || server.isBlank()) null
+            else BrowserSubscription(type, server, item.optString("username"), item.optString("password"), item.optString("mac"), item.optString("name"))
+        }
+    }.getOrDefault(emptyList())
+}
 
 internal fun latestBrowserSubscription(context: Context): BrowserSubscription? {
     val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
-    val encrypted = prefs.getString("items_secure", null)
-    val raw = if (encrypted != null) {
-        runCatching { SubscriptionVault.decrypt(context, encrypted) }.getOrElse { return null }
-    } else {
-        prefs.getString("items", "[]") ?: "[]"
-    }
-    return try {
-        val array = JSONArray(raw)
-        val activeServer = prefs.getString("active_server", "").orEmpty()
-        val activeKey = prefs.getString("active_subscription_key", "").orEmpty()
-        val indices = (array.length() - 1 downTo 0).toList()
-        val activeIndex = if (activeKey.isNotBlank()) {
-            indices.firstOrNull { index ->
-                val item = array.optJSONObject(index) ?: return@firstOrNull false
-                listOf(item.optString("type").uppercase(), item.optString("server").trim().trimEnd('/').lowercase(),
-                    item.optString("username").trim(), item.optString("mac").trim().uppercase()).joinToString("|") == activeKey
-            }
-        } else null
-        val legacyIndex = indices.firstOrNull { array.optJSONObject(it)?.optString("server") == activeServer }
-        val chosenIndex = activeIndex ?: legacyIndex ?: indices.firstOrNull()
-        chosenIndex?.let { index ->
-            val item = array.getJSONObject(index)
-            val type = item.optString("type")
-            val server = item.optString("server")
-            if (type in listOf("M3U", "M3U8", "XTREAM", "STALKER") && server.isNotBlank()) {
-                BrowserSubscription(type, server, item.optString("username"), item.optString("password"), item.optString("mac"))
-            } else null
-        }
-    } catch (_: Exception) { null }
+    val sources = allBrowserSubscriptions(context)
+    val activeKey = prefs.getString("active_subscription_key", "").orEmpty()
+    val activeServer = prefs.getString("active_server", "").orEmpty()
+    return sources.lastOrNull { activeKey.isNotBlank() && it.key == activeKey }
+        ?: sources.lastOrNull { it.server == activeServer } ?: sources.lastOrNull()
 }
 
-internal suspend fun loadHomeCatalog(context: Context, section: String): List<M3uChannel> = withContext(Dispatchers.IO) {
-    val source = latestBrowserSubscription(context) ?: return@withContext emptyList()
-    val loaded = when (source.type) {
+private fun loadChannelsForSource(source: BrowserSubscription, section: String): List<M3uChannel> {
+    val loaded = when (source.type.uppercase()) {
         "M3U", "M3U8" -> {
             val parsed = M3uImporter.downloadAndParse(source.server)
             when (section.uppercase()) {
+                "REPLAY" -> emptyList()
                 "FILMS" -> parsed.channels.filter { isFilm(it) }
                 "SERIES" -> parsed.channels.filter { isSeries(it) }
-                "LIVE TV", "LIVE" -> parsed.channels.filterNot { isFilm(it) || isSeries(it) }
-                "SPORT" -> parsed.channels.filter { isSportContent(it) && !isFilm(it) && !isSeries(it) }
-                "KIDS" -> parsed.channels.filter { isKidsContent(it) && !isFilm(it) && !isSeries(it) }
-                else -> emptyList()
+                else -> parsed.channels.filterNot { isFilm(it) || isSeries(it) }
             }
         }
-        "XTREAM" -> XtreamImporter.load(
-            XtreamAccount(source.server, source.username, source.password),
-            if (section.uppercase() in listOf("SPORT", "KIDS")) "LIVE TV" else section.uppercase()
-        )
+        "XTREAM" -> if (section.uppercase() == "REPLAY") XtreamImporter.loadReplayChannels(XtreamAccount(source.server, source.username, source.password))
+            else XtreamImporter.load(XtreamAccount(source.server, source.username, source.password), section.uppercase())
         "STALKER" -> when (section.uppercase()) {
+            "LIVE TV", "LIVE", "KIDS", "SPORT" -> StalkerImporter.loadChannels(StalkerAccount(source.server, source.mac))
             "FILMS" -> StalkerImporter.loadVodMovies(StalkerAccount(source.server, source.mac))
             "SERIES" -> StalkerImporter.loadSeries(StalkerAccount(source.server, source.mac))
-            "LIVE TV", "LIVE", "SPORT", "KIDS" -> StalkerImporter.loadChannels(StalkerAccount(source.server, source.mac))
             else -> emptyList()
         }
         else -> emptyList()
     }
-    val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
-        .getBoolean("adult_block", false)
-    filterHomeSection(loaded, section, blockAdult)
+    val filtered = when (section.uppercase()) {
+        "KIDS" -> loaded.filter { isKidsContent(it) }
+        "SPORT" -> loaded.filter { isSportContent(it) }
+        else -> loaded
+    }
+    return source.tag(filtered)
 }
 
+internal suspend fun loadHomeCatalog(context: Context, section: String): List<M3uChannel> = withContext(Dispatchers.IO) {
+    val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).getBoolean("adult_block", false)
+    allBrowserSubscriptions(context).flatMap { source -> runCatching { loadChannelsForSource(source, section) }.getOrDefault(emptyList()) }
+        .distinctBy { it.sourceType + "|" + it.sourceServer + "|" + it.sourceUsername + "|" + it.sourceMac + "|" + it.streamUrl }
+        .let { filterHomeSection(it, section, blockAdult) }
+}
 internal fun filterHomeSection(
     channels: List<M3uChannel>,
     section: String,
