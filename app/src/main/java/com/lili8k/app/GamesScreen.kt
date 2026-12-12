@@ -1037,36 +1037,41 @@ private fun CrosswordGame() {
     var across by remember { mutableStateOf("") }
     var down by remember { mutableStateOf("") }
     var checked by remember { mutableStateOf(false) }
-    val acrossOk = across.trim().replace("أ", "ا").replace("إ", "ا") == "قلم"
-    val downOk = down.trim().replace("أ", "ا").replace("إ", "ا") == "موز"
+    val normalizedAcross = across.trim().replace("أ", "ا").replace("إ", "ا").replace("ى", "ي")
+    val normalizedDown = down.trim().replace("أ", "ا").replace("إ", "ا").replace("ى", "ي")
+    val acrossOk = normalizedAcross == "قلم"
+    val downOk = normalizedDown == "موز"
+    val solved = checked && acrossOk && downOk
     Column(Modifier.fillMaxSize().background(GamePanel, RoundedCornerShape(16.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("الكلمات المتقاطعة", color = GameGold, fontSize = 22.sp, fontWeight = FontWeight.Black)
-        Text("املأ الكلمتين المتقاطعتين ثم تحقق من الحل.", color = GameWhite, fontSize = 13.sp)
+        Text("املأ الكلمتين اللتين تتقاطعان في حرف واحد.", color = GameWhite, fontSize = 13.sp)
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp),
             modifier = Modifier.fillMaxWidth()) {
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                CrosswordCell("ق"); CrosswordCell("ل"); CrosswordCell("م")
+                CrosswordCell(if (solved) "ق" else "؟")
+                CrosswordCell(if (solved) "ل" else "؟")
+                CrosswordCell(if (solved) "م" else "✦")
             }
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                CrosswordCell(""); CrosswordCell(""); CrosswordCell("و")
+                CrosswordCell(""); CrosswordCell(""); CrosswordCell(if (solved) "و" else "؟")
             }
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                CrosswordCell(""); CrosswordCell(""); CrosswordCell("ز")
+                CrosswordCell(""); CrosswordCell(""); CrosswordCell(if (solved) "ز" else "؟")
             }
         }
-        Text("١ أفقي: أداة نكتب بها.", color = GameGold, fontWeight = FontWeight.Bold)
+        Text("١ أفقي: أداة نكتب بها (3 حروف).", color = GameGold, fontWeight = FontWeight.Bold)
         OutlinedTextField(value = across, onValueChange = { across = it; checked = false },
             modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("الكلمة الأفقية") })
-        Text("٢ عمودي: فاكهة صفراء يحبها القرد.", color = GameGold, fontWeight = FontWeight.Bold)
+        Text("٢ عمودي: فاكهة صفراء يحبها القرد (3 حروف).", color = GameGold, fontWeight = FontWeight.Bold)
         OutlinedTextField(value = down, onValueChange = { down = it; checked = false },
             modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("الكلمة العمودية") })
-        GameActionButton(if (checked) "إعادة المحاولة" else "تحقق من الشبكة") {
-            if (checked) { across = ""; down = ""; checked = false } else checked = true
+        GameActionButton(if (solved) "شبكة مكتملة ✓" else "تحقق من الشبكة") {
+            if (solved) { across = ""; down = ""; checked = false } else checked = true
         }
         if (checked) Text(
-            if (acrossOk && downOk) "أحسنت! أكملت الكلمات المتقاطعة." else "راجع التعريفين وحاول مجددًا.",
-            color = if (acrossOk && downOk) Color(0xFF75E3A8) else GameGold,
+            if (solved) "أحسنت! الكلمتان تتقاطعان بشكل صحيح." else "ليست كل الحروف صحيحة. راجع الكلمتين وحاول مجددًا.",
+            color = if (solved) Color(0xFF75E3A8) else GameGold,
             fontSize = 15.sp, fontWeight = FontWeight.Bold
         )
     }
@@ -1082,32 +1087,63 @@ private fun CrosswordCell(letter: String) {
 
 @Composable
 private fun WordSearchGame() {
-    val rows = listOf("ش م س ق ر", "ب ح ر ن و", "ق ل م ك ت", "و ر د ة س", "ن ج م ب ا")
+    val rows = listOf("شمسقر", "بحرنو", "قلمكت", "وردةس", "نجمبا")
+    val grid = remember { rows.map { it.toList() } }
     val targets = listOf("شمس", "بحر", "قلم", "وردة", "نجم")
+    var path by remember { mutableStateOf(listOf<Int>()) }
     var found by remember { mutableStateOf(setOf<String>()) }
+    val selectedWord = path.joinToString("") { index -> grid[index / 5][index % 5].toString() }
     Column(Modifier.fillMaxSize().background(GamePanel, RoundedCornerShape(16.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("ابحث عن الكلمات", color = GameGold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text("اختر الكلمات التي وجدتها في شبكة الحروف.", color = GameWhite, fontSize = 13.sp)
-        rows.forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                row.split(" ").forEach { letter ->
-                    Box(Modifier.padding(3.dp).size(43.dp).background(GameBg, RoundedCornerShape(7.dp))
-                        .border(1.dp, GameBlue, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
-                        Text(letter, color = GameWhite, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("اختر الحروف المتجاورة بالترتيب حتى تكوّن كلمة مخفية.", color = GameWhite, fontSize = 13.sp)
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth()) {
+            grid.forEachIndexed { rowIndex, row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    row.forEachIndexed { colIndex, letter ->
+                        val cellIndex = rowIndex * 5 + colIndex
+                        val active = cellIndex in path
+                        Box(Modifier.size(43.dp).background(if (active) Color(0xFF176B43) else GameBg, RoundedCornerShape(7.dp))
+                            .border(if (active) 2.dp else 1.dp, if (active) Color(0xFF75E3A8) else GameBlue, RoundedCornerShape(7.dp))
+                            .focusable().clickable {
+                                if (cellIndex !in path) {
+                                    val previous = path.lastOrNull()
+                                    val adjacent = previous == null ||
+                                        (kotlin.math.abs(previous / 5 - cellIndex / 5) <= 1 &&
+                                         kotlin.math.abs(previous % 5 - cellIndex % 5) <= 1)
+                                    if (adjacent) {
+                                        val candidatePath = path + cellIndex
+                                        val candidate = candidatePath.joinToString("") { index ->
+                                            grid[index / 5][index % 5].toString()
+                                        }
+                                        val possible = targets.filter { it !in found }
+                                        if (possible.any { it.startsWith(candidate) }) {
+                                            path = candidatePath
+                                            if (candidate in possible) {
+                                                found = found + candidate
+                                                path = emptyList()
+                                            }
+                                        } else {
+                                            path = if (possible.any { it.startsWith(letter.toString()) }) listOf(cellIndex) else emptyList()
+                                        }
+                                    }
+                                }
+                            }, contentAlignment = Alignment.Center) {
+                            Text(letter.toString(), color = GameWhite, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
         }
-        targets.forEach { word ->
-            val active = word in found
-            GameActionButton((if (active) "✓ " else "＋ ") + word) {
-                found = if (active) found - word else found + word
-            }
+        Text("الكلمات المطلوبة: ${targets.joinToString(" · ")}", color = GameGold, fontSize = 12.sp)
+        Text("المسار الحالي: ${if (selectedWord.isBlank()) "—" else selectedWord}", color = Color(0xFFC7B8FF), fontWeight = FontWeight.Bold)
+        Text("وجدت ${found.size} من ${targets.size} كلمات", color = GameWhite, fontWeight = FontWeight.Bold)
+        if (found.size == targets.size) Text("رائع! اكتشفت كل الكلمات.", color = Color(0xFF75E3A8), fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GameActionButton("مسح الاختيار") { path = emptyList() }
+            GameActionButton("إعادة اللعب") { path = emptyList(); found = emptySet() }
         }
-        Text("وجدت ${found.size} من ${targets.size} كلمات", color = GameGold, fontWeight = FontWeight.Bold)
-        if (found.size == targets.size) Text("رائع! اكتشفت كل الكلمات.", color = Color(0xFF75E3A8))
-        GameActionButton("إعادة اللعب") { found = emptySet() }
     }
 }
 
