@@ -82,6 +82,15 @@ private val SoftWhite = Color(0xFFF1F5FA)
 private data class LiliUpdateInfo(val version: String, val downloadUrl: String)
 
 class MainActivity : ComponentActivity() {
+    @Volatile
+    var lastUserInteractionMillis: Long = android.os.SystemClock.uptimeMillis()
+        private set
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        lastUserInteractionMillis = android.os.SystemClock.uptimeMillis()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -111,6 +120,26 @@ private fun LiliHome() {
     var currentTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
     var networkConnected by remember { mutableStateOf(isNetworkConnected(context)) }
     var updateInfo by remember { mutableStateOf<LiliUpdateInfo?>(null) }
+    var playbackActive by remember { mutableStateOf(false) }
+    var screensaverActive by remember { mutableStateOf(false) }
+    var screensaverBackgroundIndex by remember { mutableIntStateOf(0) }
+    val hostActivity = context as? MainActivity
+    LaunchedEffect(hostActivity, intro, playbackActive) {
+        while (true) {
+            screensaverActive = !intro && !playbackActive &&
+                hostActivity != null &&
+                android.os.SystemClock.uptimeMillis() - hostActivity.lastUserInteractionMillis >= 60_000L
+            delay(500L)
+        }
+    }
+    LaunchedEffect(screensaverActive, backgroundImages) {
+        if (!screensaverActive || backgroundImages.isEmpty()) return@LaunchedEffect
+        screensaverBackgroundIndex = backgroundIndex.mod(backgroundImages.size)
+        while (true) {
+            delay(30_000L)
+            screensaverBackgroundIndex = (screensaverBackgroundIndex + 1) % backgroundImages.size
+        }
+    }
     LaunchedEffect(Unit) {
         while (true) {
             currentTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
@@ -184,7 +213,7 @@ private fun LiliHome() {
         if (intro) {
             IntroCinemaScreen()
         } else if (selectedPlatform != null) {
-            ChannelBrowserScreen(section = "FILMS", onBack = { selectedPlatform = null }, platformBrand = selectedPlatform)
+            ChannelBrowserScreen(section = "FILMS", onBack = { selectedPlatform = null }, platformBrand = selectedPlatform, onPlaybackStateChanged = { playbackActive = it })
         } else if (selected == "JEUX") {
             GamesScreen(onBack = goBack)
         } else if (selected == "SEARCH") {
@@ -218,14 +247,14 @@ private fun LiliHome() {
                 onOpenSportChannels = { navigateTo("SPORT LIVE") }
             )
         } else if (selected == "SPORT LIVE") {
-            ChannelBrowserScreen(section = "SPORT", onBack = goBack)
+            ChannelBrowserScreen(section = "SPORT", onBack = goBack, onPlaybackStateChanged = { playbackActive = it })
         } else if (selected == "DOCUMENTAIRES" || selected == "DOCUMENTAIRES SPORT") {
             DocumentaryScreen(
                 onBack = goBack,
                 sportOnly = selected == "DOCUMENTAIRES SPORT"
             )
         } else if (selected in listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "REPLAY")) {
-            ChannelBrowserScreen(section = selected, onBack = goBack)
+            ChannelBrowserScreen(section = selected, onBack = goBack, onPlaybackStateChanged = { playbackActive = it })
         } else {
             LiliCinemaHome(
                 currentTime = currentTime,
@@ -233,6 +262,47 @@ private fun LiliHome() {
                 onSelectSection = navigateTo,
                 onSelectPlatform = { selectedPlatform = it }
             )
+        }
+        if (screensaverActive) {
+            Box(
+                modifier = Modifier.fillMaxSize()
+                    .background(Color(0xCC03060C))
+                    .clickable { hostActivity?.lastUserInteractionMillis = android.os.SystemClock.uptimeMillis() }
+            ) {
+                backgroundImages.getOrNull(screensaverBackgroundIndex)?.let { saverImage ->
+                    AsyncImage(
+                        model = saverImage,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().alpha(0.72f)
+                    )
+                }
+                Box(
+                    modifier = Modifier.fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color(0x66000000), Color(0x22000000), Color(0x88000000))
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = currentTime,
+                            color = Color.White,
+                            fontSize = 76.sp,
+                            fontWeight = FontWeight.Light
+                        )
+                        Text(
+                            text = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date())
+                                .replaceFirstChar { it.uppercase(Locale.getDefault()) },
+                            color = Color(0xFFE4E7EC),
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Normal
+                        )
+                    }
+                }
+            }
         }
     }
 }
