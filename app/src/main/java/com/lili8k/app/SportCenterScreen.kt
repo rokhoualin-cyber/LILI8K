@@ -175,7 +175,7 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}, onOpenSpor
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
             Text("تنبيهات تغيّر النتائج", color=SportText, fontSize=11.sp, modifier=Modifier.weight(1f))
-            Switch(checked=notificationsEnabled, onCheckedChange={ enabled ->
+            Switch( modifier = Modifier.tvRemoteFocus(),checked=notificationsEnabled, onCheckedChange={ enabled ->
                 if (!enabled) {
                     notificationsEnabled=false
                     sportPrefs.edit().putBoolean("enabled",false).apply()
