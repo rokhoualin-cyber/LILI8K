@@ -1198,9 +1198,14 @@ private fun restoreLiliBackup(context: Context, raw: String): List<SavedSubscrip
         .putString("audio_language", settings.optString("audio_language", ""))
         .putString("subtitle_language", settings.optString("subtitle_language", ""))
         .putBoolean("subtitles_enabled", settings.optBoolean("subtitles_enabled", true)).apply()
-    val parentalEditor = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).edit()
-        .putBoolean("adult_block", settings.optBoolean("adult_block", false))
-    val restoredPinHash = settings.optString("parental_pin_hash", "")
+    val parentalPrefs = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
+    val parentalEditor = parentalPrefs.edit()
+    // Legacy backups did not contain the PIN hash. Keep the PIN already on this device;
+    // on a fresh device, never enable a parental lock that has no recovery PIN.
+    val restoredPinHash = if (settings.has("parental_pin_hash")) settings.optString("parental_pin_hash", "")
+        else parentalPrefs.getString("pin_hash", "").orEmpty()
+    val restoredAdultBlock = settings.optBoolean("adult_block", false) && restoredPinHash.isNotBlank()
+    parentalEditor.putBoolean("adult_block", restoredAdultBlock)
     if (restoredPinHash.isBlank()) parentalEditor.remove("pin_hash")
     else parentalEditor.putString("pin_hash", restoredPinHash)
     parentalEditor.apply()
