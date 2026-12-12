@@ -44,7 +44,11 @@ private val gameTiles = listOf(
     GameTile("memory", "لعبة الذاكرة", "اختبر التركيز وتذكّر الأزواج", "◈"),
     GameTile("math", "الحساب والذكاء", "عمليات وتحديات بمستويات", "＋"),
     GameTile("kids", "ألعاب الأطفال", "الحروف والأرقام والألوان والحيوانات", "☺"),
-    GameTile("family", "العائلة والأصدقاء", "مسابقات وتحديات لأكثر من لاعب", "♟")
+    GameTile("family", "العائلة والأصدقاء", "مسابقات جماعية بالتناوب على نفس الجهاز", "♟"),
+    GameTile("wordsearch", "ابحث عن الكلمة", "شبكة حروف للبحث عن كلمات مخفية", "⌕"),
+    GameTile("picture", "خمن من الصورة", "ألغاز مصورة باستخدام رموز وأشكال", "▧"),
+    GameTile("differences", "اكتشف الاختلاف", "لاحظ الاختلاف بين الصورتين", "◉"),
+    GameTile("shapes", "الأشكال والألوان", "تعلم الأشكال والألوان للأطفال", "●")
 )
 
 private val millionQuestions = listOf(
@@ -81,10 +85,14 @@ fun GamesScreen(onBack: () -> Unit) {
             } else {
                 when (activeGame) {
                     "million" -> MillionGame(onExit = { activeGame = null })
-                    "crossword" -> WordPuzzleGame(title = "الكلمات المتقاطعة", prompt = "أكمل الكلمة: عاصمة الجزائر هي الـــ...", choices = listOf("جزائر", "وهران", "تونس", "مراكش"), correct = 0)
+                    "crossword" -> CrosswordGame()
                     "words" -> WordPuzzleGame(title = "ألعاب الكلمات", prompt = "رتّب الحروف لتكوّن كلمة: ب ـ ا ـ ت ـ ك", choices = listOf("كتاب", "باب", "بيت", "كلب"), correct = 0)
                     "riddles" -> WordPuzzleGame(title = "ألغاز الذكاء", prompt = "شيء له أسنان ولا يعض، ما هو؟", choices = listOf("المشط", "الكرسي", "القلم", "الساعة"), correct = 0)
                     "memory" -> MemoryGame()
+                    "wordsearch" -> WordSearchGame()
+                    "picture" -> WordPuzzleGame(title = "خمن من الصورة", prompt = "🐪 🏜️ ☀️ — ما الحيوان المقصود؟", choices = listOf("الجمل", "الدب", "الحوت", "النمر"), correct = 0)
+                    "differences" -> DifferenceGame()
+                    "shapes" -> WordPuzzleGame(title = "الأشكال والألوان", prompt = "أي شكل له أربعة أضلاع متساوية؟", choices = listOf("دائرة", "مربع", "مثلث", "بيضاوي"), correct = 1)
                     "math" -> WordPuzzleGame(title = "الحساب والذكاء", prompt = "كم يساوي 12 + 8 × 2؟", choices = listOf("40", "28", "32", "24"), correct = 1)
                     "kids" -> WordPuzzleGame(title = "ألعاب الأطفال", prompt = "أيّ هذه الحيوانات يقول مواء؟", choices = listOf("الكلب", "القطة", "الحصان", "البقرة"), correct = 1)
                     else -> FamilyGame()
@@ -313,6 +321,108 @@ private fun WordPuzzleGame(title: String, prompt: String, choices: List<String>,
         }
         if (answered) Text(if (selected == question.third) "إجابة صحيحة، أحسنت!" else "الإجابة الصحيحة: ${question.second[question.third]}",
             color = if (selected == question.third) Color(0xFF75E3A8) else GameGold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+
+@Composable
+private fun CrosswordGame() {
+    var across by remember { mutableStateOf("") }
+    var down by remember { mutableStateOf("") }
+    var checked by remember { mutableStateOf(false) }
+    val acrossOk = across.trim().replace("أ", "ا").replace("إ", "ا") == "قلم"
+    val downOk = down.trim().replace("أ", "ا").replace("إ", "ا") == "موز"
+    Column(Modifier.fillMaxSize().background(GamePanel, RoundedCornerShape(16.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("الكلمات المتقاطعة", color = GameGold, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        Text("املأ الكلمتين المتقاطعتين ثم تحقق من الحل.", color = GameWhite, fontSize = 13.sp)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp),
+            modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                CrosswordCell("ق"); CrosswordCell("ل"); CrosswordCell("م")
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                CrosswordCell(""); CrosswordCell(""); CrosswordCell("و")
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                CrosswordCell(""); CrosswordCell(""); CrosswordCell("ز")
+            }
+        }
+        Text("١ أفقي: أداة نكتب بها.", color = GameGold, fontWeight = FontWeight.Bold)
+        OutlinedTextField(value = across, onValueChange = { across = it; checked = false },
+            modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("الكلمة الأفقية") })
+        Text("٢ عمودي: فاكهة صفراء يحبها القرد.", color = GameGold, fontWeight = FontWeight.Bold)
+        OutlinedTextField(value = down, onValueChange = { down = it; checked = false },
+            modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("الكلمة العمودية") })
+        GameActionButton(if (checked) "إعادة المحاولة" else "تحقق من الشبكة") {
+            if (checked) { across = ""; down = ""; checked = false } else checked = true
+        }
+        if (checked) Text(
+            if (acrossOk && downOk) "أحسنت! أكملت الكلمات المتقاطعة." else "راجع التعريفين وحاول مجددًا.",
+            color = if (acrossOk && downOk) Color(0xFF75E3A8) else GameGold,
+            fontSize = 15.sp, fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun CrosswordCell(letter: String) {
+    Box(Modifier.size(48.dp).background(Color(0xFF244A79), RoundedCornerShape(5.dp))
+        .border(1.dp, GameGold, RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
+        Text(letter, color = GameWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun WordSearchGame() {
+    val rows = listOf("ش م س ق ر", "ب ح ر ن و", "ق ل م ك ت", "و ر د ة س", "ن ج م ب ا")
+    val targets = listOf("شمس", "بحر", "قلم", "وردة", "نجم")
+    var found by remember { mutableStateOf(setOf<String>()) }
+    Column(Modifier.fillMaxSize().background(GamePanel, RoundedCornerShape(16.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("ابحث عن الكلمات", color = GameGold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("اختر الكلمات التي وجدتها في شبكة الحروف.", color = GameWhite, fontSize = 13.sp)
+        rows.forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                row.split(" ").forEach { letter ->
+                    Box(Modifier.padding(3.dp).size(43.dp).background(GameBg, RoundedCornerShape(7.dp))
+                        .border(1.dp, GameBlue, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+                        Text(letter, color = GameWhite, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        targets.forEach { word ->
+            val active = word in found
+            GameActionButton((if (active) "✓ " else "＋ ") + word) {
+                found = if (active) found - word else found + word
+            }
+        }
+        Text("وجدت ${found.size} من ${targets.size} كلمات", color = GameGold, fontWeight = FontWeight.Bold)
+        if (found.size == targets.size) Text("رائع! اكتشفت كل الكلمات.", color = Color(0xFF75E3A8))
+        GameActionButton("إعادة اللعب") { found = emptySet() }
+    }
+}
+
+@Composable
+private fun DifferenceGame() {
+    val pairs = listOf(
+        Triple("🐱 🐶 🐰 🐼", "🐱 🐶 🦊 🐼", "الحيوان المختلف هو الثعلب."),
+        Triple("🍎 🍐 🍌 🍇", "🍎 🍐 🍋 🍇", "الفاكهة المختلفة هي الليمون."),
+        Triple("🚗 🚕 🚌 🚲", "🚗 🚕 🚑 🚲", "المركبة المختلفة هي سيارة الإسعاف.")
+    )
+    var index by remember { mutableIntStateOf(0) }
+    var revealed by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().background(GamePanel, RoundedCornerShape(16.dp)).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("اكتشف الاختلاف", color = GameGold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("قارن السطرين وحدد الرمز الذي تغيّر.", color = GameWhite)
+        Text(pairs[index].first, color = GameWhite, fontSize = 27.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text(pairs[index].second, color = GameGold, fontSize = 27.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        GameActionButton(if (revealed) "اللغز التالي" else "إظهار الحل") {
+            if (revealed) { index = (index + 1) % pairs.size; revealed = false } else revealed = true
+        }
+        if (revealed) Text(pairs[index].third, color = Color(0xFF75E3A8), fontWeight = FontWeight.Bold)
     }
 }
 
