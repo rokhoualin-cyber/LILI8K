@@ -74,6 +74,14 @@ object M3uImporter {
                 if (!temporary) throw error
                 lastTemporaryError = error
                 if (attempt < 2) Thread.sleep(1000L * (attempt + 1))
+            } catch (error: java.io.IOException) {
+                // DNS failures, socket timeouts and interrupted HTTP reads are transient
+                // transport failures, not evidence that the playlist is invalid.
+                lastTemporaryError = IllegalStateException(
+                    "Connexion au serveur IPTV interrompue : " + (error.message ?: "erreur réseau"),
+                    error
+                )
+                if (attempt < 2) Thread.sleep(1000L * (attempt + 1))
             }
         }
         if (cached?.first == normalizedUrl) return cached.second.result
