@@ -135,6 +135,8 @@ private fun MillionGame(onExit: () -> Unit) {
     var locked by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
     var lifelines by remember { mutableStateOf(setOf("50:50", "الجمهور", "صديق")) }
+    var hiddenAnswers by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var lifelineMessage by remember { mutableStateOf("") }
     val question = millionQuestions[questionIndex]
     var ttsReady by remember { mutableStateOf(false) }
     val tts = remember(context) { TextToSpeech(context) { status -> ttsReady = status == TextToSpeech.SUCCESS } }
@@ -157,7 +159,11 @@ private fun MillionGame(onExit: () -> Unit) {
         Text(if (finished) "انتهت المسابقة" else "السؤال ${questionIndex + 1} من ${millionQuestions.size}", color = GameWhite, fontSize = 13.sp)
         if (finished) {
             Text("أحسنت! أكملت المسابقة", color = GameGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            GameActionButton("العب من جديد", { questionIndex = 0; selected = -1; locked = false; finished = false })
+            GameActionButton("العب من جديد", {
+                questionIndex = 0; selected = -1; locked = false; finished = false
+                lifelines = setOf("50:50", "الجمهور", "صديق")
+                hiddenAnswers = emptySet(); lifelineMessage = ""
+            })
         } else {
             Box(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF183B70), Color(0xFF245A9C))), RoundedCornerShape(16.dp)).padding(18.dp),
                 contentAlignment = Alignment.Center) {
@@ -165,12 +171,14 @@ private fun MillionGame(onExit: () -> Unit) {
             }
             Text("اختر إجابتك بالأسهم ثم اضغط OK للتأكيد", color = GameWhite.copy(alpha = .75f), fontSize = 11.sp)
             question.answers.forEachIndexed { index, answer ->
-                val visible = true
-                if (visible) {
+                if (index !in hiddenAnswers) {
                     val active = selected == index
-                    Row(Modifier.fillMaxWidth().heightIn(min = 43.dp).background(if (active) Color(0xFF315F9D) else GamePanel, RoundedCornerShape(10.dp))
+                    Row(Modifier.fillMaxWidth().heightIn(min = 43.dp)
+                        .onFocusChanged { if (it.isFocused && !locked) selected = index }
+                        .background(if (active) Color(0xFF315F9D) else GamePanel, RoundedCornerShape(10.dp))
                         .border(if (active) 2.dp else 1.dp, if (active) GameGold else Color.White.copy(alpha = .12f), RoundedCornerShape(10.dp))
-                        .focusable().clickable(enabled = !locked) { selected = index }.padding(horizontal = 12.dp, vertical = 9.dp),
+                        .focusable().clickable(enabled = !locked) { selected = index }
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(listOf("A", "B", "C", "D")[index], color = GameGold, fontWeight = FontWeight.Black)
                         Spacer(Modifier.width(12.dp))
@@ -179,20 +187,41 @@ private fun MillionGame(onExit: () -> Unit) {
                     }
                 }
             }
+            if (lifelineMessage.isNotBlank()) Text(lifelineMessage, color = GameGold, fontSize = 12.sp, textAlign = TextAlign.Center)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                lifelines.forEach { life ->
-                    GameActionButton(life) { lifelines = lifelines - life }
+                if ("50:50" in lifelines) GameActionButton("50:50") {
+                    val wrong = question.answers.indices.filter { it != question.correct && it !in hiddenAnswers }.shuffled().take(2)
+                    hiddenAnswers = hiddenAnswers + wrong
+                    lifelines = lifelines - "50:50"
+                    lifelineMessage = "تم حذف إجابتين غير صحيحتين."
+                }
+                if ("الجمهور" in lifelines) GameActionButton("الجمهور") {
+                    val distribution = question.answers.indices.map { index ->
+                        if (index == question.correct) (55..82).random() else (2..22).random()
+                    }
+                    val total = distribution.sum().coerceAtLeast(1)
+                    val percentages = distribution.map { it * 100 / total }
+                    lifelineMessage = "تصويت الجمهور: " + percentages.mapIndexed { i, p -> "${listOf("A","B","C","D")[i]} $p٪" }.joinToString(" • ")
+                    lifelines = lifelines - "الجمهور"
+                }
+                if ("صديق" in lifelines) GameActionButton("صديق") {
+                    val suggestion = if ((1..100).random() <= 78) question.correct else question.answers.indices.filter { it != question.correct }.random()
+                    lifelineMessage = "صديقك يقول: أعتقد أن الإجابة هي ${listOf("A","B","C","D")[suggestion]}."
+                    lifelines = lifelines - "صديق"
                 }
                 Spacer(Modifier.weight(1f))
                 GameActionButton(if (locked) "التالي" else "تأكيد OK") {
-                    if (!locked && selected >= 0) {
+                    if (!locked && selected >= 0 && selected !in hiddenAnswers) {
                         locked = true
                         val correct = selected == question.correct
                         if (ttsReady) tts.speak(if (correct) "إجابة صحيحة! أحسنت. ${question.note}" else "للأسف، الإجابة الصحيحة هي ${question.answers[question.correct]}. ${question.note}",
                             TextToSpeech.QUEUE_FLUSH, null, "million-result")
                     } else if (locked) {
                         if (selected != question.correct || questionIndex == millionQuestions.lastIndex) finished = true
-                        else { questionIndex++; selected = -1; locked = false }
+                        else {
+                            questionIndex++; selected = -1; locked = false
+                            hiddenAnswers = emptySet(); lifelineMessage = ""
+                        }
                     }
                 }
             }
