@@ -635,10 +635,26 @@ private fun HomeMovieFeed(
             LazyRow(horizontalArrangement = Arrangement.spacedBy(22.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 items(platforms) { platform ->
+                    var logoFailed by remember(platform) { mutableStateOf(false) }
                     Box(Modifier.width(94.dp).height(50.dp).clickable { onSelectPlatform(platform) },
                         contentAlignment = Alignment.Center) {
-                        AsyncImage(model = streamingLogoUrl(platform), contentDescription = platform,
-                            contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(43.dp))
+                        if (streamingLogoUrl(platform).isNotBlank() && !logoFailed) {
+                            AsyncImage(
+                                model = streamingLogoUrl(platform),
+                                contentDescription = platform,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxWidth().height(43.dp),
+                                onError = { logoFailed = true }
+                            )
+                        } else {
+                            Text(
+                                streamingLogoFallbackMark(platform),
+                                color = streamingBrandColor(platform),
+                                fontSize = if (platform == "OSN+" || platform == "CANAL+") 15.sp else 27.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
