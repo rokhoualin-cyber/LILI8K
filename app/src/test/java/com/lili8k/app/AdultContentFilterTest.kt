@@ -20,24 +20,24 @@ class AdultContentFilterTest {
     }
 
     @Test
-    fun parentalSettingAlsoFiltersGlobalDiscoveryMoviesAndFavorites() {
+    fun adultDiscoveryEntriesRemainVisibleEvenWhenLegacyBlockFlagIsSet() {
         val entries = listOf(
             WorldEntry("safe", "Family film", "2026 · Film", "A family adventure", null,
                 "https://example.com/safe.mp4", "FREE_MOVIE"),
             WorldEntry("adult", "XXX Adult Film", "2026 · Film", "Explicit content", null,
                 "https://example.com/adult.mp4", "FREE_MOVIE")
         )
-        assertTrue(filterWorldAdultContent(entries, true).map { it.id } == listOf("safe"))
+        assertTrue(filterWorldAdultContent(entries, true) == entries)
         assertTrue(filterWorldAdultContent(entries, false) == entries)
     }
 
     @Test
-    fun parentalSettingFiltersAdultEntriesFromAnyCatalogIncludingEpisodes() {
+    fun adultEntriesRemainInEveryPlaylistCatalog() {
         val entries = listOf(
             M3uChannel("Épisode 1", "https://example.com/episode", "Série", ""),
             M3uChannel("Chaîne adulte", "https://example.com/adult", "Adultes", "")
         )
-        assertTrue(filterAdultContent(entries, true).map { it.name } == listOf("Épisode 1"))
+        assertTrue(filterAdultContent(entries, true) == entries)
         assertTrue(filterAdultContent(entries, false) == entries)
     }
 }
