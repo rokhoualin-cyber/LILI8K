@@ -90,11 +90,11 @@ private fun launchWorldUrl(context: android.content.Context, url: String, video:
 }
 
 @Composable
-fun WorldDiscoveryScreen(onBack: () -> Unit) {
+fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("lili8k_world", android.content.Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
-    var tab by remember { mutableStateOf("CHAÎNES") }
+    var tab by remember(initialTab) { mutableStateOf(initialTab) }
     var query by remember { mutableStateOf("") }
     var country by remember { mutableStateOf("DZ") }
     var tmdbKey by remember { mutableStateOf(prefs.getString("tmdb_key", "").orEmpty()) }
