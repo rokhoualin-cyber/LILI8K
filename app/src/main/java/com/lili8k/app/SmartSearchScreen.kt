@@ -155,7 +155,7 @@ fun SmartSearchScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(SearchBackground).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("‹ رجوع", color = SearchAccent, fontWeight = FontWeight.Bold,
+            Text("← رجوع", color = SearchAccent, fontWeight = FontWeight.Bold,
                 modifier = Modifier.tvRemoteFocus("SEARCH").clickable { if (currentHit != null) { player.stop(); currentHit = null } else onBack() }.padding(8.dp))
             Spacer(Modifier.width(16.dp))
             Text("البحث الذكي", color = SearchText, fontSize = 22.sp, fontWeight = FontWeight.Black)
