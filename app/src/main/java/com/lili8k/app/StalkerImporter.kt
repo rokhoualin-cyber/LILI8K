@@ -26,6 +26,22 @@ object StalkerImporter {
                 }
             }.orEmpty()
 
+        val pagedChannels = runCatching {
+            loadPagedCatalog(
+                account, token, "itv", "Le portail Stalker n'a pas retourné de catalogue de chaînes."
+            ) { item ->
+                val name = item.optString("name").ifBlank { item.optString("title") }
+                val command = item.optString("cmd")
+                if (name.isBlank() || command.isBlank()) null else {
+                    val genreId = item.optString("tv_genre_id").ifBlank { item.optString("category_id") }
+                    val logo = item.optString("logo").ifBlank { item.optString("logo_url") }
+                    M3uChannel(name, "stalker-channel://" + encode(command), genres[genreId].orEmpty(), logo)
+                }
+            }
+        }.getOrDefault(emptyList())
+        if (pagedChannels.isNotEmpty()) return pagedChannels
+
+        // Older portals expose live TV only through get_all_channels.
         val root = requestJson(account, token, "type=itv&action=get_all_channels")
         val js = root.optJSONObject("js") ?: root
         val data = js.optJSONArray("data")
