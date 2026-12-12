@@ -291,7 +291,7 @@ private fun LiliCinemaHome(
     onSelectPlatform: (String) -> Unit
 ) {
     var showSections by remember { mutableStateOf(false) }
-    val platforms = listOf("NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV", "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE", "OSN+", "CANAL+")
+    val platforms = listOf("NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV", "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE", "OSN+", "CANAL+", "TUBI", "PLUTO TV", "PLEX", "RAKUTEN TV", "STREMIO", "ROKU")
     val sections = listOf(
         "LIVE TV" to "Télévision en direct", "CHAÎNES OUVERTES" to "Chaînes gratuites sans abonnement", "FILMS" to "Films", "SERIES" to "Séries",
         "SPORT" to "Sport", "REPLAY" to "Replay", "KIDS" to "Enfants & famille",
@@ -412,6 +412,12 @@ private fun streamingLogoUrl(name: String): String {
         "PEACOCK" -> "peacock"
         "CRUNCHYROLL" -> "crunchyroll"
         "YOUTUBE" -> "youtube"
+        "TUBI" -> "tubi"
+        "PLUTO TV" -> "plutotv"
+        "PLEX" -> "plex"
+        "RAKUTEN TV" -> "rakutentv"
+        "STREMIO" -> "stremio"
+        "ROKU" -> "roku"
         "OSN+" -> return "https://commons.wikimedia.org/wiki/Special:FilePath/OSN%2B_logo.svg"
         "CANAL+" -> return "https://thumb.canalplus.pro/http/unsafe/%7BresolutionXY%7D/filters%3Aquality%28%7BimageQualityPercentage%7D%29/canalplus-cdn.canal-plus.io/p1/channel/40052/canal-ouah/CHN43FN/CHN43FN_301_29082023"
         else -> return ""
@@ -426,6 +432,12 @@ private fun streamingLogoUrl(name: String): String {
         "HULU" -> "1CE783"
         "PEACOCK" -> "FFB44A"
         "CRUNCHYROLL" -> "FF8A24"
+        "TUBI" -> "FFFFFF"
+        "PLUTO TV" -> "FFFFFF"
+        "PLEX" -> "E5A00D"
+        "RAKUTEN TV" -> "BF0000"
+        "STREMIO" -> "7B5CE1"
+        "ROKU" -> "6F1AB1"
         else -> "FF3030"
     }
     return "https://cdn.simpleicons.org/$slug/$color"
@@ -444,6 +456,12 @@ private fun streamingLogoFallbackMark(name: String): String = when (name.upperca
     "YOUTUBE" -> "▶"
     "OSN+" -> "OSN+"
     "CANAL+" -> "CANAL+"
+    "TUBI" -> "T"
+    "PLUTO TV" -> "P"
+    "PLEX" -> "P"
+    "RAKUTEN TV" -> "R"
+    "STREMIO" -> "S"
+    "ROKU" -> "R"
     else -> "•"
 }
 
@@ -459,6 +477,12 @@ internal fun streamingBrandColor(name: String): Color = when (name.uppercase()) 
     "CRUNCHYROLL" -> Color(0xFFFF8A24)
     "OSN+" -> Color(0xFFE600A9)
     "CANAL+" -> Color(0xFFFFFFFF)
+    "TUBI" -> Color(0xFFFFFFFF)
+    "PLUTO TV" -> Color(0xFFFFFFFF)
+    "PLEX" -> Color(0xFFE5A00D)
+    "RAKUTEN TV" -> Color(0xFFBF0000)
+    "STREMIO" -> Color(0xFF7B5CE1)
+    "ROKU" -> Color(0xFF6F1AB1)
     else -> Color(0xFFFF3030)
 }
 
@@ -606,7 +630,7 @@ private fun HomeMovieFeed(
 
         if (films.isNotEmpty()) HomeFeedRow("SÉLECTION DE FILMS", films, false) { onSelectSection("FILMS") }
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text("VOS PLATEFORMES", color = SoftWhite, fontSize = 12.sp,
+            Text("MES PLATEFORMES", color = SoftWhite, fontSize = 12.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(22.dp),
                 verticalAlignment = Alignment.CenterVertically) {
