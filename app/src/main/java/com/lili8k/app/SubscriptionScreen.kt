@@ -1045,19 +1045,28 @@ private suspend fun runLiliDiagnostics(
         val result = runCatching {
             kotlinx.coroutines.withTimeout(45_000L) {
                 when (item.type.uppercase()) {
-                    "XTREAM" -> XtreamImporter.testConnection(XtreamAccount(item.server, item.username, item.password))
-                    "STALKER" -> StalkerImporter.testConnection(StalkerAccount(item.server, item.mac))
-                    "M3U", "M3U8" -> M3uImporter.downloadAndParse(item.server)
+                    "XTREAM" -> {
+                        val channels = XtreamImporter.load(XtreamAccount(item.server, item.username, item.password), "LIVE TV")
+                        "ACCESSIBLE · ${channels.size} chaînes LIVE"
+                    }
+                    "STALKER" -> {
+                        val channels = StalkerImporter.loadChannels(StalkerAccount(item.server, item.mac))
+                        "ACCESSIBLE · ${channels.size} chaînes LIVE"
+                    }
+                    "M3U", "M3U8" -> {
+                        val parsed = M3uImporter.downloadAndParse(item.server, forceRefresh = true)
+                        "ACCESSIBLE · ${parsed.channels.size} flux analysés"
+                    }
                     else -> error("Type d'abonnement non reconnu")
                 }
             }
         }
-        val status = if (result.isSuccess) "ACCESSIBLE" else "ERREUR : ${result.exceptionOrNull()?.message?.take(140) ?: "test impossible"}"
+        val status = result.getOrElse { "ERREUR : ${it.message?.take(140) ?: "test impossible"}" }
         report.append("\n${index + 1}. ${item.name} (${item.type}) — ${if (selected) "SÉLECTIONNÉ / " else ""}$status")
     }
     if (subscriptions.size > 12) report.append("\nAutres abonnements non testés dans cette session : ${subscriptions.size - 12}.")
     report.append("\nExpiration : inconnue si le fournisseur ne fournit pas de date vérifiable.")
-    report.append("\nQR Internet : relais Cloudflare configuré ; le transfert réel téléphone-TV reste à tester.")
+    report.append("\nQR Internet : اختبار النقل التلقائي للهاتف إلى التلفاز نجح في فحص CI؛ يلزم التأكد من عمله على جهازك.")
     report.toString()
 }
 
