@@ -570,19 +570,17 @@ private fun HomeMovieFeed(
             Text("CHARGEMENT DE VOTRE CINÉMA…", color = SoftWhite.copy(alpha = .7f), fontSize = 11.sp)
         }
     } else {
-        val featured = films.firstOrNull { it.logo.startsWith("http", true) } ?: films.firstOrNull()
+        val featured = films.firstOrNull { it.logo.startsWith("http", true) }
         if (featured != null) {
             Box(
                 Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(16.dp))
                     .background(Color(0xFF111C30))
             ) {
-                if (featured.logo.startsWith("http", true)) {
-                    AsyncImage(
-                        model = featured.logo, contentDescription = featured.name,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+                AsyncImage(
+                    model = featured.logo, contentDescription = featured.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
                 Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
                     listOf(Color(0xE607101F), Color(0x5507101F), Color(0x1107101F))
                 )))
@@ -604,78 +602,18 @@ private fun HomeMovieFeed(
                 }
             }
         } else {
-            Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(16.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF142A49), Color(0xFF263C62)))),
-                contentAlignment = Alignment.CenterStart) {
-                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("VOTRE CINÉMA", color = Color(0xFFF0D08A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text("Films, séries et découvertes", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                    Text("Ajoutez une source pour afficher vos affiches et nouveautés.", color = SoftWhite.copy(alpha = .75f), fontSize = 10.sp)
-                }
-            }
+            Text(
+                "Aucun film avec affiche disponible pour le moment.",
+                color = SoftWhite.copy(alpha = .65f),
+                fontSize = 11.sp,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp)
+            )
         }
 
-        HomeFeedRow("SÉLECTION DE FILMS", films.take(16), false) { onSelectSection("FILMS") }
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text("MES PLATEFORMES", color = SoftWhite, fontSize = 12.sp,
-                fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(22.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                items(platforms, key = { it }) { platform ->
-                    var logoFailed by remember(platform) { mutableStateOf(false) }
-                    var focused by remember(platform) { mutableStateOf(false) }
-                    Column(
-                        Modifier.width(112.dp).height(82.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (focused) Color(0xFF172B49) else Color(0x66101A2B))
-                            .border(if (focused) 2.dp else 1.dp,
-                                if (focused) Color(0xFFFFD36A) else Color(0x557F91AA),
-                                RoundedCornerShape(12.dp))
-                            .onFocusChanged { focused = it.isFocused }
-                            .focusable()
-                            .clickable { onSelectPlatform(platform) }
-                            .padding(horizontal = 7.dp, vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                            if (streamingLogoUrl(platform).isNotBlank() && !logoFailed) {
-                                AsyncImage(
-                                    model = streamingLogoUrl(platform),
-                                    contentDescription = platform,
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.fillMaxWidth().height(38.dp),
-                                    imageLoader = brandImageLoader,
-                                    onError = { logoFailed = true }
-                                )
-                            } else {
-                                Text(streamingLogoFallbackMark(platform),
-                                    color = streamingBrandColor(platform),
-                                    fontSize = if (platform == "OSN+" || platform == "CANAL+") 18.sp else 28.sp,
-                                    fontWeight = FontWeight.Black, maxLines = 1)
-                            }
-                        }
-                        Text(platform, color = if (focused) Color(0xFFFFD36A) else SoftWhite,
-                            fontSize = 10.sp, fontWeight = if (focused) FontWeight.ExtraBold else FontWeight.Bold,
-                            maxLines = 1)
-                    }
-                }
-            }
+        val feedSections = buildHomeFeedSections(live, films, series)
+        feedSections.forEach { row ->
+            HomeFeedRow(row.title, row.channels, row.circular) { onSelectSection(row.openSection) }
         }
-        HomeFeedRow("FOOTBALL LIVE", live.take(16), true) { onSelectSection("SPORT LIVE") }
-        HomeFeedRow("WESTERN", films.filter { (it.group + " " + it.name).contains("western", true) }, false) { onSelectSection("FILMS") }
-        HomeFeedRow("ANIMAL", films.filter { listOf("animal","nature","wild").any { k -> (it.group + " " + it.name).contains(k, true) } }, false) { onSelectSection("FILMS") }
-        HomeFeedRow("HOLLYWOOD", films.filter { (it.group + " " + it.name).contains("hollywood", true) }, false) { onSelectSection("FILMS") }
-        HomeFeedRow("TRENDING", films.take(16), false) { onSelectSection("FILMS") }
-        HomeFeedRow("NEW SERIES", series.take(16), false) { onSelectSection("SERIES") }
-        HomeFeedRow("BUBBLE CARTOON", series.filter { listOf("cartoon","animation","bubble","kids").any { k -> (it.group + " " + it.name).contains(k, true) } }, false) { onSelectSection("KIDS") }
-        HomeFeedRow("NEW MOVIE", films.take(16), false) { onSelectSection("FILMS") }
-        HomeFeedRow("ANIME", (films + series).filter { (it.group + " " + it.name).contains("anime", true) }, false) { onSelectSection("SERIES") }
-        HomeFeedRow("DRAMA", (films + series).filter { (it.group + " " + it.name).contains("drama", true) }, false) { onSelectSection("FILMS") }
-        HomeFeedRow("GLOBAL HIT", films.take(16), false) { onSelectSection("FILMS") }
-        HomeFeedRow("AFRICA EN SÉANCE", films.filter { listOf("africa","african","alger","morocco","tunisia").any { k -> (it.group + " " + it.name).contains(k, true) } }, false) { onSelectSection("FILMS") }
-        HomeFeedRow("ACTION MOVIE", films.filter { (it.group + " " + it.name).contains("action", true) }, false) { onSelectSection("FILMS") }
-        HomeFeedRow("KIDS", (films + series).filter { listOf("kids","cartoon","animation","family").any { k -> (it.group + " " + it.name).contains(k, true) } }, false) { onSelectSection("KIDS") }
         }
 
 }
