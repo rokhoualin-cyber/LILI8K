@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -129,8 +130,8 @@ fun AiCinemaScreen(onBack: () -> Unit) {
                 Text("إغلاق المشغّل", color = CinemaBg)
             }
         } else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                cinemaMoods.keys.forEach { item ->
+            LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                items(cinemaMoods.keys.toList()) { item ->
                     val active = mood == item
                     Text(item, color = if (active) CinemaBg else CinemaText,
                         modifier = Modifier.background(if (active) CinemaGold else Color(0xFF17263B), RoundedCornerShape(18.dp))
