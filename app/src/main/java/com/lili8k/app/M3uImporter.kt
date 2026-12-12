@@ -68,9 +68,7 @@ object M3uImporter {
                 cachedPlaylist = normalizedUrl to CachedPlaylist(result, System.currentTimeMillis())
                 return result
             } catch (error: IllegalStateException) {
-                val temporary = error.message.orEmpty().contains("HTTP 502") ||
-                    error.message.orEmpty().contains("HTTP 503") ||
-                    error.message.orEmpty().contains("HTTP 504")
+                val temporary = isRetryablePlaylistHttpError(error.message.orEmpty())
                 if (!temporary) throw error
                 lastTemporaryError = error
                 if (attempt < 2) Thread.sleep(1000L * (attempt + 1))
@@ -223,3 +221,6 @@ object M3uImporter {
         return regex.find(line)?.groupValues?.getOrNull(1).orEmpty()
     }
 }
+
+internal fun isRetryablePlaylistHttpError(message: String): Boolean =
+    Regex("HTTP (408|425|429|500|502|503|504)\\\\b").containsMatchIn(message)
