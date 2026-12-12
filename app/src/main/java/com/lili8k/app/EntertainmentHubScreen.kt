@@ -198,7 +198,7 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("‹  RETOUR", color = HubAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable { onBack() }.padding(vertical = 8.dp))
+                modifier = Modifier.tvRemoteFocus().clickable { onBack() }.padding(vertical = 8.dp))
             Spacer(Modifier.width(18.dp))
             Text("CULTURE & LOISIRS", color = HubText, fontSize = 20.sp, fontWeight = FontWeight.Black)
         }
@@ -209,7 +209,7 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                 Box(
                     Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
                         .background(if (tab == item) HubAccent else Color.White.copy(alpha = .07f))
-                        .clickable {
+                        .tvRemoteFocus().clickable {
                             tab = item
                             entries = emptyList()
                             error = ""
@@ -232,7 +232,7 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                     Text("BRAVO !", color = HubAccent, fontSize = 24.sp, fontWeight = FontWeight.Black)
                     Text("$score / ${entertainmentQuizQuestions.size}", color = HubText, fontSize = 36.sp, fontWeight = FontWeight.Bold)
                     Text("Votre résultat au quiz de culture générale.", color = HubMuted, fontSize = 12.sp)
-                    Button(onClick = { resetQuiz() }, colors = ButtonDefaults.buttonColors(containerColor = HubAccent)) {
+                    Button( modifier = Modifier.tvRemoteFocus(),onClick = { resetQuiz() }, colors = ButtonDefaults.buttonColors(containerColor = HubAccent)) {
                         Text("REJOUER")
                     }
                 }
@@ -247,14 +247,14 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                     Box(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                             .background(if (correct) Color(0xFF174B3A) else if (selected) HubAccent.copy(alpha = .28f) else Color.White.copy(alpha = .07f))
-                            .clickable(enabled = !answered) { selectedAnswer = index }
+                            .tvRemoteFocus().clickable(enabled = !answered) { selectedAnswer = index }
                             .padding(15.dp)
                     ) {
                         Text(answer, color = HubText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 if (answered) Text(question.explanation, color = HubMuted, fontSize = 11.sp)
-                Button(
+                Button( modifier = Modifier.tvRemoteFocus(),
                     onClick = {
                         if (!answered && selectedAnswer >= 0) {
                             if (isEntertainmentQuizAnswerCorrect(questionIndex, selectedAnswer)) score++
@@ -292,7 +292,7 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                     cursorColor = HubAccent
                 )
             )
-            Button(onClick = { search() }, enabled = !loading,
+            Button( modifier = Modifier.tvRemoteFocus(),onClick = { search() }, enabled = !loading,
                 colors = ButtonDefaults.buttonColors(containerColor = HubAccent)) {
                 Text("RECHERCHER")
             }
@@ -313,7 +313,7 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
                             .background(Color.White.copy(alpha = .065f))
-                            .clickable {
+                            .tvRemoteFocus().clickable {
                                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(entry.url))) }
                             }.padding(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(11.dp),
