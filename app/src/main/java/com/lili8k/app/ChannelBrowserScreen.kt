@@ -84,7 +84,6 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
     var channels by remember { mutableStateOf<List<M3uChannel>>(emptyList()) }
     var parentChannels by remember { mutableStateOf<List<M3uChannel>?>(null) }
     var selectedIndex by remember { mutableIntStateOf(-1) }
-    var remoteSelectionIndex by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
     var favorites by remember { mutableStateOf(loadFavoriteUrls(context)) }
     var showFavorites by remember { mutableStateOf(false) }
@@ -343,16 +342,6 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
         if (sortAlphabetically) filtered.sortedBy { it.name.lowercase() } else filtered
     }
 
-    LaunchedEffect(channels, query, favorites, showFavorites, selectedGroup, sortAlphabetically) {
-        remoteSelectionIndex = 0
-        channelListState.scrollToItem(0)
-    }
-    LaunchedEffect(remoteSelectionIndex, visibleChannels.size) {
-        if (visibleChannels.isNotEmpty()) {
-            channelListState.animateScrollToItem(remoteSelectionIndex.coerceIn(0, visibleChannels.lastIndex))
-        }
-    }
-
     Column(
         Modifier.fillMaxSize()
             .background(Brush.verticalGradient(sectionBackground(section)))
@@ -363,44 +352,6 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             )
             .padding(16.dp)
             .focusRequester(browserFocusRequester)
-            .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                when (event.key) {
-                    Key.DirectionDown -> {
-                        remoteSelectionIndex = moveBrowserSelection(remoteSelectionIndex, 1, visibleChannels.size)
-                        true
-                    }
-                    Key.DirectionUp -> {
-                        remoteSelectionIndex = moveBrowserSelection(remoteSelectionIndex, -1, visibleChannels.size)
-                        true
-                    }
-                    Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
-                        if (visibleChannels.isNotEmpty()) {
-                            val target = remoteSelectionIndex.coerceIn(0, visibleChannels.lastIndex)
-                            val item = visibleChannels[target]
-                            val absoluteIndex = channels.indexOfFirst { it.streamUrl == item.streamUrl }
-                            if (absoluteIndex >= 0) playChannelAt(absoluteIndex)
-                        }
-                        true
-                    }
-                    Key.Back, Key.Escape -> {
-                        when {
-                            showFullScreenPlayer -> showFullScreenPlayer = false
-                            parentChannels != null -> {
-                                channels = parentChannels!!
-                                parentChannels = null
-                                selectedIndex = -1
-                                query = ""
-                                selectedGroup = null
-                                showFavorites = false
-                            }
-                            else -> onBack()
-                        }
-                        true
-                    }
-                    else -> false
-                }
-            }
             .focusable()
     ) {
         Row(
@@ -665,20 +616,20 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             LazyColumn(state = channelListState, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(visibleChannels, key = { it.streamUrl }) { channel ->
                     val isPosterSection = section.uppercase() in listOf("FILMS", "SERIES")
-                    val isRemoteFocused = channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl
+                    var rowFocused by remember(channel.streamUrl) { mutableStateOf(false) }
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                             .background(
-                                if (isRemoteFocused) Color(0x55B8860B) else Color(0x22101B2B),
+                                if (rowFocused) Color(0x66B8860B) else Color(0x22101B2B),
                                 RoundedCornerShape(16.dp)
                             )
                             .border(
-                                if (isRemoteFocused) 3.dp else 1.dp,
-                                if (isRemoteFocused) Color(0xFFFFD36A) else Color(0x224B8DFF),
+                                if (rowFocused) 3.dp else 1.dp,
+                                if (rowFocused) Color(0xFFFFD36A) else Color(0x224B8DFF),
                                 RoundedCornerShape(16.dp)
                             )
+                            .onFocusChanged { rowFocused = it.isFocused }
                             .clickable {
-                                remoteSelectionIndex = visibleChannels.indexOfFirst { it.streamUrl == channel.streamUrl }
                                 val index = channels.indexOf(channel)
                                 if (channel.streamUrl.startsWith("xtream-replay://")) {
                                     val source = channel.browserSource() ?: latestBrowserSubscription(context)
