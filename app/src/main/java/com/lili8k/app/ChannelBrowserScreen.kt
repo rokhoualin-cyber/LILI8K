@@ -39,6 +39,9 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -51,14 +54,14 @@ private val BrowserAccent = Color(0xFF4B8DFF)
 
 private fun sectionPhoto(section: String): String = when (section.uppercase()) {
     "LIVE TV", "TV LIVE", "LIVE" ->
-        "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&fm=jpg&q=90&w=3840"
+        "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&fm=jpg&q=92&w=3840&h=2160"
     "FILMS", "FILM" ->
-        "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&fm=jpg&q=90&w=3840"
+        "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&fm=jpg&q=92&w=3840&h=2160"
     "SERIES", "SERIE" ->
-        "https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?auto=format&fit=crop&fm=jpg&q=90&w=3840"
-    "KIDS" -> "https://images.unsplash.com/photo-1751256088683-f97151341fe9?auto=format&fit=crop&fm=jpg&q=90&w=3840"
-    "SPORT" -> "https://images.unsplash.com/photo-1786892898954-190756624b5c?auto=format&fit=crop&fm=jpg&q=90&w=3840"
-    "REPLAY" -> "https://images.unsplash.com/photo-1755445477650-a362f70cc718?auto=format&fit=crop&fm=jpg&q=90&w=3840"
+        "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&fm=jpg&q=92&w=3840&h=2160"
+    "KIDS" -> "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&fm=jpg&q=92&w=3840&h=2160"
+    "SPORT" -> "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&fm=jpg&q=92&w=3840&h=2160"
+    "REPLAY" -> "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&fm=jpg&q=92&w=3840&h=2160"
     else -> "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&fm=jpg&q=90&w=3840"
 }
 
@@ -163,7 +166,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 status = "Aucun abonnement enregistré. Ajoutez une source dans les paramètres."
             } else {
                 val results = withContext(Dispatchers.IO) {
-                    sources.map { source -> source to runCatching { loadChannelsForSource(source, section) } }
+                    coroutineScope { sources.map { source -> async(Dispatchers.IO) { source to runCatching { loadChannelsForSource(source, section) } } }.awaitAll() }
                 }
                 val loadedChannels = results.flatMap { (_, result) -> result.getOrDefault(emptyList()) }
                     .distinctBy { browserChannelIdentity(it) }
@@ -343,7 +346,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             .paint(
                 painter = rememberAsyncImagePainter(sectionPhoto(section)),
                 contentScale = ContentScale.Crop,
-                alpha = 0.88f
+                alpha = 0.34f
             )
             .padding(16.dp)
             .focusRequester(browserFocusRequester)
@@ -608,19 +611,21 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 }
             }
         } else {
-            LazyColumn(state = channelListState, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyColumn(state = channelListState, modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(visibleChannels, key = { it.streamUrl }) { channel ->
                     val isPosterSection = section.uppercase() in listOf("FILMS", "SERIES")
+                    val channelIndex = channels.indexOf(channel)
+                    val isPlayingChannel = channelIndex == selectedIndex
                     var rowFocused by remember(channel.streamUrl) { mutableStateOf(false) }
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                             .background(
-                                if (rowFocused) Color(0x66B8860B) else Color(0x22101B2B),
+                                when { isPlayingChannel -> Color(0x664B8DFF); rowFocused -> Color(0x55B8860B); else -> Color(0xB8101B2B) },
                                 RoundedCornerShape(16.dp)
                             )
                             .border(
-                                if (rowFocused) 3.dp else 1.dp,
-                                if (rowFocused) Color(0xFFFFD36A) else Color(0x224B8DFF),
+                                if (rowFocused || isPlayingChannel) 2.dp else 1.dp,
+                                if (isPlayingChannel) Color(0xFF4B8DFF) else if (rowFocused) Color(0xFFFFD36A) else Color(0x557F9AB8),
                                 RoundedCornerShape(16.dp)
                             )
                             .onFocusChanged { rowFocused = it.isFocused }
@@ -756,7 +761,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                     selectedIndex = index
                                     playSelectedStream(channel.streamUrl)
                                 }
-                            }.padding(horizontal = 12.dp, vertical = 10.dp),
+                            }.padding(horizontal = 12.dp, vertical = if (isPosterSection) 8.dp else 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
@@ -767,9 +772,9 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .then(
-                                        if (isPosterSection) Modifier.size(width = 72.dp, height = 104.dp)
+                                        if (isPosterSection) Modifier.size(width = 64.dp, height = 90.dp)
                                             .clip(RoundedCornerShape(14.dp))
-                                        else Modifier.size(62.dp).clip(CircleShape)
+                                        else Modifier.size(46.dp).clip(CircleShape)
                                     )
                             )
                         } else {
@@ -791,7 +796,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                         }
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(channel.name, color = BrowserText, fontSize = 14.sp, maxLines = 1)
+                            Text(channel.name, color = if (isPlayingChannel) Color(0xFFBBD5FF) else BrowserText, fontSize = 13.sp, maxLines = 1, fontWeight = if (isPlayingChannel) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium)
                             if (!isPosterSection && channel.group.isNotBlank()) Text(channel.group, color = BrowserText.copy(alpha = .58f), fontSize = 10.sp, maxLines = 1)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1044,12 +1049,16 @@ internal fun filterHomeSection(
 }
 
 private fun isFilm(channel: M3uChannel): Boolean {
-    val type = channel.contentType.trim().lowercase()
-    if (type in listOf("movie", "movies", "film", "films", "vod", "video")) return true
-    if (type in listOf("series", "serie", "tv", "show", "episode")) return false
+    val type = normalizeIptvLabel(channel.contentType.trim())
+    if (type in listOf("movie", "movies", "film", "films", "vod", "video", "vod movie", "vod_movie")) return true
+    if (type in listOf("series", "serie", "tv", "show", "episode", "series vod")) return false
     val label = normalizeIptvLabel(channel.group + " " + channel.name)
-    return listOf("movie", "movies", "film", "filmler", "sinema", "vod", "cinema", "أفلام", "افلام", "فيلم")
-        .any { label.contains(normalizeIptvLabel(it)) }
+    if (listOf("movie", "movies", "film", "filmler", "sinema", "vod", "cinema", "أفلام", "افلام", "فيلم")
+        .any { label.contains(normalizeIptvLabel(it)) }) return true
+    val url = channel.streamUrl.lowercase()
+    val extension = url.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "")
+    return url.contains("/movie/") || url.contains("/vod/") ||
+        extension in setOf("mp4", "mkv", "avi", "mov", "m4v", "wmv")
 }
 
 private fun isSeries(channel: M3uChannel): Boolean {
