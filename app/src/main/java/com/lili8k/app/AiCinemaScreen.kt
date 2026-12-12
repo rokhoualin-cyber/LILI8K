@@ -115,7 +115,7 @@ fun AiCinemaScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(CinemaBg).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("‹ رجوع", color = CinemaGold, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable { if (playing != null) { player.stop(); playing = null } else onBack() }.padding(8.dp))
+                modifier = Modifier.tvRemoteFocus().clickable { if (playing != null) { player.stop(); playing = null } else onBack() }.padding(8.dp))
             Spacer(Modifier.width(14.dp))
             Column {
                 Text("AI CINEMA", color = CinemaGold, fontSize = 23.sp, fontWeight = FontWeight.Black)
@@ -126,7 +126,7 @@ fun AiCinemaScreen(onBack: () -> Unit) {
             Text(playing!!.name, color = CinemaText, fontWeight = FontWeight.Bold)
             AndroidView(factory = { PlayerView(it).apply { this.player = player; useController = true } },
                 modifier = Modifier.fillMaxWidth().weight(1f))
-            Button(onClick = { player.stop(); playing = null }, colors = ButtonDefaults.buttonColors(containerColor = CinemaGold)) {
+            Button( modifier = Modifier.tvRemoteFocus(),onClick = { player.stop(); playing = null }, colors = ButtonDefaults.buttonColors(containerColor = CinemaGold)) {
                 Text("إغلاق المشغّل", color = CinemaBg)
             }
         } else {
@@ -135,14 +135,14 @@ fun AiCinemaScreen(onBack: () -> Unit) {
                     val active = mood == item
                     Text(item, color = if (active) CinemaBg else CinemaText,
                         modifier = Modifier.background(if (active) CinemaGold else Color(0xFF17263B), RoundedCornerShape(18.dp))
-                            .clickable { mood = item; recommend() }.padding(horizontal = 11.dp, vertical = 9.dp),
+                            .tvRemoteFocus().clickable { mood = item; recommend() }.padding(horizontal = 11.dp, vertical = 9.dp),
                         fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.weight(1f),
                     singleLine = true, label = { Text("كلمة أو اسم فيلم") })
-                Button(onClick = { recommend() }, enabled = !loading,
+                Button( modifier = Modifier.tvRemoteFocus(),onClick = { recommend() }, enabled = !loading,
                     colors = ButtonDefaults.buttonColors(containerColor = CinemaGold)) { Text("اقتراح", color = CinemaBg) }
             }
             Text(status, color = CinemaText.copy(alpha = .7f), fontSize = 11.sp)
@@ -151,7 +151,7 @@ fun AiCinemaScreen(onBack: () -> Unit) {
                 items(picks, key = { browserChannelIdentity(it.channel) }) { pick ->
                     var focused by remember { mutableStateOf(false) }
                     Row(Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.focusable()
-                        .clickable {
+                        .tvRemoteFocus().clickable {
                             val stream = pick.channel.streamUrl
                             if (stream.startsWith("http", true)) {
                                 playing = pick.channel
