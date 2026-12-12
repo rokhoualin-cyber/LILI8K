@@ -643,17 +643,17 @@ private fun HomeMovieFeed(
                     var focused by remember(platform) { mutableStateOf(false) }
                     val brandColor = streamingBrandColor(platform)
                     Column(
-                        Modifier.width(126.dp).height(82.dp).clip(CircleShape)
-                            .background(if (focused) Color(0x55B8860B) else brandColor.copy(alpha = .14f))
+                        Modifier.size(width = 84.dp, height = 76.dp).clip(CircleShape)
+                            .background(if (focused) Color(0x55B8860B) else brandColor.copy(alpha = .12f))
                             .border(if (focused) 3.dp else 1.dp,
-                                if (focused) Color(0xFFFFD36A) else brandColor.copy(alpha = .55f), CircleShape)
+                                if (focused) Color(0xFFFFD36A) else brandColor.copy(alpha = .5f), CircleShape)
                             .onFocusChanged { focused = it.isFocused }.focusable()
                             .clickable { onSelectPlatform(platform) }
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                            .padding(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Box(Modifier.fillMaxWidth().height(34.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(streamingLogoFallbackMark(platform), color = brandColor,
                                 fontSize = 23.sp, fontWeight = FontWeight.Black)
                             AsyncImage(
@@ -661,12 +661,9 @@ private fun HomeMovieFeed(
                                 imageLoader = brandImageLoader,
                                 contentDescription = platform,
                                 contentScale = ContentScale.Fit,
-                                modifier = Modifier.fillMaxWidth().height(34.dp)
+                                modifier = Modifier.fillMaxSize()
                             )
                         }
-                        Spacer(Modifier.height(4.dp))
-                        Text(platform, color = if (focused) Color(0xFFFFD36A) else SoftWhite,
-                            fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
             }
