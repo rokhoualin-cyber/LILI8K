@@ -149,19 +149,22 @@ private fun LiliHome() {
         updateInfo = withContext(Dispatchers.IO) { fetchLatestLiliUpdate(BuildConfig.VERSION_NAME) }
     }
     var backgroundImages by remember { mutableStateOf<List<String>>(emptyList()) }
+    var screensaverImages by remember { mutableStateOf<List<String>>(emptyList()) }
     var backgroundIndex by remember { mutableIntStateOf(0) }
     val backgrounds = remember { lili8kBackgroundPalettes() }
-    LaunchedEffect(screensaverActive, backgroundImages) {
-        if (!screensaverActive || backgroundImages.isEmpty()) return@LaunchedEffect
-        screensaverBackgroundIndex = backgroundIndex.mod(backgroundImages.size)
+    LaunchedEffect(screensaverActive, screensaverImages) {
+        if (!screensaverActive || screensaverImages.isEmpty()) return@LaunchedEffect
+        // Screensaver has its own catalogue and index; it never follows the Home selection.
+        screensaverBackgroundIndex = 0
         while (true) {
             delay(30_000L)
-            screensaverBackgroundIndex = (screensaverBackgroundIndex + 1) % backgroundImages.size
+            screensaverBackgroundIndex = (screensaverBackgroundIndex + 1) % screensaverImages.size
         }
     }
     LaunchedEffect(Unit) {
-        // Home wallpapers stay independent from IPTV logos and episode artwork.
+        // Home and screensaver load independently from IPTV logos and episode artwork.
         backgroundImages = withContext(Dispatchers.IO) { lili8kHomeBackgroundImages() }
+        screensaverImages = withContext(Dispatchers.IO) { lili8kScreensaverBackgroundImages() }
         val savedIndex = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
             .getInt("background_index", 0)
         backgroundIndex = if (backgroundImages.isEmpty()) 0 else savedIndex.mod(backgroundImages.size)
@@ -282,7 +285,7 @@ private fun LiliHome() {
                     .background(Color(0xCC03060C))
                     .clickable { /* Activity.onUserInteraction resets the idle timer. */ }
             ) {
-                backgroundImages.getOrNull(screensaverBackgroundIndex)?.let { saverImage ->
+                screensaverImages.getOrNull(screensaverBackgroundIndex)?.let { saverImage ->
                     AsyncImage(
                         model = saverImage,
                         contentDescription = null,
@@ -934,6 +937,14 @@ internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
     "https://images.unsplash.com/photo-1732631486925-8f7e9924f993?auto=format&fit=crop&w=3840&h=2160&q=90",
     "https://images.unsplash.com/photo-1763198216825-06c985c712a2?auto=format&fit=crop&w=3840&h=2160&q=90"
 )
+
+/**
+ * Screensaver uses its own ordered catalogue and independent rotation.
+ * The currently verified source set is shared with Home until a larger licensed
+ * wallpaper pack is added; do not label these as 4K originals without metadata checks.
+ */
+internal fun lili8kScreensaverBackgroundImages(): List<String> =
+    lili8kHomeBackgroundImages().asReversed()
 
 /** Color palettes follow the wallpaper catalogue so every saved index remains safe. */
 internal fun lili8kBackgroundPalettes(): List<List<Color>> {
