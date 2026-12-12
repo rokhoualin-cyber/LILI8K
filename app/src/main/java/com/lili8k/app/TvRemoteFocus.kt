@@ -88,8 +88,8 @@ internal fun Modifier.tvRemoteFocus(
             shape = shape
         )
         .border(
-            width = if (hasRemoteFocus) 3.dp else 0.dp,
-            color = if (hasRemoteFocus) LiliRemotePalette.gold else Color.Transparent,
+            width = if (hasRemoteFocus) 3.dp else 1.dp,
+            color = if (hasRemoteFocus) LiliRemotePalette.gold else colors.accent.copy(alpha = 0.48f),
             shape = shape
         )
 }
