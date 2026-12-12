@@ -604,6 +604,7 @@ private fun HomeMovieFeed(
             }
         }
 
+        if (films.isNotEmpty()) HomeFeedRow("SÉLECTION DE FILMS", films, false) { onSelectSection("FILMS") }
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text("VOS PLATEFORMES", color = SoftWhite, fontSize = 12.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
@@ -621,21 +622,24 @@ private fun HomeMovieFeed(
         if (live.isNotEmpty()) HomeFeedRow("FOOTBALL LIVE", live, true) { onSelectSection("SPORT LIVE") }
         if (films.isNotEmpty()) {
             HomeFeedRow("WESTERN", films.filter { it.name.contains("western", true) }, false) { onSelectSection("FILMS") }
-            HomeFeedRow("ANIMAL & NATURE", films.filter { listOf("animal","nature","wild").any { k -> it.name.contains(k, true) } }, false) { onSelectSection("FILMS") }
+            HomeFeedRow("ANIMAL", films.filter { listOf("animal","nature","wild").any { k -> it.name.contains(k, true) } }, false) { onSelectSection("FILMS") }
             HomeFeedRow("HOLLYWOOD", films.filter { it.name.contains("hollywood", true) }, false) { onSelectSection("FILMS") }
-            HomeFeedRow("TRENDING", films, false) { onSelectSection("FILMS") }
-            HomeFeedRow("NEW MOVIES", films, false) { onSelectSection("FILMS") }
-            HomeFeedRow("GLOBAL HIT", films, false) { onSelectSection("FILMS") }
-            HomeFeedRow("AFRICA EN SÉANCE", films.filter { listOf("africa","african","alger","morocco","tunisia").any { k -> it.name.contains(k, true) } }, false) { onSelectSection("FILMS") }
-            HomeFeedRow("ACTION MOVIES", films.filter { it.name.contains("action", true) }, false) { onSelectSection("FILMS") }
             HomeFeedRow("DRAMA", films.filter { it.name.contains("drama", true) }, false) { onSelectSection("FILMS") }
             HomeFeedRow("ROMANCE", films.filter { listOf("romance","romantic","love").any { k -> it.name.contains(k, true) } }, false) { onSelectSection("FILMS") }
+            HomeFeedRow("TRENDING", films, false) { onSelectSection("FILMS") }
         }
         if (series.isNotEmpty()) {
             HomeFeedRow("NEW SERIES", series, false) { onSelectSection("SERIES") }
-            HomeFeedRow("ANIME", series.filter { it.name.contains("anime", true) }, false) { onSelectSection("SERIES") }
-            HomeFeedRow("KIDS & CARTOONS", series.filter { listOf("kids","cartoon","animation").any { k -> it.name.contains(k, true) } }, false) { onSelectSection("KIDS") }
-            HomeFeedRow("GLOBAL SERIES", series, false) { onSelectSection("SERIES") }
+            HomeFeedRow("BUBBLE CARTOON", series.filter { listOf("kids","cartoon","animation").any { k -> it.name.contains(k, true) } }, false) { onSelectSection("KIDS") }
+        }
+        if (films.isNotEmpty()) {
+            HomeFeedRow("NEW MOVIES", films, false) { onSelectSection("FILMS") }
+            HomeFeedRow("ANIME", (films + series).filter { it.name.contains("anime", true) }, false) { onSelectSection("SERIES") }
+            HomeFeedRow("DRAMA", films.filter { it.name.contains("drama", true) }, false) { onSelectSection("FILMS") }
+            HomeFeedRow("GLOBAL HIT", films, false) { onSelectSection("FILMS") }
+            HomeFeedRow("AFRICA EN SÉANCE", films.filter { listOf("africa","african","alger","morocco","tunisia").any { k -> it.name.contains(k, true) } }, false) { onSelectSection("FILMS") }
+            HomeFeedRow("ACTION MOVIES", films.filter { it.name.contains("action", true) }, false) { onSelectSection("FILMS") }
+            HomeFeedRow("KIDS", series.filter { listOf("kids","cartoon","animation").any { k -> it.name.contains(k, true) } }, false) { onSelectSection("KIDS") }
         }
     }
 }
