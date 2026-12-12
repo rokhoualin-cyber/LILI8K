@@ -224,10 +224,13 @@ export class WatchPartyRoom {
       const positionMs = Number(body.positionMs);
       if (!Number.isFinite(positionMs) || positionMs < 0 || positionMs > 7 * 24 * 60 * 60 * 1000 ||
           typeof body.isPlaying !== "boolean") return json({ error: "Invalid playback state" }, 400);
-      await this.state.storage.put({
+      const patch = {
         positionMs: Math.floor(positionMs), isPlaying: body.isPlaying,
         updatedAt: Date.now()
-      });
+      };
+      if (typeof body.title === "string" && body.title.trim()) patch.title = body.title.slice(0, 180);
+      if (typeof body.mediaKey === "string" && body.mediaKey.trim()) patch.mediaKey = body.mediaKey.slice(0, 256);
+      await this.state.storage.put(patch);
       return json({ ok: true });
     }
 
