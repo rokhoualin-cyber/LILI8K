@@ -1,6 +1,7 @@
 package com.lili8k.app
 
 import android.speech.tts.TextToSpeech
+import kotlinx.coroutines.delay
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -134,15 +135,17 @@ private fun MillionGame(onExit: () -> Unit) {
     var locked by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
     var lifelines by remember { mutableStateOf(setOf("50:50", "الجمهور", "صديق")) }
-    var spoken by remember { mutableStateOf(false) }
     val question = millionQuestions[questionIndex]
-    val tts = remember(context) { TextToSpeech(context) {} }
+    var ttsReady by remember { mutableStateOf(false) }
+    val tts = remember(context) { TextToSpeech(context) { status -> ttsReady = status == TextToSpeech.SUCCESS } }
     DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
 
-    LaunchedEffect(questionIndex, finished) {
-        if (!finished) {
-            tts.language = Locale("ar")
-            tts.speak("السؤال رقم ${questionIndex + 1}. ${question.question}", TextToSpeech.QUEUE_FLUSH, null, "million-question")
+    LaunchedEffect(questionIndex, finished, ttsReady) {
+        if (!finished && ttsReady) {
+            val language = tts.setLanguage(Locale("ar"))
+            if (language != TextToSpeech.LANG_MISSING_DATA && language != TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts.speak("السؤال رقم ${questionIndex + 1}. ${question.question}", TextToSpeech.QUEUE_FLUSH, null, "million-question")
+            }
         }
     }
     Column(Modifier.fillMaxSize().background(Color(0xFF07152D), RoundedCornerShape(18.dp)).padding(15.dp),
@@ -162,12 +165,12 @@ private fun MillionGame(onExit: () -> Unit) {
             }
             Text("اختر إجابتك بالأسهم ثم اضغط OK للتأكيد", color = GameWhite.copy(alpha = .75f), fontSize = 11.sp)
             question.answers.forEachIndexed { index, answer ->
-                val visible = !(lifelines.contains("50:50") && false)
+                val visible = true
                 if (visible) {
                     val active = selected == index
                     Row(Modifier.fillMaxWidth().heightIn(min = 43.dp).background(if (active) Color(0xFF315F9D) else GamePanel, RoundedCornerShape(10.dp))
                         .border(if (active) 2.dp else 1.dp, if (active) GameGold else Color.White.copy(alpha = .12f), RoundedCornerShape(10.dp))
-                        .clickable(enabled = !locked) { selected = index; spoken = false }.padding(horizontal = 12.dp, vertical = 9.dp),
+                        .focusable().clickable(enabled = !locked) { selected = index }.padding(horizontal = 12.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(listOf("A", "B", "C", "D")[index], color = GameGold, fontWeight = FontWeight.Black)
                         Spacer(Modifier.width(12.dp))
@@ -185,7 +188,7 @@ private fun MillionGame(onExit: () -> Unit) {
                     if (!locked && selected >= 0) {
                         locked = true
                         val correct = selected == question.correct
-                        tts.speak(if (correct) "إجابة صحيحة! أحسنت. ${question.note}" else "للأسف، الإجابة الصحيحة هي ${question.answers[question.correct]}. ${question.note}",
+                        if (ttsReady) tts.speak(if (correct) "إجابة صحيحة! أحسنت. ${question.note}" else "للأسف، الإجابة الصحيحة هي ${question.answers[question.correct]}. ${question.note}",
                             TextToSpeech.QUEUE_FLUSH, null, "million-result")
                     } else if (locked) {
                         if (selected != question.correct || questionIndex == millionQuestions.lastIndex) finished = true
@@ -224,9 +227,10 @@ private fun WordPuzzleGame(title: String, prompt: String, choices: List<String>,
 
 @Composable
 private fun MemoryGame() {
-    val symbols = remember { listOf("قمر", "شمس", "نجم", "بحر", "قمر", "شمس", "نجم", "بحر") }
+    val symbols = remember { listOf("قمر", "شمس", "نجم", "بحر", "قمر", "شمس", "نجم", "بحر").shuffled() }
     var opened by remember { mutableStateOf(setOf<Int>()) }
     var matched by remember { mutableStateOf(setOf<Int>()) }
+    LaunchedEffect(opened) { if (opened.size == 2 && symbols[opened.first()] != symbols[opened.last()]) { delay(900); opened = emptySet() } }
     Column(Modifier.fillMaxSize().background(GamePanel, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("لعبة الذاكرة", color = GameGold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text("افتح بطاقتين وحاول إيجاد الزوج المتشابه.", color = GameWhite)
@@ -234,7 +238,7 @@ private fun MemoryGame() {
             for (col in 0..3) {
                 val i = row * 4 + col
                 Box(Modifier.weight(1f).height(85.dp).background(if (i in opened || i in matched) Color(0xFF315F9D) else GameBg, RoundedCornerShape(12.dp))
-                    .clickable { if (matched.size < 8 && opened.size < 2) {
+                    .focusable().clickable { if (matched.size < 8 && opened.size < 2 && i !in matched && i !in opened) {
                         val next = opened + i
                         opened = next
                         if (next.size == 2) { if (symbols[next.first()] == symbols[next.last()]) matched = matched + next; opened = if (symbols[next.first()] == symbols[next.last()]) emptySet() else next }
