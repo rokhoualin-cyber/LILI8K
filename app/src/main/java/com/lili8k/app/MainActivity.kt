@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.MovieFilter
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -267,10 +268,23 @@ private fun LiliCinemaHome(
                 Text("LILI8K", color = SoftWhite, fontSize = 19.sp,
                     fontWeight = FontWeight.Black, letterSpacing = 3.sp)
                 Spacer(Modifier.weight(1f))
-                Text(if (networkConnected) "●" else "○",
-                    color = if (networkConnected) Color(0xFF63D6A2) else Silver.copy(alpha = .65f), fontSize = 11.sp)
+                Icon(Icons.Filled.Wifi, contentDescription = "Wi-Fi",
+                    tint = if (networkConnected) Color(0xFF63D6A2) else Silver.copy(alpha = .65f),
+                    modifier = Modifier.size(19.dp))
                 Spacer(Modifier.width(13.dp))
                 Text(currentTime, color = SoftWhite, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.width(14.dp))
+                Icon(Icons.Filled.LiveTv, contentDescription = "Direct",
+                    tint = SoftWhite.copy(alpha = .88f), modifier = Modifier.size(21.dp)
+                        .clickable { onSelectSection("LIVE TV") })
+                Spacer(Modifier.width(14.dp))
+                Icon(Icons.Filled.Movie, contentDescription = "Films",
+                    tint = SoftWhite.copy(alpha = .88f), modifier = Modifier.size(21.dp)
+                        .clickable { onSelectSection("FILMS") })
+                Spacer(Modifier.width(14.dp))
+                Icon(Icons.Filled.Tv, contentDescription = "Séries",
+                    tint = SoftWhite.copy(alpha = .88f), modifier = Modifier.size(21.dp)
+                        .clickable { onSelectSection("SERIES") })
                 Spacer(Modifier.width(14.dp))
                 Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0x66202D45))
                     .border(1.dp, SoftWhite.copy(alpha = .25f), CircleShape)
@@ -286,22 +300,22 @@ private fun LiliCinemaHome(
                         tint = SoftWhite, modifier = Modifier.size(19.dp))
                 }
             }
-            Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(17.dp)) {
+            Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(13.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("VOS PLATEFORMES", color = SoftWhite.copy(alpha = .9f), fontSize = 12.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(platforms) { platform ->
-                            Column(Modifier.width(104.dp).height(78.dp).clip(RoundedCornerShape(12.dp))
+                            Column(Modifier.width(128.dp).height(88.dp).clip(RoundedCornerShape(14.dp))
                                 .background(Color(0x77202A3D))
                                 .border(1.dp, SoftWhite.copy(alpha = .17f), RoundedCornerShape(12.dp))
                                 .clickable { onSelectPlatform(platform) }.padding(9.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center) {
                                 AsyncImage(model = streamingLogoUrl(platform), contentDescription = platform,
-                                    contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(34.dp))
+                                    contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(43.dp))
                                 Spacer(Modifier.height(4.dp))
-                                Text(platform, color = SoftWhite, fontSize = 8.sp,
+                                Text(platform, color = SoftWhite, fontSize = 9.sp,
                                     fontWeight = FontWeight.SemiBold, maxLines = 1)
                             }
                         }
@@ -591,14 +605,14 @@ internal fun isSupportedNetworkConnected(
 
 /** Free-to-use Unsplash photo URLs; existing palettes remain as the offline fallback. */
 internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
-    "https://images.unsplash.com/photo-1643553517154-24eb7fd86437?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1643753072748-cac34c448e3f?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1774619755413-7c31ab3aabc3?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1762541693135-fb989de961e1?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1781127445140-969397fa151c?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1781127445188-3b05a9316dde?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1781127445402-0527c66c6446?auto=format&fit=crop&fm=jpg&q=85&w=2400",
-    "https://images.unsplash.com/photo-1723972458192-2291ece4097e?auto=format&fit=crop&fm=jpg&q=85&w=2400"
+    "https://images.unsplash.com/photo-1643553517154-24eb7fd86437?auto=format&fit=crop&fm=jpg&q=90&w=3840",
+    "https://images.unsplash.com/photo-1643753072748-cac34c448e3f?auto=format&fit=crop&fm=jpg&q=90&w=3840",
+    "https://images.unsplash.com/photo-1774619755413-7c31ab3aabc3?auto=format&fit=crop&fm=jpg&q=90&w=3840",
+    "https://images.unsplash.com/photo-1762541693135-fb989de961e1?auto=format&fit=crop&fm=jpg&q=90&w=3840",
+    "https://images.unsplash.com/photo-1781127445140-969397fa151c?auto=format&fit=crop&fm=jpg&q=90&w=3840",
+    "https://images.unsplash.com/photo-1781127445188-3b05a9316dde?auto=format&fit=crop&fm=jpg&q=90&w=3840",
+    "https://images.unsplash.com/photo-1781127445402-0527c66c6446?auto=format&fit=crop&fm=jpg&q=90&w=3840",
+    "https://images.unsplash.com/photo-1723972458192-2291ece4097e?auto=format&fit=crop&fm=jpg&q=90&w=3840"
 )
 
 /** Color palettes follow the wallpaper catalogue so every saved index remains safe. */
