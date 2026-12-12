@@ -306,9 +306,13 @@ private fun LiliCinemaHome(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Image(painter = painterResource(id = R.drawable.lili8k_logo_mark),
                     contentDescription = "LILI8K", modifier = Modifier.size(42.dp))
-                Spacer(Modifier.width(10.dp))
-                Text("LILI8K", color = SoftWhite, fontSize = 19.sp,
-                    fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                Spacer(Modifier.width(9.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    Text("LILI 8K", color = Color(0xFFF0D08A), fontSize = 19.sp,
+                        fontWeight = FontWeight.Black, letterSpacing = 2.2.sp, maxLines = 1)
+                    Text("C I N E M A", color = Color(0xFFD6B36A), fontSize = 6.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, maxLines = 1)
+                }
                 Spacer(Modifier.weight(1f))
                 Icon(Icons.Filled.Wifi, contentDescription = "Wi-Fi",
                     tint = if (networkConnected) Color(0xFF63D6A2) else Silver.copy(alpha = .65f),
@@ -348,19 +352,20 @@ private fun LiliCinemaHome(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("VOS PLATEFORMES", color = SoftWhite.copy(alpha = .9f), fontSize = 12.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(24.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
                         items(platforms) { platform ->
-                            Column(Modifier.width(128.dp).height(88.dp).clip(RoundedCornerShape(14.dp))
-                                .background(Color(0x77202A3D))
-                                .border(1.dp, SoftWhite.copy(alpha = .17f), RoundedCornerShape(12.dp))
-                                .clickable { onSelectPlatform(platform) }.padding(9.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center) {
-                                AsyncImage(model = streamingLogoUrl(platform), contentDescription = platform,
-                                    contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(43.dp))
-                                Spacer(Modifier.height(4.dp))
-                                Text(platform, color = SoftWhite, fontSize = 9.sp,
-                                    fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Box(
+                                Modifier.width(94.dp).height(56.dp)
+                                    .clickable { onSelectPlatform(platform) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                AsyncImage(
+                                    model = streamingLogoUrl(platform),
+                                    contentDescription = platform,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                                )
                             }
                         }
                     }
