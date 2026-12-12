@@ -109,7 +109,7 @@ private fun postSportScoreNotification(context: android.content.Context, match: 
 }
 
 @Composable
-fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}) {
+fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}, onOpenSportChannels:()->Unit = {}) {
     val context= LocalContext.current
     val scope= rememberCoroutineScope()
     val leagues=listOf("eng.1" to "ANGLETERRE","esp.1" to "ESPAGNE","fra.1" to "FRANCE","ger.1" to "ALLEMAGNE","ita.1" to "ITALIE","uefa.champions" to "LIGUE DES CHAMPIONS")
@@ -169,6 +169,10 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}) {
             Text("↻",color=SportAccent,fontSize=24.sp,modifier=Modifier.clickable{refresh()}.padding(8.dp))
         }
         Text("Scores, calendrier et actualités du football",color=SportText.copy(alpha=.65f),fontSize=12.sp)
+        Button(onClick = onOpenSportChannels, colors = ButtonDefaults.buttonColors(containerColor = SportAccent),
+            modifier = Modifier.fillMaxWidth()) {
+            Text("▶ قنوات رياضية مباشرة من اشتراكاتك", color = Color.White, fontWeight = FontWeight.Bold)
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
             Text("تنبيهات تغيّر النتائج", color=SportText, fontSize=11.sp, modifier=Modifier.weight(1f))
             Switch(checked=notificationsEnabled, onCheckedChange={ enabled ->
