@@ -474,13 +474,14 @@ private val treasurePuzzles = listOf(
 private fun WordTreasureGame() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("word_treasure_progress", android.content.Context.MODE_PRIVATE) }
-    var french by remember { mutableStateOf(prefs.getBoolean("french", false)) }
+    val savedFrench = remember { prefs.getBoolean("french", false) }
+    var french by remember { mutableStateOf(savedFrench) }
     var mode by remember { mutableIntStateOf(0) }
-    var level by remember { mutableIntStateOf(prefs.getInt("level_ar", 0).coerceIn(0, treasurePuzzles.lastIndex)) }
+    var level by remember { mutableIntStateOf(prefs.getInt(if (savedFrench) "level_fr" else "level_ar", 0).coerceIn(0, treasurePuzzles.lastIndex)) }
     var picked by remember { mutableStateOf("") }
     var found by remember { mutableStateOf(false) }
     var hintShown by remember { mutableStateOf(false) }
-    var points by remember { mutableIntStateOf(prefs.getInt("points_ar", 0)) }
+    var points by remember { mutableIntStateOf(prefs.getInt(if (savedFrench) "points_fr" else "points_ar", 0)) }
     val puzzle = treasurePuzzles[level]
     val answer = if (french) puzzle.frenchWord else puzzle.arabicWord
     val clue = if (french) puzzle.frenchClue else puzzle.arabicClue
@@ -504,6 +505,15 @@ private fun WordTreasureGame() {
         "نبات له جذع وفروع", "أداة نكتب بها", "مكان نسكن فيه",
         "مرتفع طبيعي كبير", "حيوان أليف ينبح", "البلد الذي ننتمي إليه"
     )[level]
+    val awardKey = "award_${if (french) "fr" else "ar"}_${level}_${mode}"
+    var rewardClaimed by remember(awardKey) { mutableStateOf(prefs.getBoolean(awardKey, false)) }
+    fun awardPoints() {
+        if (!rewardClaimed) {
+            points += 10
+            rewardClaimed = true
+            prefs.edit().putBoolean(awardKey, true).apply()
+        }
+    }
     val title = if (french) "TRÉSOR DES MOTS" else "كنز الكلمات"
     val modes = if (french) listOf("ROUE", "CROISÉS", "RECHERCHE", "MYSTÈRE")
         else listOf("اربط الحروف", "متقاطعة", "ابحث", "الكلمة السرية")
@@ -600,7 +610,7 @@ private fun WordTreasureGame() {
                                     val next = picked + letter
                                     if (answer.startsWith(next)) {
                                         picked = next
-                                        if (next == answer) { found = true; points += 10 }
+                                        if (next == answer) { found = true; awardPoints() }
                                     } else picked = letter.toString().takeIf { answer.startsWith(it) }.orEmpty()
                                 }
                             }
@@ -644,7 +654,7 @@ private fun WordTreasureGame() {
                     GameActionButton(if (french) "VÉRIFIER LA GRILLE" else "تحقق من الشبكة") {
                         val acrossOk = crosswordAcross.trim().uppercase() == answer.uppercase()
                         val downOk = crosswordDown.trim().uppercase() == crossingWord.uppercase()
-                        if (acrossOk && downOk && !found) { found = true; points += 10 }
+                        if (acrossOk && downOk && !found) { found = true; awardPoints() }
                         else if (!acrossOk || !downOk) hintShown = true
                     }
                 }
@@ -673,7 +683,7 @@ private fun WordTreasureGame() {
                                                     if (answer.startsWith(candidate)) {
                                                         selectedGridCells = candidateCells
                                                         picked = candidate
-                                                        if (candidate == answer) { found = true; points += 10 }
+                                                        if (candidate == answer) { found = true; awardPoints() }
                                                     } else {
                                                         selectedGridCells = if (letter == answer.first()) listOf(cellIndex) else emptyList()
                                                         picked = if (letter == answer.first()) letter.toString() else ""
@@ -702,7 +712,7 @@ private fun WordTreasureGame() {
                             val exact = guess.indices.count { guess[it] == answer[it] }
                             val present = guess.toSet().intersect(answer.toSet()).size
                             if (guess == answer) {
-                                if (!found) points += 10
+                                awardPoints()
                                 found = true
                                 secretFeedback = if (french) "Bravo ! Mot trouvé." else "أحسنت! وجدت الكلمة."
                             } else {
