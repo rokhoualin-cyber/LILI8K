@@ -291,7 +291,7 @@ internal fun normalizeIptvLabel(value: String): String = value
 
 /** IPTV servers often omit or mislabel the charset; honor a valid declared charset, else UTF-8. */
 internal fun playlistCharset(contentType: String?): Charset {
-    val declared = Regex("""(?i)charset\\s*=\\s*["']?([^;"'\\s]+)""")
+    val declared = Regex("""(?i)charset\s*=\s*["']?([^;"'\s]+)""")
         .find(contentType.orEmpty())?.groupValues?.getOrNull(1)
     return runCatching { if (declared.isNullOrBlank()) Charsets.UTF_8 else Charset.forName(declared) }
         .getOrDefault(Charsets.UTF_8)
