@@ -140,7 +140,41 @@ jobs:
           const received = await taken.json();
           if (!taken.ok || received.subscription?.server !== "https://example.com/test.m3u")
             throw new Error("TV did not receive the submitted subscription");
-          console.log("QR relay round-trip passed: phone submission received by TV endpoint.");
+          const retry = await fetch(base + "/api/take", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ phoneToken: session.phoneToken, tvSecret: session.tvSecret })
+          });
+          const retried = await retry.json();
+          if (!retry.ok || retried.subscription?.server !== "https://example.com/test.m3u")
+            throw new Error("QR relay did not preserve the subscription for a safe TV retry");
+          const beforeAck = await fetch(base + "/api/status", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ phoneToken: session.phoneToken })
+          });
+          const pendingStatus = await beforeAck.json();
+          if (!beforeAck.ok || pendingStatus.delivered !== false)
+            throw new Error("QR relay reported delivery before TV acknowledgement");
+          const ack = await fetch(base + "/api/ack", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ phoneToken: session.phoneToken, tvSecret: session.tvSecret })
+          });
+          if (!ack.ok || !(await ack.json()).delivered)
+            throw new Error("TV delivery acknowledgement failed");
+          const afterAck = await fetch(base + "/api/status", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ phoneToken: session.phoneToken })
+          });
+          const deliveredStatus = await afterAck.json();
+          if (!afterAck.ok || deliveredStatus.delivered !== true)
+            throw new Error("Phone page was not able to confirm TV delivery");
+          const afterDeliveryTake = await fetch(base + "/api/take", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ phoneToken: session.phoneToken, tvSecret: session.tvSecret })
+          });
+          const deliveredAgain = await afterDeliveryTake.json();
+          if (!afterDeliveryTake.ok || deliveredAgain.delivered !== true || deliveredAgain.subscription)
+            throw new Error("Acknowledged QR session did not close safely");
+          console.log("QR relay round-trip passed: submit, retry-safe receive, TV acknowledgement and phone delivery confirmation.");
           NODE
       - name: Verify Watch Party create, join and playback synchronization
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
