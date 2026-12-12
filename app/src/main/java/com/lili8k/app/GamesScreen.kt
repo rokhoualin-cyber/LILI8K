@@ -424,7 +424,7 @@ fun GamesScreen(onBack: () -> Unit) {
                     "differences" -> DifferenceGame()
                     "shapes" -> WordPuzzleGame(title = "الأشكال والألوان", prompt = "أي شكل له أربعة أضلاع متساوية؟", choices = listOf("دائرة", "مربع", "مثلث", "بيضاوي"), correct = 1)
                     "math" -> WordPuzzleGame(title = "الحساب والذكاء", prompt = "كم يساوي 12 + 8 × 2؟", choices = listOf("40", "28", "32", "24"), correct = 1)
-                    "kids" -> WordPuzzleGame(title = "ألعاب الأطفال", prompt = "أيّ هذه الحيوانات يقول مواء؟", choices = listOf("الكلب", "القطة", "الحصان", "البقرة"), correct = 1)
+                    "kids" -> KidsLearningGame()
                     else -> FamilyGame()
                 }
             }
@@ -1269,6 +1269,93 @@ private fun FamilyGame() {
             }
             if (answered) Text(if (selected == questions[questionIndex].third) "إجابة صحيحة!" else "الإجابة الصحيحة: ${questions[questionIndex].second[questions[questionIndex].third]}",
                 color = if (selected == questions[questionIndex].third) Color(0xFF75E3A8) else GameGold, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+
+@Composable
+private fun KidsLearningGame() {
+    val questions = remember {
+        listOf(
+            Triple("ما لون السماء في يوم صافٍ؟", listOf("أخضر", "أزرق", "أحمر", "أسود"), 1),
+            Triple("أي حيوان يقول مواء؟", listOf("القطة", "الكلب", "الحصان", "البقرة"), 0),
+            Triple("كم عدد أرجل العنكبوت؟", listOf("أربع", "ست", "ثمان", "عشر"), 2),
+            Triple("أي شكل له ثلاثة أضلاع؟", listOf("مربع", "دائرة", "مثلث", "مستطيل"), 2),
+            Triple("ما الحرف الأول من كلمة أسد؟", listOf("ب", "أ", "س", "د"), 1),
+            Triple("أي فاكهة لونها أصفر غالباً؟", listOf("موز", "فراولة", "عنب", "كرز"), 0),
+            Triple("كم يساوي 2 + 2؟", listOf("3", "4", "5", "6"), 1),
+            Triple("أي حيوان يعيش في الماء؟", listOf("جمل", "دلفين", "أسد", "أرنب"), 1),
+            Triple("ماذا نستخدم للرؤية؟", listOf("الأذن", "الأنف", "العين", "اليد"), 2),
+            Triple("أي واحد من هذه كوكب؟", listOf("القمر", "المريخ", "الشمس", "السحاب"), 1)
+        )
+    }
+    var index by remember { mutableIntStateOf(0) }
+    var selected by remember { mutableIntStateOf(-1) }
+    var answered by remember { mutableStateOf(false) }
+    var score by remember { mutableIntStateOf(0) }
+    var finished by remember { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxSize().background(GamePanel, RoundedCornerShape(16.dp)).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("أكاديمية الأطفال", color = GameGold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text("تعلم والعب: 10 أسئلة في الحروف والأرقام والحيوانات والألوان.", color = GameWhite.copy(alpha = .82f))
+        if (finished) {
+            Text("أحسنت! انتهت الجولة 🎉", color = Color(0xFF75E3A8), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("نتيجتك: $score / ${questions.size}", color = GameWhite, fontSize = 20.sp)
+            Text(
+                when {
+                    score == questions.size -> "ممتاز! إجابات كاملة."
+                    score >= 7 -> "رائع! واصل التعلم."
+                    score >= 4 -> "عمل جيد، حاول مرة أخرى."
+                    else -> "لا بأس، أعد الجولة وتعلم من الإجابات."
+                },
+                color = GameGold, fontWeight = FontWeight.Bold
+            )
+            GameActionButton("إعادة اللعب") { index = 0; selected = -1; answered = false; score = 0; finished = false }
+        } else {
+            val question = questions[index]
+            Text("السؤال ${index + 1} / ${questions.size}     النقاط: $score", color = GameGold, fontWeight = FontWeight.Bold)
+            LinearProgressIndicator(progress = { (index + if (answered) 1 else 0).toFloat() / questions.size }, modifier = Modifier.fillMaxWidth(), color = GameGold)
+            Text(question.first, color = GameWhite, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            question.second.forEachIndexed { answerIndex, answer ->
+                val isCorrect = answerIndex == question.third
+                val isSelected = answerIndex == selected
+                val fill = when {
+                    answered && isCorrect -> Color(0xFF176B43)
+                    answered && isSelected -> Color(0xFF8A3030)
+                    isSelected -> Color(0xFF315F9D)
+                    else -> GameBg
+                }
+                Row(
+                    Modifier.fillMaxWidth().background(fill, RoundedCornerShape(10.dp))
+                        .border(if (isSelected || (answered && isCorrect)) 2.dp else 1.dp,
+                            if (answered && isCorrect) Color(0xFF75E3A8) else if (isSelected) GameGold else Color.White.copy(alpha = .12f),
+                            RoundedCornerShape(10.dp))
+                        .tvRemoteFocus("JEUX").clickable(enabled = !answered) { selected = answerIndex }
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("${listOf("A", "B", "C", "D")[answerIndex]}  ·  $answer", color = GameWhite, fontSize = 16.sp)
+                }
+            }
+            if (answered) {
+                Text(
+                    if (selected == question.third) "إجابة صحيحة! أحسنت." else "الإجابة الصحيحة: ${question.second[question.third]}",
+                    color = if (selected == question.third) Color(0xFF75E3A8) else GameGold,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            GameActionButton(if (answered) "السؤال التالي" else "تأكيد الإجابة") {
+                if (!answered && selected >= 0) {
+                    if (selected == question.third) score++
+                    answered = true
+                } else if (answered) {
+                    if (index == questions.lastIndex) finished = true
+                    else { index++; selected = -1; answered = false }
+                }
+            }
         }
     }
 }
