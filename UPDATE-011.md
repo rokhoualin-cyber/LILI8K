@@ -134,3 +134,26 @@ Do not mark Update 011 complete, publish a release, or promise a final APK until
 - Une rangée sans résultats affiche un message explicite au lieu de disparaître silencieusement. Cela restaure la structure, mais ne crée pas de films/séries dans un abonnement qui n'en fournit pas.
 - Le test du quiz attend maintenant 40 questions, conformément au contenu.
 - Limite connue : la bibliothèque de fonds d'écran contient encore seulement quatre URL cinématographiques. La demande de 70–100 images 4K locales/vérifiées, le choix de rotation 30/60 secondes et les bibliothèques séparées pour Réglages/Films/Séries restent à implémenter et vérifier. Aucune prétention de 4K ou de 100 images n'est faite.
+
+
+## Audit final de navigation TV — 12 décembre 2026
+
+### Défauts confirmés dans le code
+- Le paramètre `platforms` était transmis à `HomeMovieFeed`, mais n'était jamais rendu : la rangée de raccourcis plateformes était donc absente malgré les données et les callbacks présents.
+- Les éléments de la navigation principale avaient un indicateur de focus partiel, mais les autres contrôles de l'accueil et les onglets Réglages n'avaient pas de repère visuel de télécommande suffisamment distinct.
+- Le navigateur de chaînes interceptait les flèches haut/bas et Entrée au niveau de toute la colonne. Cela empêchait la navigation de focus native vers les filtres, le retour et les autres contrôles ; le surlignage bleu simulé ne représentait pas le vrai focus Android.
+- Les fonds d'écran du dépôt ne sont pas des fichiers image locaux ; la bibliothèque d'accueil contient toujours quatre URL distantes.
+
+### Corrections appliquées sur `update-011-complete`
+- La rangée **MES PLATEFORMES** est maintenant réellement rendue sous le héros, en raccourcis compacts logo-only ; elle utilise les marques officielles via le chargeur SVG et conserve un glyphe de secours si l'image échoue. La sélection ouvre le filtre de catalogue de la plateforme dans les abonnements de l'utilisateur, sans prétendre connecter un compte tiers.
+- Le focus de télécommande est maintenant signalé par un anneau doré épais et un fond doré doux sur les éléments principaux : navigation supérieure, menu des rubriques, réglages, raccourcis plateformes, bouton héros, en-têtes et éléments des rangées d'accueil.
+- Les onglets Réglages affichent un anneau doré distinct quand ils reçoivent le focus ; l'onglet actif garde en plus son état de sélection.
+- Le navigateur ne bloque plus globalement les flèches directionnelles et Entrée. Il laisse Android Compose déplacer le focus entre retour, filtres, champs et éléments de catalogue ; chaque ligne de contenu affiche son propre anneau doré lorsqu'elle reçoit réellement le focus.
+- Le premier élément de navigation de l'accueil reçoit le focus initial à l'ouverture.
+
+### Limites et contrôles encore ouverts
+- Le focus doré est implémenté dans le code, mais son rendu et les déplacements entre toutes les zones doivent encore être testés avec une vraie télécommande Android TV/box.
+- Les autres boutons internes aux écrans (lecteur, formulaires, jeux, Centre islamique et fenêtres de dialogue) n'ont pas tous encore un style de focus doré unifié ; ils restent à vérifier et harmoniser avant clôture.
+- La bibliothèque demandée de 70–100 fonds 4K locaux/vérifiés, le choix 30/60 secondes et les bibliothèques séparées pour Accueil/Réglages/Films/Séries ne sont pas réalisés.
+- Les contenus « Nouveau », « Trending » et genres sont limités aux libellés réellement fournis par les playlists ; sans métadonnées fiables, les rangées restent vides avec un message explicite.
+- Les contrôles de compilation, tests, APK signé, installation et lecture réelle sur appareil doivent réussir sur le dernier commit avant livraison. Aucun test physique Android TV n'est revendiqué.
