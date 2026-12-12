@@ -101,16 +101,15 @@ private fun LiliHome() {
         ImageLoader.Builder(context).components { add(SvgDecoder.Factory()) }.build()
     }
     val sections = listOf("HOME", "LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY")
-    var navigationStack by remember { mutableStateOf(listOf("HOME")) }
+    var navigationStack by remember { mutableStateOf(listOf(LILI_HOME_ROUTE)) }
     val selected = navigationStack.last()
     var selectedPlatform by remember { mutableStateOf<String?>(null) }
     val navigateTo: (String) -> Unit = { destination ->
-        if (navigationStack.lastOrNull() != destination) navigationStack = navigationStack + destination
+        navigationStack = pushAppRoute(navigationStack, destination)
     }
     val goBack: () -> Unit = {
         if (selectedPlatform != null) selectedPlatform = null
-        else if (navigationStack.size > 1) navigationStack = navigationStack.dropLast(1)
-        else navigationStack = listOf("HOME")
+        else navigationStack = popAppRoute(navigationStack)
     }
     var intro by remember { mutableStateOf(true) }
     BackHandler(enabled = !intro) { goBack() }
