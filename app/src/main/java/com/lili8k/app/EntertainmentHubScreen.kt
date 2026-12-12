@@ -25,10 +25,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -46,6 +48,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -63,7 +67,8 @@ internal data class EntertainmentEntry(
     val subtitle: String,
     val summary: String,
     val imageUrl: String?,
-    val url: String
+    val url: String,
+    val previewUrl: String? = null
 )
 
 internal data class EntertainmentQuizQuestion(
@@ -123,6 +128,9 @@ internal fun isEntertainmentQuizAnswerCorrect(questionIndex: Int, answerIndex: I
 fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val previewPlayer = remember(context) { ExoPlayer.Builder(context).build() }
+    var activePreview by remember { mutableStateOf("") }
+    DisposableEffect(previewPlayer) { onDispose { previewPlayer.release() } }
     val tabs = listOf("CULTURE", "PLANÈTE", "LIVRES", "MUSIQUE", "ACTUALITÉS", "ENFANTS", "QUIZ")
     var tab by remember(initialTab) { mutableStateOf(initialTab) }
     var query by remember { mutableStateOf("") }
@@ -204,6 +212,13 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
         }
         Text("Apprendre, lire, écouter et jouer — un espace de découverte pour toute la famille.",
             color = HubMuted, fontSize = 11.sp)
+        if (tab == "MUSIQUE" && activePreview.isNotBlank()) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF123B32)).padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("APERÇU : $activePreview", color = HubText, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                Button(onClick = { previewPlayer.pause(); activePreview = "" }, modifier = Modifier.tvRemoteFocus(tab)) { Text("ARRÊTER") }
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             tabs.forEach { item ->
                 Box(
@@ -314,7 +329,9 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
                             .background(Color.White.copy(alpha = .065f))
                             .tvRemoteFocus(tab).clickable {
-                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(entry.url))) }
+                                if (tab != "MUSIQUE" || entry.previewUrl.isNullOrBlank()) {
+                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(entry.url))) }
+                                }
                             }.padding(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(11.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -328,6 +345,18 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                             Text(entry.title, color = HubText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             if (entry.subtitle.isNotBlank()) Text(entry.subtitle, color = HubAccent, fontSize = 10.sp)
                             if (entry.summary.isNotBlank()) Text(entry.summary, color = HubMuted, fontSize = 10.sp, maxLines = 3)
+                            if (tab == "MUSIQUE" && !entry.previewUrl.isNullOrBlank()) {
+                                Button(modifier = Modifier.tvRemoteFocus(tab), onClick = {
+                                    runCatching {
+                                        previewPlayer.setMediaItem(MediaItem.fromUri(entry.previewUrl))
+                                        previewPlayer.prepare()
+                                        previewPlayer.playWhenReady = true
+                                        activePreview = entry.title
+                                    }
+                                }, colors = ButtonDefaults.buttonColors(containerColor = HubAccent)) {
+                                    Text(if (activePreview == entry.title) "ÉCOUTE EN COURS" else "ÉCOUTER L’EXTRAIT (30 S)")
+                                }
+                            }
                             Text("OUVRIR LA SOURCE  ↗", color = HubAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -399,9 +428,11 @@ private fun searchEntertainmentMusic(query: String): List<EntertainmentEntry> {
         val album = item.optString("collectionName")
         val artwork = item.optString("artworkUrl100").takeIf { it.startsWith("https://") }
         val link = item.optString("trackViewUrl").takeIf { it.startsWith("https://") } ?: return@mapNotNull null
+        val preview = item.optString("previewUrl").takeIf { it.startsWith("https://") }
         EntertainmentEntry(title, listOf(artist, album).filter { it.isNotBlank() }.joinToString(" · "),
-            "Fiche musicale issue du catalogue iTunes. L'écoute et l'achat dépendent du service officiel.",
-            artwork, link)
+            if (preview != null) "Extrait officiel de 30 secondes disponible. Le morceau complet reste sur le service du titulaire des droits."
+            else "Fiche musicale officielle. Aucun extrait n’est fourni pour ce titre.",
+            artwork, link, preview)
     }
 }
 
