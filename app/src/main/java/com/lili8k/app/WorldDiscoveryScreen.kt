@@ -252,7 +252,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
     ) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("‹  RETOUR", color = WorldAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                Text("←  RETOUR", color = WorldAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.tvRemoteFocus("WORLD").clickable { onBack() }.padding(vertical = 8.dp))
                 Spacer(Modifier.width(18.dp))
                 Text("LILI8K WORLD", color = WorldText, fontSize = 21.sp,
