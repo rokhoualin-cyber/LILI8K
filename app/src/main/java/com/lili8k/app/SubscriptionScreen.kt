@@ -310,7 +310,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }
             },
             confirmButton = {
-                TextButton( modifier = Modifier.tvRemoteFocus(),onClick = {
+                TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = {
                     if (backupPassword.length >= 10) {
                         showBackupPasswordDialog = false
                         backupLauncher.launch("LILI8K-sauvegarde.lili8k")
@@ -318,7 +318,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }) { Text("CHIFFRER ET ENREGISTRER") }
             },
             dismissButton = {
-                TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { showBackupPasswordDialog = false; backupPassword = "" }) { Text("ANNULER") }
+                TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { showBackupPasswordDialog = false; backupPassword = "" }) { Text("ANNULER") }
             }
         )
     }
@@ -336,7 +336,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 )
             },
             confirmButton = {
-                TextButton( modifier = Modifier.tvRemoteFocus(),onClick = {
+                TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = {
                     runCatching {
                         val plain = BackupCrypto.decrypt(pendingEncryptedRestore ?: error("Fichier manquant."), restorePassword.toCharArray())
                         subscriptions = restoreLiliBackup(context, plain)
@@ -358,7 +358,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }) { Text("DÉCHIFFRER ET RESTAURER") }
             },
             dismissButton = {
-                TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { showRestorePasswordDialog = false; restorePassword = ""; pendingEncryptedRestore = null }) { Text("ANNULER") }
+                TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { showRestorePasswordDialog = false; restorePassword = ""; pendingEncryptedRestore = null }) { Text("ANNULER") }
             }
         )
     }
@@ -367,19 +367,19 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         AlertDialog(onDismissRequest = { showClearFavoritesConfirm = false },
             title = { Text(settingsCopy(language, "EFFACER LES FAVORIS ?")) },
             text = { Text("$favoritesCount " + settingsCopy(language, "Les favoris seront supprimés.")) },
-            confirmButton = { TextButton( modifier = Modifier.tvRemoteFocus(),onClick = {
+            confirmButton = { TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = {
                 context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE).edit().clear().apply()
                 favoritesCount = 0
                 showClearFavoritesConfirm = false
                 message = "Favoris effacés."
             }) { Text(settingsCopy(language, "EFFACER"), color = SettingsRed) } },
-            dismissButton = { TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { showClearFavoritesConfirm = false }) { Text(settingsCopy(language, "ANNULER")) } })
+            dismissButton = { TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { showClearFavoritesConfirm = false }) { Text(settingsCopy(language, "ANNULER")) } })
     }
     if (showResetSettingsConfirm) {
         AlertDialog(onDismissRequest = { showResetSettingsConfirm = false },
             title = { Text(settingsCopy(language, "RÉINITIALISER LES PARAMÈTRES ?")) },
             text = { Text(settingsCopy(language, "Les préférences de langue, apparence, lecteur et contrôle parental seront réinitialisées. Abonnements, favoris et historique seront conservés.")) },
-            confirmButton = { TextButton( modifier = Modifier.tvRemoteFocus(),onClick = {
+            confirmButton = { TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = {
                 context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE).edit().clear().apply()
                 context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).edit().clear().apply()
                 context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).edit().clear().apply()
@@ -390,7 +390,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 parentalMessage = "Paramètres réinitialisés. Abonnements et favoris conservés."
                 showResetSettingsConfirm = false
             }) { Text(settingsCopy(language, "RÉINITIALISER"), color = Color(0xFFFF8A8A)) } },
-            dismissButton = { TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { showResetSettingsConfirm = false }) { Text(settingsCopy(language, "ANNULER")) } })
+            dismissButton = { TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { showResetSettingsConfirm = false }) { Text(settingsCopy(language, "ANNULER")) } })
     }
     if (showClearHistoryConfirm) {
         AlertDialog(
@@ -398,7 +398,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             title = { Text(settingsCopy(language, "EFFACER L'HISTORIQUE ?")) },
             text = { Text("Les positions de reprise de $playbackHistoryCount film(s) ou épisode(s) seront supprimées. " + settingsCopy(language, "Cette action est irréversible.")) },
             confirmButton = {
-                TextButton( modifier = Modifier.tvRemoteFocus(),onClick = {
+                TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = {
                     context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
                         .edit().clear().apply()
                     playbackHistoryCount = 0
@@ -407,7 +407,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }) { Text(settingsCopy(language, "EFFACER"), color = Color(0xFFFF8A8A)) }
             },
             dismissButton = {
-                TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { showClearHistoryConfirm = false }) { Text(settingsCopy(language, "ANNULER")) }
+                TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { showClearHistoryConfirm = false }) { Text(settingsCopy(language, "ANNULER")) }
             }
         )
     }
@@ -418,7 +418,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             title = { Text(settingsCopy(language, "CONFIRMER LA SUPPRESSION ?")) },
             text = { Text(settingsCopy(language, "Voulez-vous vraiment supprimer ") + target.name + " ? " + settingsCopy(language, "Cette action est irréversible.")) },
             confirmButton = {
-                TextButton( modifier = Modifier.tvRemoteFocus(),onClick = {
+                TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = {
                     val wasActive = activeSubscriptionKey == subscriptionKey(target) ||
                         (activeSubscriptionKey.isBlank() && activeServer == target.server)
                     subscriptions = subscriptions.filterNot { it == target }
@@ -439,7 +439,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     message = "Abonnement supprimé."
                 }) { Text(settingsCopy(language, "SUPPRIMER"), color = Color(0xFFFF8A8A)) }
             },
-            dismissButton = { TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { pendingDeleteSubscription = null }) { Text(settingsCopy(language, "ANNULER")) } }
+            dismissButton = { TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { pendingDeleteSubscription = null }) { Text(settingsCopy(language, "ANNULER")) } }
         )
     }
     CompositionLocalProvider(LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
@@ -485,7 +485,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         Text("PARAMÈTRES", color = SettingsWhite, fontSize = 23.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 1.sp)
                         Text("Personnalisez votre expérience", color = SettingsAmethyst, fontSize = 11.sp)
                     }
-                    TextButton( modifier = Modifier.tvRemoteFocus(),onClick = onBack) {
+                    TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = onBack) {
                         Text("RETOUR", color = SettingsRoyalBlue, fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                     }
                 }
@@ -507,8 +507,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                     if (focused) SettingsGold else Color.Transparent,
                                     CircleShape
                                 )
-                                .onFocusChanged { focused = it.isFocused }.tvRemoteFocus().focusable()
-                                .tvRemoteFocus().clickable { settingsTab = key }.padding(horizontal = 5.dp, vertical = 10.dp),
+                                .onFocusChanged { focused = it.isFocused }.tvRemoteFocus("SETTINGS").focusable()
+                                .tvRemoteFocus("SETTINGS").clickable { settingsTab = key }.padding(horizontal = 5.dp, vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
@@ -530,22 +530,22 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("M3U", "M3U8", "XTREAM", "STALKER").forEach { option ->
                 Surface(color = if (type == option) SettingsRoyalBlue else Color(0xFFE8EAF1),
-                    shape = RoundedCornerShape(20.dp), modifier = Modifier.tvRemoteFocus().clickable { type = option }) {
+                    shape = RoundedCornerShape(20.dp), modifier = Modifier.tvRemoteFocus("SETTINGS").clickable { type = option }) {
                     Text(option, color = if (type == option) Color(0xFFFFFFFF) else SettingsWhite, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp), fontSize = 12.sp)
                 }
             }
         }
-        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(settingsCopy(language, "Nom de l'abonnement")) }, trailingIcon = { Row { TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(name)) }) { Text("COPIER") }; TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { clipboardManager.getText()?.text?.let { name = it } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(value = server, onValueChange = { server = it }, label = { Text(if (type == "M3U" || type == "M3U8") "URL M3U / M3U8" else if (type == "XTREAM") "URL du serveur" else "URL du portail") }, trailingIcon = { Row { TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(server)) }) { Text("COPIER") }; TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { clipboardManager.getText()?.text?.let { server = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(settingsCopy(language, "Nom de l'abonnement")) }, trailingIcon = { Row { TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(name)) }) { Text("COPIER") }; TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { clipboardManager.getText()?.text?.let { name = it } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(value = server, onValueChange = { server = it }, label = { Text(if (type == "M3U" || type == "M3U8") "URL M3U / M3U8" else if (type == "XTREAM") "URL du serveur" else "URL du portail") }, trailingIcon = { Row { TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(server)) }) { Text("COPIER") }; TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { clipboardManager.getText()?.text?.let { server = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         if (type == "XTREAM") {
-            OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(settingsCopy(language, "Nom d'utilisateur")) }, trailingIcon = { Row { TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(username)) }) { Text("COPIER") }; TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { clipboardManager.getText()?.text?.let { username = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(settingsCopy(language, "Mot de passe")) }, visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { Row { TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(password)) }) { Text("COPIER") }; TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { clipboardManager.getText()?.text?.let { password = it.trim() } }) { Text("COLLER") }; TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { passwordVisible = !passwordVisible }) { Text(if (passwordVisible) "MASQUER" else "AFFICHER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(settingsCopy(language, "Nom d'utilisateur")) }, trailingIcon = { Row { TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(username)) }) { Text("COPIER") }; TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { clipboardManager.getText()?.text?.let { username = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(settingsCopy(language, "Mot de passe")) }, visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { Row { TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(password)) }) { Text("COPIER") }; TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { clipboardManager.getText()?.text?.let { password = it.trim() } }) { Text("COLLER") }; TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { passwordVisible = !passwordVisible }) { Text(if (passwordVisible) "MASQUER" else "AFFICHER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         }
         if (type == "STALKER") {
-            OutlinedTextField(value = mac, onValueChange = { mac = it }, label = { Text(settingsCopy(language, "Adresse MAC de l'appareil")) }, trailingIcon = { Row { TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(mac)) }) { Text("COPIER") }; TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { clipboardManager.getText()?.text?.let { mac = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = mac, onValueChange = { mac = it }, label = { Text(settingsCopy(language, "Adresse MAC de l'appareil")) }, trailingIcon = { Row { TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(mac)) }) { Text("COPIER") }; TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = { clipboardManager.getText()?.text?.let { mac = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         }
         if (type == "M3U" || type == "M3U8") {
-            Button( modifier = Modifier.tvRemoteFocus(),
+            Button( modifier = Modifier.tvRemoteFocus("SETTINGS"),
                 enabled = !isImporting && server.isNotBlank(),
                 onClick = {
                     isImporting = true
@@ -575,7 +575,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = SettingsRoyalBlue, contentColor = SettingsWhite)
             ) { Text(if (isImporting) "ANALYSE EN COURS…" else "TÉLÉCHARGER ET ANALYSER M3U") }
         }
-        Button( modifier = Modifier.tvRemoteFocus(),
+        Button( modifier = Modifier.tvRemoteFocus("SETTINGS"),
             enabled = !isTestingConnection && server.isNotBlank() && (type != "XTREAM" || (username.isNotBlank() && password.isNotBlank())) && (type != "STALKER" || mac.isNotBlank()),
             onClick = {
                 isTestingConnection = true
@@ -611,7 +611,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         if (connectionMessage.isNotBlank()) {
             Text(connectionMessage, color = if (connectionMessage.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsBlue, fontSize = 11.sp)
         }
-        Button( modifier = Modifier.tvRemoteFocus(),onClick = {
+        Button( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = {
             val validation = validateSubscriptionFields(type, name, server, username, password, mac)
             if (validation != null) {
                 message = validation
@@ -631,7 +631,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             Text(if (editingSubscriptionKey == null) "ENREGISTRER" else "ENREGISTRER LES MODIFICATIONS")
         }
         if (editingSubscriptionKey != null) {
-            TextButton( modifier = Modifier.tvRemoteFocus(),onClick = {
+            TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = {
                 name = ""; server = ""; username = ""; password = ""; mac = ""
                 type = "M3U"
                 editingSubscriptionKey = null
@@ -657,7 +657,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
             items(homeBackgroundImages.indices.toList()) { index ->
                 Column(
-                    Modifier.width(116.dp).tvRemoteFocus().clickable {
+                    Modifier.width(116.dp).tvRemoteFocus("SETTINGS").clickable {
                         selectedBackground = index
                         context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
                             .edit().putInt("background_index", index).apply()
@@ -701,7 +701,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingsSectionHeader(settingsCopy(language, "PARAMÈTRES DU LECTEUR"), SettingsRoyalBlue)
         Text("Vitesse : ${"%.2f".format(java.util.Locale.US, playbackSpeed)}×", color = SettingsWhite.copy(alpha = .75f), fontSize = 12.sp)
-        Slider( modifier = Modifier.tvRemoteFocus(),value = playbackSpeed, onValueChange = { playbackSpeed = it }, valueRange = 0.5f..2f, steps = 5,
+        Slider( modifier = Modifier.tvRemoteFocus("SETTINGS"),value = playbackSpeed, onValueChange = { playbackSpeed = it }, valueRange = 0.5f..2f, steps = 5,
             onValueChangeFinished = { context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).edit().putFloat("speed", playbackSpeed).apply() })
         Text(settingsCopy(language, "Langue audio préférée"), color = SettingsWhite.copy(alpha = .7f), fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -714,7 +714,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         }
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Text(settingsCopy(language, "Activer les sous-titres"), color = SettingsWhite, fontSize = 12.sp)
-            Switch( modifier = Modifier.tvRemoteFocus(),checked = subtitlesEnabled, onCheckedChange = {
+            Switch( modifier = Modifier.tvRemoteFocus("SETTINGS"),checked = subtitlesEnabled, onCheckedChange = {
                 subtitlesEnabled = it
                 context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE).edit().putBoolean("subtitles_enabled", it).apply()
             })
@@ -735,7 +735,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingsSectionHeader(settingsCopy(language, "TRANSFERT D'ABONNEMENT PAR QR"), SettingsRoyalBlue)
         Text(settingsCopy(language, "Ce QR est réservé à LILI8K : l’abonnement sera enregistré dans cette application uniquement."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
-        Button( modifier = Modifier.tvRemoteFocus(),
+        Button( modifier = Modifier.tvRemoteFocus("SETTINGS"),
             onClick = {
                 scope.launch {
                     try {
@@ -864,7 +864,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth()
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button( modifier = Modifier.tvRemoteFocus(),onClick = {
+            Button( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = {
                 val prefs = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
                 val savedHash = prefs.getString("pin_hash", "").orEmpty()
                 when {
@@ -880,7 +880,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }
             }) { Text(settingsCopy(language, "ENREGISTRER LE PIN")) }
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Switch( modifier = Modifier.tvRemoteFocus(),checked = parentalEnabled, onCheckedChange = { enabled ->
+                Switch( modifier = Modifier.tvRemoteFocus("SETTINGS"),checked = parentalEnabled, onCheckedChange = { enabled ->
                     val prefs = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
                     val savedHash = prefs.getString("pin_hash", "").orEmpty()
                     if (savedHash.isBlank()) {
@@ -908,14 +908,14 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingsSectionHeader(settingsCopy(language, "FAVORIS ET HISTORIQUE"), SettingsRoyalBlue)
         Text("$favoritesCount favori(s) enregistré(s).", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
-        OutlinedButton(onClick = { showClearFavoritesConfirm = true }, enabled = favoritesCount > 0, modifier = Modifier.fillMaxWidth().tvRemoteFocus()) { Text(settingsCopy(language, "EFFACER LES FAVORIS")) }
+        OutlinedButton(onClick = { showClearFavoritesConfirm = true }, enabled = favoritesCount > 0, modifier = Modifier.fillMaxWidth().tvRemoteFocus("SETTINGS")) { Text(settingsCopy(language, "EFFACER LES FAVORIS")) }
         SettingsSectionHeader(settingsCopy(language, "HISTORIQUE DE LECTURE"), SettingsPink)
         Text("$playbackHistoryCount position(s) de reprise enregistrée(s).", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedButton(
             onClick = { showClearHistoryConfirm = true },
             enabled = playbackHistoryCount > 0,
             modifier = Modifier.fillMaxWidth()
-        .tvRemoteFocus()) { Text(settingsCopy(language, "EFFACER L'HISTORIQUE DE LECTURE")) }
+        .tvRemoteFocus("SETTINGS")) { Text(settingsCopy(language, "EFFACER L'HISTORIQUE DE LECTURE")) }
                     }
                 }
                 if (settingsTab == "ABONNEMENTS") {
@@ -939,7 +939,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     }
                     Column {
                         Text(settingsCopy(language, "MODIFIER"), color = SettingsRoyalBlue, fontSize = 10.sp,
-                            modifier = Modifier.tvRemoteFocus().clickable {
+                            modifier = Modifier.tvRemoteFocus("SETTINGS").clickable {
                                 editingSubscriptionKey = subscriptionKey(item)
                                 name = item.name
                                 type = item.type
@@ -956,7 +956,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             (activeSubscriptionKey.isBlank() && activeServer == item.server)
                         Text(if (isSelectedSubscription) "ACTIF" else "UTILISER",
                             color = if (isSelectedSubscription) SettingsBlue else SettingsWhite,
-                            fontSize = 10.sp, modifier = Modifier.tvRemoteFocus().clickable {
+                            fontSize = 10.sp, modifier = Modifier.tvRemoteFocus("SETTINGS").clickable {
                                 if (!isSelectedSubscription) {
                                     activeServer = item.server
                                     activeSubscriptionKey = subscriptionKey(item)
@@ -968,7 +968,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                     .edit().putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
                             }.padding(6.dp))
                         Text(settingsCopy(language, "SUPPRIMER"), color = Color(0xFFFF8A8A), fontSize = 10.sp,
-                            modifier = Modifier.tvRemoteFocus().clickable { pendingDeleteSubscription = item }.padding(6.dp))
+                            modifier = Modifier.tvRemoteFocus("SETTINGS").clickable { pendingDeleteSubscription = item }.padding(6.dp))
                     }
                 }
             }
@@ -981,8 +981,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         SettingsSectionHeader(settingsCopy(language, "SAUVEGARDE ET RESTAURATION"), SettingsRoyalBlue)
         Text("Les sauvegardes sont chiffrées avec AES-GCM. Choisissez un mot de passe d’au moins 10 caractères et conservez-le séparément : il est indispensable pour restaurer le fichier. Les anciennes sauvegardes JSON non chiffrées restent lisibles.", color = SettingsWhite.copy(alpha = .75f), fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(onClick = { backupPassword = ""; showBackupPasswordDialog = true }, modifier = Modifier.weight(1f).tvRemoteFocus()) { Text(settingsCopy(language, "SAUVEGARDER")) }
-            OutlinedButton(onClick = { restoreLauncher.launch(arrayOf("application/json", "text/json")) }, modifier = Modifier.weight(1f).tvRemoteFocus()) { Text(settingsCopy(language, "RESTAURER")) }
+            Button(onClick = { backupPassword = ""; showBackupPasswordDialog = true }, modifier = Modifier.weight(1f).tvRemoteFocus("SETTINGS")) { Text(settingsCopy(language, "SAUVEGARDER")) }
+            OutlinedButton(onClick = { restoreLauncher.launch(arrayOf("application/json", "text/json")) }, modifier = Modifier.weight(1f).tvRemoteFocus("SETTINGS")) { Text(settingsCopy(language, "RESTAURER")) }
         }
         if (backupMessage.isNotBlank()) Text(backupMessage, color = if (backupMessage.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsBlue, fontSize = 11.sp)
         HorizontalDivider(color = Color(0xFFB9C1D0))
@@ -999,7 +999,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }
             },
             modifier = Modifier.fillMaxWidth()
-        .tvRemoteFocus()) {
+        .tvRemoteFocus("SETTINGS")) {
             Text(if (diagnosticsBusy) "DIAGNOSTIC EN COURS…" else settingsCopy(language, "ACTUALISER LE DIAGNOSTIC"))
         }
         SettingsSectionHeader(settingsCopy(language, "INFORMATIONS DE L'APPLICATION"), SettingsAmethyst)
@@ -1008,10 +1008,10 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         HorizontalDivider(color = Color(0xFFB9C1D0))
         SettingsSectionHeader(settingsCopy(language, "RÉINITIALISATION DES PARAMÈTRES"), SettingsRed)
         Text(settingsCopy(language, "Réinitialise les préférences sans supprimer abonnements, favoris ou historique."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
-        OutlinedButton(onClick = { showResetSettingsConfirm = true }, modifier = Modifier.fillMaxWidth().tvRemoteFocus()) { Text(settingsCopy(language, "RÉINITIALISER LES PARAMÈTRES")) }
+        OutlinedButton(onClick = { showResetSettingsConfirm = true }, modifier = Modifier.fillMaxWidth().tvRemoteFocus("SETTINGS")) { Text(settingsCopy(language, "RÉINITIALISER LES PARAMÈTRES")) }
                     }
                 }
-                TextButton( modifier = Modifier.tvRemoteFocus(),onClick = onBack) { Text(settingsCopy(language, "RETOUR À L'ACCUEIL"), color = SettingsBlue) }
+                TextButton( modifier = Modifier.tvRemoteFocus("SETTINGS"),onClick = onBack) { Text(settingsCopy(language, "RETOUR À L'ACCUEIL"), color = SettingsBlue) }
             }
         }
     }
