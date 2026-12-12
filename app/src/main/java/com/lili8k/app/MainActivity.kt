@@ -126,8 +126,16 @@ private fun LiliHome() {
     val backgrounds = remember { lili8kBackgroundPalettes() }
     LaunchedEffect(Unit) {
         backgroundImages = withContext(Dispatchers.IO) {
-            runCatching { loadWorldEpisodes().mapNotNull { it.imageUrl }.distinct() }
-                .getOrDefault(emptyList())
+            val subscribedArtwork = runCatching {
+                (loadHomeCatalog(context, "FILMS") + loadHomeCatalog(context, "SERIES"))
+                    .mapNotNull { channel -> channel.logo.takeIf { it.startsWith("http", ignoreCase = true) } }
+            }.getOrDefault(emptyList())
+            val seriesArtwork = runCatching {
+                loadWorldEpisodes().mapNotNull { it.imageUrl }
+            }.getOrDefault(emptyList())
+            (subscribedArtwork + seriesArtwork)
+                .filter { it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true) }
+                .distinct()
         }
         val savedIndex = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
             .getInt("background_index", 0)
@@ -194,7 +202,7 @@ private fun LiliHome() {
                 model = artworkUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().alpha(0.48f)
+                modifier = Modifier.fillMaxSize().alpha(0.62f)
             )
         }
         if (intro) {
