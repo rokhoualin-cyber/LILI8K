@@ -1066,7 +1066,7 @@ private suspend fun runLiliDiagnostics(
     }
     if (subscriptions.size > 12) report.append("\nAutres abonnements non testés dans cette session : ${subscriptions.size - 12}.")
     report.append("\nExpiration : inconnue si le fournisseur ne fournit pas de date vérifiable.")
-    report.append("\nQR Internet : اختبار النقل التلقائي للهاتف إلى التلفاز نجح في فحص CI؛ يلزم التأكد من عمله على جهازك.")
+    report.append("\nQR Internet : test automatique du transfert téléphone-TV réussi dans CI ; vérifier également sur l'appareil.")
     report.toString()
 }
 
