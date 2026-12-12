@@ -25,6 +25,14 @@ data class M3uImportResult(
 )
 
 object M3uImporter {
+    private data class CachedPlaylist(val result: M3uImportResult, val savedAtMillis: Long)
+    @Volatile private var cachedPlaylist: Pair<String, CachedPlaylist>? = null
+    private const val CACHE_TTL_MILLIS = 3 * 60 * 1000L
+
+    internal fun clearCache() {
+        cachedPlaylist = null
+    }
+
     internal fun normalizePlaylistUrl(playlistUrl: String): String {
         val normalized = playlistUrl.trim()
         val validation = validateSubscriptionFields("M3U", "Playlist", normalized, "", "", "")
@@ -46,15 +54,43 @@ object M3uImporter {
         }
     }
 
-    fun downloadAndParse(playlistUrl: String): M3uImportResult {
-        var currentUrl = normalizePlaylistUrl(playlistUrl)
+    fun downloadAndParse(playlistUrl: String, forceRefresh: Boolean = false): M3uImportResult {
+        val normalizedUrl = normalizePlaylistUrl(playlistUrl)
+        val cached = cachedPlaylist
+        if (!forceRefresh && cached?.first == normalizedUrl &&
+            System.currentTimeMillis() - cached.second.savedAtMillis < CACHE_TTL_MILLIS
+        ) return cached.second.result
+
+        var lastTemporaryError: IllegalStateException? = null
+        for (attempt in 0..2) {
+            try {
+                val result = downloadAndParseOnce(normalizedUrl)
+                cachedPlaylist = normalizedUrl to CachedPlaylist(result, System.currentTimeMillis())
+                return result
+            } catch (error: IllegalStateException) {
+                val temporary = error.message.orEmpty().contains("HTTP 502") ||
+                    error.message.orEmpty().contains("HTTP 503") ||
+                    error.message.orEmpty().contains("HTTP 504")
+                if (!temporary) throw error
+                lastTemporaryError = error
+                if (attempt < 2) Thread.sleep(1000L * (attempt + 1))
+            }
+        }
+        if (cached?.first == normalizedUrl) return cached.second.result
+        throw lastTemporaryError ?: IllegalStateException("Le serveur IPTV est temporairement indisponible.")
+    }
+
+    private fun downloadAndParseOnce(playlistUrl: String): M3uImportResult {
+        var currentUrl = playlistUrl
         var redirects = 0
         while (true) {
             val connection = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 30000
                 readTimeout = 20000
                 requestMethod = "GET"
-                setRequestProperty("User-Agent", "LILI8K/0.3 Android")
+                setRequestProperty("User-Agent", "LILI8K/0.4 Android")
+                setRequestProperty("Accept", "application/x-mpegURL, audio/x-mpegurl, application/vnd.apple.mpegurl, */*")
+                setRequestProperty("Connection", "close")
                 instanceFollowRedirects = false
             }
             try {
