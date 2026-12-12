@@ -21,4 +21,9 @@ class ScreensaverPolicyTest {
     @Test fun doesNotShowWhenActivityIsUnavailable() {
         assertFalse(shouldShowLiliScreensaver(intro = false, playbackActive = false, idleMillis = 0L))
     }
+    @Test fun screensaverHasItsOwnWallpaperCatalogue() {
+        assertTrue(lili8kScreensaverBackgroundImages().isNotEmpty())
+        assertFalse(lili8kScreensaverBackgroundImages() == lili8kHomeBackgroundImages())
+    }
+
 }
