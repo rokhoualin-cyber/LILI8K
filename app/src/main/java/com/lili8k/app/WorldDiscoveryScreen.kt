@@ -67,20 +67,8 @@ private val WorldAccent = Color(0xFF4B8DFF)
 private val WorldText = Color(0xFFF1F5FA)
 private val worldPrimaryTabs = listOf("CHAÎNES", "FILMS", "SÉRIES", "ÉPISODES", "FAVORIS", "SOURCES")
 
-/** Apply the same parental-content policy to global discovery results and saved items. */
-internal fun filterWorldAdultContent(entries: List<WorldEntry>, blockAdult: Boolean): List<WorldEntry> {
-    if (!blockAdult) return entries
-    return entries.filterNot { entry ->
-        isAdultContent(
-            M3uChannel(
-                name = entry.title,
-                streamUrl = entry.actionUrl,
-                group = entry.kind + " " + entry.details + " " + entry.summary,
-                logo = entry.imageUrl.orEmpty()
-            )
-        )
-    }
-}
+/** Keep every discovery result visible; PIN protection is applied at playback time. */
+internal fun filterWorldAdultContent(entries: List<WorldEntry>, blockAdult: Boolean): List<WorldEntry> = entries
 
 private fun worldPrimaryTab(tab: String): String = when (tab) {
     "ARABES", "FRANÇAIS", "MONDE" -> "CHAÎNES"
