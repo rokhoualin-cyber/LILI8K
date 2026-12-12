@@ -30,16 +30,25 @@ class HomeFeedCatalogTest {
         val film = M3uChannel("The Matrix", "https://example.com/matrix", "Sci-Fi", "")
         val series = M3uChannel("A Series", "https://example.com/series", "Drama", "")
         val rows = buildHomeFeedSections(emptyList(), listOf(film), listOf(series))
-        assertTrue(rows.first { it.title == "TRENDING" }.channels.isEmpty())
-        assertTrue(rows.first { it.title == "NEW MOVIE" }.channels.isEmpty())
-        assertTrue(rows.first { it.title == "NEW SERIES" }.channels.isEmpty())
+        assertTrue(rows.first { it.title == "TRENDING NOW" }.channels.isEmpty())
+        assertTrue(rows.first { it.title == "NOUVEAU FILM" }.channels.isEmpty())
+        assertTrue(rows.first { it.title == "NOUVELLE SÉRIE" }.channels.isEmpty())
         assertEquals(listOf(film), rows.first { it.title == "SÉLECTION DE FILMS" }.channels)
+    }
+
+    @Test
+    fun placesMovieBoxStyleFeaturedRowsBeforeGenreRows() {
+        val rows = buildHomeFeedSections(emptyList(), emptyList(), emptyList())
+        val titles = rows.map { it.title }
+        assertTrue(titles.indexOf("NOUVEAU FILM") < titles.indexOf("NOUVELLE SÉRIE"))
+        assertTrue(titles.indexOf("NOUVELLE SÉRIE") < titles.indexOf("TRENDING NOW"))
+        assertTrue(titles.indexOf("TRENDING NOW") < titles.indexOf("SÉLECTION DE FILMS"))
     }
 
     @Test
     fun keepsRowsVisibleWhenSourceHasNoMatchingMetadata() {
         val rows = buildHomeFeedSections(emptyList(), emptyList(), emptyList())
-        assertTrue(rows.any { it.title == "TRENDING" && it.channels.isEmpty() })
+        assertTrue(rows.any { it.title == "TRENDING NOW" && it.channels.isEmpty() })
         assertTrue(rows.any { it.title == "AFRICA EN SÉANCE" && it.channels.isEmpty() })
     }
 }
