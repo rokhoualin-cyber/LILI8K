@@ -48,6 +48,9 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.io.StringReader
+import android.util.Xml
+import org.xmlpull.v1.XmlPullParser
 
 private val HubBackground = Color(0xFF07101F)
 private val HubAccent = Color(0xFF4B8DFF)
@@ -89,7 +92,7 @@ internal fun isEntertainmentQuizAnswerCorrect(questionIndex: Int, answerIndex: I
 fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val tabs = listOf("CULTURE", "LIVRES", "MUSIQUE", "ENFANTS", "QUIZ")
+    val tabs = listOf("CULTURE", "LIVRES", "MUSIQUE", "ACTUALITÉS", "ENFANTS", "QUIZ")
     var tab by remember(initialTab) { mutableStateOf(initialTab) }
     var query by remember { mutableStateOf("") }
     var entries by remember { mutableStateOf<List<EntertainmentEntry>>(emptyList()) }
@@ -116,6 +119,7 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                     when (selectedTab) {
                         "LIVRES" -> searchEntertainmentBooks(searchTerm)
                         "MUSIQUE" -> searchEntertainmentMusic(searchTerm)
+                        "ACTUALITÉS" -> searchEntertainmentNews(searchTerm)
                         "ENFANTS" -> searchEntertainmentWiki(searchTerm, "fr.vikidia.org")
                         else -> searchEntertainmentWiki(searchTerm, "fr.wikipedia.org")
                     }
@@ -230,6 +234,7 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                 label = { Text(when (tab) {
                     "LIVRES" -> "Titre ou auteur"
                     "MUSIQUE" -> "Artiste ou morceau"
+                    "ACTUALITÉS" -> "Sujet, pays ou événement"
                     "ENFANTS" -> "Sujet éducatif"
                     else -> "Histoire, science, pays, personnage…"
                 }, color = HubMuted) },
@@ -249,11 +254,12 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                 Text(when (tab) {
                     "LIVRES" -> "Explorez les livres et découvrez leurs auteurs."
                     "MUSIQUE" -> "Recherchez des artistes et ouvrez leurs pages musicales officielles."
+                    "ACTUALITÉS" -> "Recherchez les dernières actualités publiées par des médias accessibles via Google Actualités."
                     "ENFANTS" -> "Découvrez des articles éducatifs adaptés à la jeunesse via Vikidia."
                     else -> "Explorez les connaissances, les sciences, l'histoire et les cultures du monde."
                 }, color = HubMuted, fontSize = 12.sp)
             }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 items(entries) { entry ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
@@ -348,4 +354,61 @@ private fun searchEntertainmentMusic(query: String): List<EntertainmentEntry> {
             "Fiche musicale issue du catalogue iTunes. L'écoute et l'achat dépendent du service officiel.",
             artwork, link)
     }
+}
+
+private fun searchEntertainmentNews(query: String): List<EntertainmentEntry> {
+    val url = "https://news.google.com/rss/search?q=${entertainmentEncode(query)}&hl=fr&gl=FR&ceid=FR:fr"
+    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 12000
+        readTimeout = 18000
+        setRequestProperty("Accept", "application/rss+xml, application/xml, text/xml")
+        setRequestProperty("User-Agent", "LILI8K-Entertainment/1.0 (Android)")
+    }
+    val xml = try {
+        val code = connection.responseCode
+        check(code in 200..299) { "HTTP $code" }
+        connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }.also {
+            check(it.length <= 3_000_000) { "Réponse trop volumineuse" }
+        }
+    } finally {
+        connection.disconnect()
+    }
+    val parser = Xml.newPullParser()
+    parser.setInput(StringReader(xml))
+    val entries = mutableListOf<EntertainmentEntry>()
+    var event = parser.eventType
+    while (event != XmlPullParser.END_DOCUMENT && entries.size < 20) {
+        if (event == XmlPullParser.START_TAG && parser.name == "item") {
+            var title = ""
+            var link = ""
+            var description = ""
+            var date = ""
+            var inside = true
+            while (inside && parser.next() != XmlPullParser.END_DOCUMENT) {
+                if (parser.eventType == XmlPullParser.START_TAG) {
+                    when (parser.name) {
+                        "title" -> title = parser.nextText()
+                        "link" -> link = parser.nextText()
+                        "description" -> description = parser.nextText()
+                        "pubDate" -> date = parser.nextText()
+                    }
+                } else if (parser.eventType == XmlPullParser.END_TAG && parser.name == "item") {
+                    inside = false
+                }
+            }
+            if (title.isNotBlank() && link.startsWith("https://")) {
+                entries += EntertainmentEntry(
+                    title = title,
+                    subtitle = date,
+                    summary = description.replace(Regex("<[^>]*>"), " ").replace("&amp;", "&")
+                        .replace("&quot;", "\"").take(240),
+                    imageUrl = null,
+                    url = link
+                )
+            }
+        }
+        event = parser.next()
+    }
+    return entries
 }
