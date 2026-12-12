@@ -32,6 +32,11 @@ class SubscriptionExpiryTest {
     }
 
     @Test
+    fun overflowingEpochSecondsAreTreatedAsUnknownRatherThanExpired() {
+        assertFalse(isKnownSubscriptionExpired(Long.MAX_VALUE.toString(), 1_800_000_000_000L))
+    }
+
+    @Test
     fun pastCalendarDateIsExpiredAndCurrentDateRemainsValidUntilEndOfDay() {
         val format = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val today = format.format(java.util.Date())
