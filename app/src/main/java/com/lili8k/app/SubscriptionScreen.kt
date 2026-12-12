@@ -866,8 +866,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         }
         if (qrMessage.isNotBlank()) Text(qrMessage, color = SettingsBlue, fontSize = 10.sp)
 
-        SettingsSectionHeader(settingsCopy(language, "CONTRÔLE PARENTAL"), SettingsAmethyst)
-        Text(settingsCopy(language, "Bloquez les chaînes identifiées comme contenu adulte."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
+        SettingsSectionHeader("CODE PIN POUR CONTENU ADULTE", SettingsAmethyst)
+        Text("Tout le contenu reste visible. Le code PIN est demandé uniquement lorsqu'un contenu adulte est ouvert.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedTextField(
             value = parentalPin,
             onValueChange = { parentalPin = it.filter(Char::isDigit).take(8) },
@@ -900,26 +900,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     }
                 }
             }) { Text(settingsCopy(language, "ENREGISTRER LE PIN")) }
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Switch( modifier = Modifier.tvRemoteFocus("SETTINGS"),checked = parentalEnabled, onCheckedChange = { enabled ->
-                    val prefs = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
-                    val savedHash = prefs.getString("pin_hash", "").orEmpty()
-                    if (savedHash.isBlank()) {
-                        parentalMessage = "Enregistrez d'abord un code PIN."
-                    } else if (parentalPin.length < 4 || !verifyParentalPin(parentalPin, savedHash)) {
-                        parentalMessage = "Code PIN incorrect."
-                    } else {
-                        if (!savedHash.startsWith("pbkdf2-sha1" + '$')) {
-                            prefs.edit().putString("pin_hash", hashParentalPin(parentalPin)).apply()
-                        }
-                        parentalEnabled = enabled
-                        prefs.edit().putBoolean("adult_block", enabled).apply()
-                        parentalMessage = if (enabled) "Blocage du contenu adulte activé." else "Blocage désactivé."
-                        parentalPin = ""
-                    }
-                })
-                Text(settingsCopy(language, "Bloquer adulte"), color = SettingsWhite, fontSize = 11.sp)
-            }
+            Text("Les chaînes ordinaires restent accessibles sans code PIN.", color = SettingsWhite.copy(alpha = .7f), fontSize = 11.sp)
         }
         if (parentalMessage.isNotBlank()) Text(parentalMessage, color = SettingsBlue, fontSize = 11.sp)
                     }
