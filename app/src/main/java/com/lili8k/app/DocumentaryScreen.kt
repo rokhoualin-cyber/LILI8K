@@ -132,7 +132,7 @@ fun DocumentaryScreen(onBack: () -> Unit, sportOnly: Boolean = false) {
 
     Column(Modifier.fillMaxSize().background(DocumentaryBg).padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹ RETOUR", color = DocumentaryAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            Text("← RETOUR", color = DocumentaryAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.tvRemoteFocus("DOCS").clickable { onBack() }.padding(8.dp))
             Spacer(Modifier.width(12.dp))
             Text(if (sportOnly) "DOCUMENTAIRES SPORT" else "DOCUMENTAIRES",
