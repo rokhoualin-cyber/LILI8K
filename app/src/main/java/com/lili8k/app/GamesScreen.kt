@@ -1253,8 +1253,7 @@ private fun FamilyGame() {
                 val active = selected == index
                 Row(Modifier.fillMaxWidth().background(if (active) Color(0xFF315F9D) else GameBg, RoundedCornerShape(9.dp))
                     .border(if (active) 2.dp else 1.dp, if (active) GameGold else Color.White.copy(alpha = .1f), RoundedCornerShape(9.dp))
-                    .onFocusChanged { if (it.isFocused && !answered) selected = index }.tvRemoteFocus("JEUX").focusable()
-                    .tvRemoteFocus("JEUX").clickable(enabled = !answered) { selected = index }.padding(12.dp)) {
+                    .onFocusChanged { if (it.isFocused && !answered) selected = index }.focusable().tvRemoteFocus("JEUX").clickable(enabled = !answered) { selected = index }.padding(12.dp)) {
                     Text("${listOf("A","B","C","D")[index]} · $answer", color = GameWhite)
                 }
             }
