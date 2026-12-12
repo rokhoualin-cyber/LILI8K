@@ -173,27 +173,30 @@ object StalkerImporter {
         }
         val separator = if (base.contains("?")) "&" else "?"
         val url = "${base}${separator}${query}&JsHttpRequest=1-xml"
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 30000
-            readTimeout = 25000
-            requestMethod = "GET"
-            setRequestProperty("User-Agent", "Mozilla/5.0 (QtEmbedded; U; Linux; C) MAG254")
-            setRequestProperty("X-User-Agent", "Model: MAG254; Link: Ethernet")
-            setRequestProperty("Cookie", "mac=${account.mac}; stb_lang=en; timezone=GMT")
-            if (token.isNotBlank()) setRequestProperty("Authorization", "Bearer $token")
-            // Never forward the MAC cookie or bearer token to a redirected host.
-            // Stalker portals must answer directly; redirects are rejected below.
-            instanceFollowRedirects = false
-        }
-        try {
-            val code = connection.responseCode
-            if (code !in 200..299) throw IllegalStateException("Portail Stalker : HTTP $code")
-            val body = connection.inputStream.use { readLimitedUtf8(it) }
-            return try { JSONObject(body) } catch (_: Exception) {
-                throw IllegalStateException("Réponse JSON Stalker invalide.")
+        return retryTransientNetworkRequest {
+            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 30000
+                readTimeout = 25000
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", "Mozilla/5.0 (QtEmbedded; U; Linux; C) MAG254")
+                setRequestProperty("X-User-Agent", "Model: MAG254; Link: Ethernet")
+                setRequestProperty("Cookie", "mac=${account.mac}; stb_lang=en; timezone=GMT")
+                if (token.isNotBlank()) setRequestProperty("Authorization", "Bearer $token")
+                // Never forward the MAC cookie or bearer token to a redirected host.
+                instanceFollowRedirects = false
             }
-        } finally {
-            connection.disconnect()
+            try {
+                val code = connection.responseCode
+                if (code !in 200..299) {
+                    throw TransientHttpStatusException(code, "Portail Stalker : HTTP $code")
+                }
+                val body = connection.inputStream.use { readLimitedUtf8(it) }
+                try { JSONObject(body) } catch (_: Exception) {
+                    throw IllegalStateException("Réponse JSON Stalker invalide.")
+                }
+            } finally {
+                connection.disconnect()
+            }
         }
     }
 
