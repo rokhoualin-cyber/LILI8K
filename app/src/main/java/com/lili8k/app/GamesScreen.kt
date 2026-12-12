@@ -496,16 +496,21 @@ private fun MillionGame(onExit: () -> Unit) {
     var locked by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
     var won by remember { mutableStateOf(false) }
-    var lifelines by remember { mutableStateOf(setOf("50:50", "الجمهور", "صديق")) }
+    var walkedAway by remember { mutableStateOf(false) }
+    var lifelines by remember { mutableStateOf(setOf("50:50", "صديق", "تغيير")) }
     var hiddenAnswers by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var lifelineMessage by remember { mutableStateOf("") }
+    var friendAdvice by remember { mutableStateOf(false) }
     val question = gameQuestions[questionIndex]
-    val prizeLadder = listOf("1,000", "2,000", "5,000", "10,000", "20,000", "40,000", "80,000", "160,000", "320,000", "640,000", "1,250,000", "2,500,000", "5,000,000", "7,500,000", "10,000,000")
+    // سلم الجوائز الكلاسيكي من 15 سؤالاً حتى مليون دولار.
+    val prizeLadder = listOf("500", "1,000", "2,000", "4,000", "10,000", "20,000", "40,000", "80,000", "125,000", "250,000", "500,000", "600,000", "700,000", "800,000", "1,000,000")
     val guaranteedPrize = when {
         questionIndex >= 10 -> prizeLadder[9]
         questionIndex >= 5 -> prizeLadder[4]
         else -> "0"
     }
+    val currentPrize = prizeLadder[questionIndex]
+    val safePrize = if (questionIndex >= 10) prizeLadder[9] else if (questionIndex >= 5) prizeLadder[4] else "0"
     var ttsReady by remember { mutableStateOf(false) }
     var hostIntroduced by remember { mutableStateOf(false) }
     var ttsArabicAvailable by remember { mutableStateOf(true) }
@@ -514,7 +519,7 @@ private fun MillionGame(onExit: () -> Unit) {
 
     LaunchedEffect(locked, selected) {
         if (locked && selected >= 0) {
-            delay(1800)
+            delay(2300)
             if (selected == question.correct) {
                 if (questionIndex == 14) {
                     finished = true
@@ -526,6 +531,7 @@ private fun MillionGame(onExit: () -> Unit) {
                     locked = false
                     hiddenAnswers = emptySet()
                     lifelineMessage = ""
+                    friendAdvice = false
                 }
             } else {
                 finished = true
@@ -538,133 +544,117 @@ private fun MillionGame(onExit: () -> Unit) {
             val language = tts.setLanguage(Locale("ar"))
             ttsArabicAvailable = language != TextToSpeech.LANG_MISSING_DATA && language != TextToSpeech.LANG_NOT_SUPPORTED
             if (ttsArabicAvailable) {
-                if (!hostIntroduced) {
-                    tts.speak("مرحباً بكم في مسابقة من سيربح المليون. أنا مقدمكم الافتراضي، استعدوا للسؤال الأول. السؤال رقم ${questionIndex + 1}. ${question.question}",
-                        TextToSpeech.QUEUE_FLUSH, null, "million-intro")
+                val speech = if (!hostIntroduced) {
                     hostIntroduced = true
-                } else {
-                    tts.speak("السؤال رقم ${questionIndex + 1}. ${question.question}", TextToSpeech.QUEUE_FLUSH, null, "million-question")
-                }
+                    "مرحباً بكم في مسابقة من سيربح المليون. استعدوا للسؤال رقم ${questionIndex + 1}. ${question.question}"
+                } else "السؤال رقم ${questionIndex + 1}. ${question.question}"
+                tts.speak(speech, TextToSpeech.QUEUE_FLUSH, null, "million-question")
             }
         }
     }
+
     Column(Modifier.fillMaxSize().background(Color(0xFF07152D), RoundedCornerShape(18.dp)).padding(15.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        verticalArrangement = Arrangement.spacedBy(9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("من سيربح المليون؟", color = GameGold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
             GameActionButton("خروج", onExit)
         }
-        Text(if (finished) "انتهت المسابقة" else "المرحلة ${questionIndex + 1} من 15 · الجائزة: ${prizeLadder[questionIndex]}", color = GameWhite, fontSize = 13.sp)
-        if (ttsReady && !ttsArabicAvailable) {
-            Text("الصوت العربي غير متوفر على هذا الجهاز. ثبّت محرك نطق يدعم العربية لتفعيل صوت المقدم.",
-                color = Color(0xFFFFD36A), fontSize = 11.sp, textAlign = TextAlign.Center)
-        }
         if (!finished) {
-            Box(Modifier.fillMaxWidth().background(
-                Brush.horizontalGradient(listOf(Color(0xFF100D38), Color(0xFF263B78), Color(0xFF100D38))),
-                RoundedCornerShape(14.dp)).border(1.dp, GameGold.copy(alpha = .65f), RoundedCornerShape(14.dp)).padding(12.dp)) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("✦   ✧   ✦", color = GameGold, fontSize = 17.sp)
-                    Text("استوديو من سيربح المليون", color = GameGold, fontSize = 17.sp, fontWeight = FontWeight.Black)
-                    Text("● بث المسابقة مباشر", color = Color(0xFFFF7777), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text("المقدم الافتراضي يطرح السؤال بصوت عربي", color = GameWhite.copy(alpha = .88f), fontSize = 11.sp)
-                }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("السؤال ${questionIndex + 1} / 15", color = GameWhite, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("الجائزة: $currentPrize $", color = GameGold, fontSize = 17.sp, fontWeight = FontWeight.Black)
+            }
+            Text("المبلغ المضمون عند الخسارة: $safePrize $", color = GameWhite.copy(alpha = .78f), fontSize = 11.sp)
+        }
+        if (ttsReady && !ttsArabicAvailable) Text("الصوت العربي غير متوفر على هذا الجهاز. يلزم محرك نطق يدعم العربية.", color = GameGold, fontSize = 11.sp)
+        Box(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF100D38), Color(0xFF263B78), Color(0xFF100D38))), RoundedCornerShape(14.dp))
+            .border(1.dp, GameGold.copy(alpha = .75f), RoundedCornerShape(14.dp)).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("✦  ✧  ✦", color = GameGold, fontSize = 19.sp)
+                Text("استوديو من سيربح المليون", color = GameGold, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                Text("HOT SEAT  •  FINAL ANSWER", color = GameWhite.copy(alpha = .8f), fontSize = 10.sp)
+                Text("المقدم الافتراضي يرافقك في المسابقة", color = GameWhite.copy(alpha = .9f), fontSize = 11.sp)
             }
         }
         if (finished) {
-            Text(if (won) "مبروك! ربحت الجائزة الكبرى" else "انتهت المسابقة",
-                color = GameGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text(if (won) "10,000,000" else "الجائزة المضمونة: $guaranteedPrize",
-                color = GameWhite, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            GameActionButton("العب من جديد", {
-                questionIndex = 0; gameQuestions = listOf(selectMillionQuestion(context, 0)); selected = -1; locked = false; finished = false; won = false
-                lifelines = setOf("50:50", "الجمهور", "صديق")
-                hiddenAnswers = emptySet(); lifelineMessage = ""
-            })
+            Text(if (won) "مبروك! ربحت المليون دولار!" else if (walkedAway) "أحسنت! انسحبت بالمبلغ الذي جمعته." else "انتهت المسابقة", color = GameGold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+            Text("${if (won) "1,000,000" else if (walkedAway) prizeLadder[(questionIndex - 1).coerceAtLeast(0)] else guaranteedPrize} $", color = GameWhite, fontSize = 25.sp, fontWeight = FontWeight.Black)
+            GameActionButton("العب من جديد") {
+                questionIndex = 0; gameQuestions = listOf(selectMillionQuestion(context, 0)); selected = -1
+                locked = false; finished = false; won = false; walkedAway = false
+                lifelines = setOf("50:50", "صديق", "تغيير"); hiddenAnswers = emptySet(); lifelineMessage = ""; friendAdvice = false
+            }
         } else {
-            Box(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF183B70), Color(0xFF245A9C))), RoundedCornerShape(16.dp)).padding(18.dp),
-                contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF183B70), Color(0xFF245A9C))), RoundedCornerShape(16.dp))
+                .border(1.dp, GameBlue, RoundedCornerShape(16.dp)).padding(18.dp), contentAlignment = Alignment.Center) {
                 Text(question.question, color = GameWhite, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             }
-            Text("اختر إجابتك بالأسهم ثم اضغط OK للتأكيد", color = GameWhite.copy(alpha = .75f), fontSize = 11.sp)
+            Text("اختر A أو B أو C أو D بالريموت ثم اضغط OK لتثبيت إجابتك", color = GameWhite.copy(alpha = .8f), fontSize = 11.sp)
             question.answers.forEachIndexed { index, answer ->
                 if (index !in hiddenAnswers) {
                     val active = selected == index
-                    val isRightAnswer = locked && index == question.correct
-                    val isWrongSelection = locked && index == selected && selected != question.correct
-                    val answerTint = when {
-                        isRightAnswer -> Color(0xFF176B43)
-                        isWrongSelection -> Color(0xFF8E252D)
-                        active -> Color(0xFF315F9D)
-                        else -> GamePanel
-                    }
-                    val answerBorder = when {
-                        isRightAnswer -> Color(0xFF55E38B)
-                        isWrongSelection -> Color(0xFFFF525D)
-                        active -> GameGold
-                        else -> Color.White.copy(alpha = .12f)
-                    }
-                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .onFocusChanged { if (it.isFocused && !locked) selected = index }
-                        .background(answerTint, RoundedCornerShape(10.dp))
-                        .border(if (isRightAnswer || isWrongSelection || active) 2.dp else 1.dp, answerBorder, RoundedCornerShape(10.dp))
-                        .focusable().clickable(enabled = !locked) { selected = index }
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    val right = locked && index == question.correct
+                    val wrong = locked && index == selected && selected != question.correct
+                    val tint = when { right -> Color(0xFF176B43); wrong -> Color(0xFF8E252D); active -> Color(0xFF315F9D); else -> GamePanel }
+                    val outline = when { right -> Color(0xFF55E38B); wrong -> Color(0xFFFF525D); active -> GameGold; else -> Color.White.copy(alpha = .16f) }
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).onFocusChanged { if (it.isFocused && !locked) selected = index }
+                        .background(tint, RoundedCornerShape(10.dp)).border(if (active || right || wrong) 2.dp else 1.dp, outline, RoundedCornerShape(10.dp))
+                        .focusable().clickable(enabled = !locked) { selected = index }.padding(horizontal = 12.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(listOf("A", "B", "C", "D")[index], color = GameGold, fontWeight = FontWeight.Black)
                         Spacer(Modifier.width(12.dp))
                         Text(answer, color = GameWhite, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                        when {
-                            isRightAnswer -> Text("✓", color = Color(0xFF72F2A0), fontSize = 23.sp, fontWeight = FontWeight.Black)
-                            isWrongSelection -> Text("✕", color = Color(0xFFFF6972), fontSize = 23.sp, fontWeight = FontWeight.Black)
-                            active -> Text("◉", color = GameGold, fontSize = 18.sp)
-                        }
+                        if (right) Text("✓", color = Color(0xFF72F2A0), fontSize = 23.sp, fontWeight = FontWeight.Black)
+                        else if (wrong) Text("✕", color = Color(0xFFFF6972), fontSize = 23.sp, fontWeight = FontWeight.Black)
+                        else if (active) Text("◉", color = GameGold, fontSize = 18.sp)
                     }
                 }
             }
-            if (lifelineMessage.isNotBlank()) Text(lifelineMessage, color = GameGold, fontSize = 12.sp, textAlign = TextAlign.Center)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                if ("50:50" in lifelines) GameActionButton("50:50") {
+                if ("صديق" in lifelines) GameActionButton("☎ صديق") {
+                    lifelines = lifelines - "صديق"
+                    friendAdvice = true
+                    val suggested = if ((1..100).random() <= 72) question.correct else question.answers.indices.filter { it != question.correct }.random()
+                    lifelineMessage = "اتصال بصديقك... يقول: أميل إلى الخيار ${listOf("A","B","C","D")[suggested]}، لكن لست متأكداً."
+                    if (ttsReady) tts.speak("أنت تتصل بصديقك. لديك نصيحة منه الآن.", TextToSpeech.QUEUE_FLUSH, null, "million-friend")
+                }
+                if ("تغيير" in lifelines) GameActionButton("⇄ تغيير السؤال") {
+                    lifelines = lifelines - "تغيير"
+                    gameQuestions = gameQuestions.toMutableList().also { it[questionIndex] = selectMillionQuestion(context, questionIndex) }
+                    selected = -1; hiddenAnswers = emptySet(); lifelineMessage = "تم استبدال السؤال بسؤال آخر من نفس المرحلة."; friendAdvice = false
+                    if (ttsReady) tts.speak("سنغير السؤال. إليك سؤالاً آخر بنفس قيمة الجائزة.", TextToSpeech.QUEUE_FLUSH, null, "million-switch")
+                }
+                if ("50:50" in lifelines) GameActionButton("½ 50:50") {
                     val wrong = question.answers.indices.filter { it != question.correct && it !in hiddenAnswers }.shuffled().take(2)
                     hiddenAnswers = hiddenAnswers + wrong
                     lifelines = lifelines - "50:50"
-                    lifelineMessage = "تم حذف إجابتين غير صحيحتين."
+                    lifelineMessage = "50:50: تم حذف إجابتين خاطئتين، بقيت إجابتان."
                 }
-                if ("الجمهور" in lifelines) GameActionButton("الجمهور") {
-                    val distribution = question.answers.indices.map { index ->
-                        if (index == question.correct) (55..82).random() else (2..22).random()
+            }
+            if (lifelineMessage.isNotBlank()) Text(lifelineMessage, color = GameGold, fontSize = 12.sp, textAlign = TextAlign.Center)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                GameActionButton("انسحاب") {
+                    if (!locked) {
+                        walkedAway = true
+                        finished = true
+                        if (ttsReady) tts.speak("لقد اخترت الانسحاب. تحتفظ بالجائزة التي وصلت إليها.", TextToSpeech.QUEUE_FLUSH, null, "million-walk")
                     }
-                    val total = distribution.sum().coerceAtLeast(1)
-                    val percentages = distribution.map { it * 100 / total }
-                    lifelineMessage = "تصويت الجمهور: " + percentages.mapIndexed { i, p -> "${listOf("A","B","C","D")[i]} $p٪" }.joinToString(" • ")
-                    lifelines = lifelines - "الجمهور"
-                }
-                if ("صديق" in lifelines) GameActionButton("صديق") {
-                    val suggestion = if ((1..100).random() <= 78) question.correct else question.answers.indices.filter { it != question.correct }.random()
-                    lifelineMessage = "صديقك يقول: أعتقد أن الإجابة هي ${listOf("A","B","C","D")[suggestion]}."
-                    lifelines = lifelines - "صديق"
                 }
                 Spacer(Modifier.weight(1f))
-                GameActionButton("تأكيد الإجابة") {
+                GameActionButton("تثبيت الإجابة  ✓") {
                     if (!locked && selected >= 0 && selected !in hiddenAnswers) {
                         locked = true
-                        val correct = selected == question.correct
-                        if (ttsReady) tts.speak(
-                            if (correct) "إجابة صحيحة! أحسنت. ${question.note}"
-                            else "إجابة خاطئة. الإجابة الصحيحة هي ${question.answers[question.correct]}. ${question.note}",
+                        val isCorrect = selected == question.correct
+                        if (ttsReady) tts.speak(if (isCorrect) "إجابة صحيحة!" else "إجابة خاطئة. الإجابة الصحيحة هي ${question.answers[question.correct]}.",
                             TextToSpeech.QUEUE_FLUSH, null, "million-result")
                     }
                 }
             }
-            if (locked) Text(
-                if (selected == question.correct) "✓ إجابة صحيحة — الانتقال إلى المرحلة التالية" else "✕ إجابة خاطئة — انتهت المسابقة",
-                color = if (selected == question.correct) Color(0xFF75E3A8) else Color(0xFFFF6B73),
-                fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            if (locked) Text(if (selected == question.correct) "✓ إجابة صحيحة — تستعد للمرحلة التالية" else "✕ إجابة خاطئة — انتهت المسابقة",
+                color = if (selected == question.correct) Color(0xFF75E3A8) else Color(0xFFFF6B73), fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
-
 @Composable
 private fun WordPuzzleGame(title: String, prompt: String, choices: List<String>, correct: Int) {
     val questions = remember(title, prompt, choices, correct) {
