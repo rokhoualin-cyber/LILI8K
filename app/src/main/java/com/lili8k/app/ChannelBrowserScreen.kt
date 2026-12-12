@@ -103,7 +103,7 @@ fun ChannelBrowserScreen(
     var adultPinInput by remember { mutableStateOf("") }
     var adultPinMessage by remember { mutableStateOf("") }
     var adultPinPendingIndex by remember { mutableIntStateOf(-1) }
-    var adultPinUnlockedIndex by remember { mutableIntStateOf(-1) }
+    var adultPinUnlockedStreamUrl by remember { mutableStateOf("") }
     var showFullScreenPlayer by remember { mutableStateOf(false) }
     var fullScreenControlsVisible by remember { mutableStateOf(true) }
     var lastStreamUrl by remember { mutableStateOf("") }
@@ -247,7 +247,7 @@ fun ChannelBrowserScreen(
 
     fun playSelectedStream(streamUrl: String, historyKey: String = streamUrl) {
         val currentAdultIndex = selectedIndex
-        if (currentAdultIndex in channels.indices && isAdultContent(channels[currentAdultIndex]) && adultPinUnlockedIndex != currentAdultIndex) {
+        if (currentAdultIndex in channels.indices && isAdultContent(channels[currentAdultIndex]) && adultPinUnlockedStreamUrl != channels[currentAdultIndex].streamUrl) {
             adultPinPendingIndex = currentAdultIndex
             adultPinInput = ""
             adultPinMessage = ""
@@ -268,7 +268,7 @@ fun ChannelBrowserScreen(
 
     fun playChannelAt(index: Int) {
         val item = channels.getOrNull(index) ?: return
-        if (isAdultContent(item) && adultPinUnlockedIndex != index) {
+        if (isAdultContent(item) && adultPinUnlockedStreamUrl != item.streamUrl) {
             adultPinPendingIndex = index
             adultPinInput = ""
             adultPinMessage = ""
@@ -874,7 +874,7 @@ fun ChannelBrowserScreen(
                             prefs.edit().putString("pin_hash", hashParentalPin(adultPinInput)).apply()
                         }
                         val allowedIndex = adultPinPendingIndex
-                        adultPinUnlockedIndex = allowedIndex
+                        adultPinUnlockedStreamUrl = channels.getOrNull(allowedIndex)?.streamUrl.orEmpty()
                         showAdultPinDialog = false
                         adultPinInput = ""
                         adultPinPendingIndex = -1
