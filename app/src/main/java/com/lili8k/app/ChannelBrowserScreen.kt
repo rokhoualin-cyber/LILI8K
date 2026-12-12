@@ -135,7 +135,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
 
     LaunchedEffect(Unit) { browserFocusRequester.requestFocus() }
 
-    LaunchedEffect(section, platformBrand) {
+    LaunchedEffect(section, platformBrand, selectedSubscriptionKey) {
         loading = true
         channels = emptyList()
         parentChannels = null
@@ -150,44 +150,17 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
         showFullScreenPlayer = false
         player.stop()
         try {
-            val source = latestBrowserSubscription(context)
-            if (source == null) {
+            val sources = if (selectedSubscriptionKey == "ALL") savedBrowserSources
+                else savedBrowserSources.filter { it.key == selectedSubscriptionKey }
+            if (sources.isEmpty()) {
                 status = "Aucun abonnement enregistré. Ajoutez une source dans les paramètres."
             } else {
-                val loadedChannels = withContext(Dispatchers.IO) {
-                    when (source.type) {
-                        "M3U", "M3U8" -> {
-                            val parsed = M3uImporter.downloadAndParse(source.server)
-                            when (section) {
-                                "REPLAY" -> emptyList()
-                                "FILMS" -> parsed.channels.filter { isFilm(it) }
-                                "SERIES" -> parsed.channels.filter { isSeries(it) }
-                                else -> parsed.channels.filterNot { isFilm(it) || isSeries(it) }
-                            }
-                        }
-                        "XTREAM" -> if (section == "REPLAY") {
-                            XtreamImporter.loadReplayChannels(
-                                XtreamAccount(source.server, source.username, source.password)
-                            )
-                        } else XtreamImporter.load(
-                            XtreamAccount(source.server, source.username, source.password), section
-                        )
-                        "STALKER" -> when (section) {
-                            "LIVE TV", "LIVE", "KIDS", "SPORT" -> StalkerImporter.loadChannels(StalkerAccount(source.server, source.mac))
-                            "FILMS" -> StalkerImporter.loadVodMovies(StalkerAccount(source.server, source.mac))
-                            "SERIES" -> StalkerImporter.loadSeries(StalkerAccount(source.server, source.mac))
-                            else -> emptyList()
-                        }
-                        else -> throw IllegalStateException("Type de source non pris en charge.")
-                    }
+                val results = withContext(Dispatchers.IO) {
+                    sources.map { source -> source to runCatching { loadChannelsForSource(source, section) } }
                 }
-                channels = when (section) {
-                    "KIDS" -> loadedChannels.filter { isKidsContent(it) }
-                    "SPORT" -> loadedChannels.filter { isSportContent(it) }
-                    else -> loadedChannels
-                }
-                // A platform shortcut must never masquerade as a verified catalogue.
-                // Show only subscription entries whose own metadata identifies this platform.
+                val loadedChannels = results.flatMap { (_, result) -> result.getOrDefault(emptyList()) }
+                    .distinctBy { it.sourceType + "|" + it.sourceServer + "|" + it.sourceUsername + "|" + it.sourceMac + "|" + it.streamUrl }
+                channels = loadedChannels
                 if (platformBrand != null) {
                     channels = channels.filter { isPlatformCatalogMatch(it, platformBrand) }
                     platformCatalogFallback = false
@@ -195,21 +168,23 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
                     .getBoolean("adult_block", false)
                 channels = filterAdultContent(channels, blockAdult)
+                val failedSources = results.count { it.second.isFailure }
                 status = when {
                     channels.isEmpty() && platformBrand != null -> "Aucun contenu identifié pour $platformBrand dans votre abonnement."
-                    channels.isEmpty() && section == "REPLAY" && source.type != "XTREAM" -> "Le Replay nécessite un abonnement Xtream compatible."
-                    channels.isEmpty() && section == "REPLAY" -> "Aucune chaîne avec Replay activé sur ce serveur."
+                    channels.isEmpty() && section == "REPLAY" && sources.none { it.type == "XTREAM" } -> "Le Replay nécessite un abonnement Xtream compatible."
+                    channels.isEmpty() && section == "REPLAY" -> "Aucune chaîne avec Replay activé sur les abonnements sélectionnés."
+                    channels.isEmpty() && failedSources == sources.size -> "Impossible de charger les abonnements sélectionnés : " + (results.firstOrNull()?.second?.exceptionOrNull()?.message ?: "erreur inconnue")
                     channels.isEmpty() -> "Aucun élément dans cette catégorie."
+                    failedSources > 0 -> "${channels.size} éléments disponibles — $failedSources source(s) indisponible(s)"
                     else -> "${channels.size} éléments disponibles"
                 }
             }
         } catch (e: Exception) {
-            status = "Impossible de charger la playlist : ${e.message ?: "erreur inconnue"}"
+            status = "Impossible de charger les abonnements : ${e.message ?: "erreur inconnue"}"
         } finally {
             loading = false
         }
     }
-
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
@@ -263,7 +238,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
         val item = channels.getOrNull(index) ?: return
         selectedIndex = index
         epgPrograms = emptyList()
-        val source = latestBrowserSubscription(context)
+        val source = item.browserSource() ?: latestBrowserSubscription(context)
         val raw = item.streamUrl
         if (raw.startsWith("stalker-channel://") || raw.startsWith("stalker-vod://") ||
             raw.startsWith("stalker-series://") || raw.startsWith("xtream-replay://")) {
@@ -509,8 +484,8 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             }
             if (section in listOf("LIVE TV", "LIVE")) {
                 TextButton(onClick = {
-                    val source = latestBrowserSubscription(context)
                     val current = channels.getOrNull(selectedIndex)
+                    val source = current?.browserSource() ?: latestBrowserSubscription(context)
                     if (source?.type != "XTREAM" || current == null) {
                         epgStatus = "Guide TV disponible pour les chaînes Live Xtream."
                     } else {
@@ -550,6 +525,19 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 shape = CircleShape,
                 label = { Text(if (sortAlphabetically) "TRI A-Z" else "ORDRE SOURCE") }
             )
+        }
+        if (savedBrowserSources.size > 1) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                item {
+                    FilterChip(selected = selectedSubscriptionKey == "ALL", onClick = { selectedSubscriptionKey = "ALL" },
+                        shape = CircleShape, label = { Text("TOUS LES ABONNEMENTS") })
+                }
+                items(savedBrowserSources) { source ->
+                    val label = source.name.ifBlank { source.type + " · " + source.server.substringAfterLast('/').ifBlank { source.server } }
+                    FilterChip(selected = selectedSubscriptionKey == source.key, onClick = { selectedSubscriptionKey = source.key },
+                        shape = CircleShape, label = { Text(label, maxLines = 1) })
+                }
+            }
         }
         if (groups.isNotEmpty()) {
             androidx.compose.foundation.lazy.LazyRow(
@@ -630,7 +618,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                             .clickable {
                                 val index = channels.indexOf(channel)
                                 if (channel.streamUrl.startsWith("xtream-replay://")) {
-                                    val source = latestBrowserSubscription(context)
+                                    val source = channel.browserSource() ?: latestBrowserSubscription(context)
                                     if (source?.type != "XTREAM") {
                                         status = "Le Replay est disponible avec un abonnement Xtream compatible."
                                     } else {
@@ -671,7 +659,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                                 parentChannels = channels
                                                 val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
                                                     .getBoolean("adult_block", false)
-                                                channels = filterAdultContent(episodes, blockAdult)
+                                                channels = filterAdultContent(source.tag(episodes), blockAdult)
                                                 selectedIndex = -1
                                                 query = ""
                                                 selectedGroup = null
@@ -685,7 +673,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                         }
                                     }
                                 } else if (channel.streamUrl.startsWith("stalker-series://")) {
-                                    val source = latestBrowserSubscription(context)
+                                    val source = channel.browserSource() ?: latestBrowserSubscription(context)
                                     if (source?.type != "STALKER") {
                                         status = "Compte Stalker introuvable."
                                     } else {
