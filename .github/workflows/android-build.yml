@@ -131,6 +131,42 @@ jobs:
             throw new Error("TV did not receive the submitted subscription");
           console.log("QR relay round-trip passed: phone submission received by TV endpoint.");
           NODE
+      - name: Verify Watch Party create, join and playback synchronization
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: |
+          node --input-type=module <<'NODE'
+          const base = "https://lili8k-subscription-relay.rokhoualin.workers.dev";
+          const post = async (path, payload) => {
+            const response = await fetch(base + path, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(path + " failed: HTTP " + response.status + " " + JSON.stringify(body));
+            return body;
+          };
+          const host = await post("/api/watch/create", { title: "LILI8K CI Watch Party", mediaKey: "ci-test-media" });
+          if (!/^[A-HJ-NP-Z2-9]{8}$/.test(host.roomCode) || !/^[a-f0-9]{64}$/.test(host.token))
+            throw new Error("Watch Party host credentials invalid");
+          const guest = await post("/api/watch/join", { roomCode: host.roomCode, displayName: "CI Guest" });
+          if (!/^[a-f0-9]{64}$/.test(guest.token)) throw new Error("Watch Party guest token invalid");
+          const denied = await fetch(base + "/api/watch/update", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ roomCode: host.roomCode, token: guest.token, positionMs: 1, isPlaying: true })
+          });
+          if (denied.status !== 403) throw new Error("Watch Party allowed guest to control host playback");
+          await post("/api/watch/update", {
+            roomCode: host.roomCode, token: host.token, title: "LILI8K CI Watch Party",
+            mediaKey: "ci-test-media", positionMs: 43210, isPlaying: true
+          });
+          const state = await post("/api/watch/poll", { roomCode: host.roomCode, token: guest.token });
+          if (state.positionMs !== 43210 || state.isPlaying !== true ||
+              state.mediaKey !== "ci-test-media" || state.role !== "guest")
+            throw new Error("Watch Party playback state did not synchronize");
+          await post("/api/watch/leave", { roomCode: host.roomCode, token: host.token });
+          console.log("Watch Party integration passed: create, join, host-only control, guest sync and room cleanup.");
+          NODE
       - name: Explain skipped deployment
         if: ${{ env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == '' }}
         run: echo "Cloudflare deployment skipped. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as GitHub Actions repository secrets to enable automatic deployment."
