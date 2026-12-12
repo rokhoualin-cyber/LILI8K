@@ -161,10 +161,10 @@ private fun LiliHome() {
             title = { Text("QUITTER LILI8K ?") },
             text = { Text("Voulez-vous vraiment quitter l’application ?") },
             confirmButton = {
-                TextButton(onClick = { (context as? Activity)?.finish() }) { Text("QUITTER") }
+                TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { (context as? Activity)?.finish() }) { Text("QUITTER") }
             },
             dismissButton = {
-                TextButton(onClick = { showExitConfirmation = false }) { Text("ANNULER") }
+                TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { showExitConfirmation = false }) { Text("ANNULER") }
             }
         )
     }
@@ -175,14 +175,14 @@ private fun LiliHome() {
             title = { Text("Nouvelle mise à jour disponible") },
             text = { Text("LILI8K ${update.version} est disponible. Téléchargez le fichier APK puis confirmez son installation dans Android. Vos abonnements et paramètres sont conservés lors d'une mise à jour compatible.") },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton( modifier = Modifier.tvRemoteFocus(),onClick = {
                     updateInfo = null
                     runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.downloadUrl)))
                     }
                 }) { Text("TÉLÉCHARGER") }
             },
-            dismissButton = { TextButton(onClick = { updateInfo = null }) { Text("PLUS TARD") } }
+            dismissButton = { TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { updateInfo = null }) { Text("PLUS TARD") } }
         )
     }
 
@@ -282,7 +282,7 @@ private fun LiliTopNavItem(
             )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
-            .clickable { onSelectSection(section) }
+            .tvRemoteFocus().clickable { onSelectSection(section) }
             .padding(horizontal = 11.dp, vertical = 11.dp)
     )
 }
@@ -353,7 +353,7 @@ private fun LiliCinemaHome(
                     .border(if (menuFocused) 3.dp else 1.dp,
                         if (menuFocused) Color(0xFFFFD36A) else SoftWhite.copy(alpha = .25f), CircleShape)
                     .onFocusChanged { menuFocused = it.isFocused }.focusable()
-                    .clickable { showSections = !showSections }, contentAlignment = Alignment.Center) {
+                    .tvRemoteFocus().clickable { showSections = !showSections }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Menu, contentDescription = "Toutes les rubriques",
                         tint = SoftWhite, modifier = Modifier.size(18.dp))
                 }
@@ -362,7 +362,7 @@ private fun LiliCinemaHome(
                     .border(if (settingsFocused) 3.dp else 1.dp,
                         if (settingsFocused) Color(0xFFFFD36A) else SoftWhite.copy(alpha = .25f), CircleShape)
                     .onFocusChanged { settingsFocused = it.isFocused }.focusable()
-                    .clickable { onSelectSection("SETTINGS") }, contentAlignment = Alignment.Center) {
+                    .tvRemoteFocus().clickable { onSelectSection("SETTINGS") }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Settings, contentDescription = "Réglages",
                         tint = SoftWhite, modifier = Modifier.size(17.dp))
                 }
@@ -371,7 +371,7 @@ private fun LiliCinemaHome(
                 onSelectPlatform = onSelectPlatform, onSelectSection = onSelectSection)
         }
         if (showSections) {
-            Box(Modifier.fillMaxSize().background(Color(0xAA050B16)).clickable { showSections = false })
+            Box(Modifier.fillMaxSize().background(Color(0xAA050B16)).tvRemoteFocus().clickable { showSections = false })
             Column(Modifier.align(Alignment.TopEnd).fillMaxHeight().widthIn(min = 270.dp, max = 390.dp)
                 .background(Color(0xF20C1729), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
                 .border(1.dp, Color(0x664B8DFF), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
@@ -382,7 +382,7 @@ private fun LiliCinemaHome(
                         fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     Spacer(Modifier.weight(1f))
                     Text("✕", color = Silver, fontSize = 20.sp,
-                        modifier = Modifier.clickable { showSections = false }.padding(5.dp))
+                        modifier = Modifier.tvRemoteFocus().clickable { showSections = false }.padding(5.dp))
                 }
                 sections.forEach { (key, label) ->
                     var focused by remember(key) { mutableStateOf(false) }
@@ -391,7 +391,7 @@ private fun LiliCinemaHome(
                         .border(if (focused) 2.dp else 1.dp,
                             if (focused) Color(0xFFFFD36A) else Color.Transparent, CircleShape)
                         .onFocusChanged { focused = it.isFocused }.focusable()
-                        .clickable {
+                        .tvRemoteFocus().clickable {
                             showSections = false
                             onSelectSection(key)
                         }.padding(horizontal = 13.dp, vertical = 13.dp),
@@ -521,7 +521,7 @@ private fun LiliHomeFeatureCard(
             )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
-            .clickable(onClick = onClick)
+            .tvRemoteFocus().clickable(onClick = onClick)
             .padding(16.dp)
     ) {
         Icon(
@@ -551,7 +551,7 @@ private fun HomeCircleShortcut(symbol: String, description: String, onClick: () 
         Modifier.size(34.dp).clip(CircleShape)
             .background(Color(0x66202D45))
             .border(1.dp, SoftWhite.copy(alpha = .22f), CircleShape)
-            .clickable(onClick = onClick),
+            .tvRemoteFocus().clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(symbol, color = SoftWhite, fontSize = 20.sp, fontWeight = FontWeight.Medium)
@@ -620,7 +620,7 @@ private fun HomeMovieFeed(
                         .border(if (heroFocused) 3.dp else 1.dp,
                             if (heroFocused) Color(0xFFFFD36A) else Color.Transparent, CircleShape)
                         .onFocusChanged { heroFocused = it.isFocused }.focusable()
-                        .clickable { onSelectSection("FILMS") }
+                        .tvRemoteFocus().clickable { onSelectSection("FILMS") }
                         .padding(horizontal = 17.dp, vertical = 9.dp)) {
                         Text("DÉCOUVRIR", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
@@ -648,7 +648,7 @@ private fun HomeMovieFeed(
                             .border(if (focused) 3.dp else 1.dp,
                                 if (focused) Color(0xFFFFD36A) else brandColor.copy(alpha = .5f), CircleShape)
                             .onFocusChanged { focused = it.isFocused }.focusable()
-                            .clickable { onSelectPlatform(platform) }
+                            .tvRemoteFocus().clickable { onSelectPlatform(platform) }
                             .padding(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
@@ -691,7 +691,7 @@ private fun HomeFeedRow(
             .border(if (headerFocused) 2.dp else 1.dp,
                 if (headerFocused) Color(0xFFFFD36A) else Color.Transparent, CircleShape)
             .onFocusChanged { headerFocused = it.isFocused }.focusable()
-            .clickable(onClick = onOpen).padding(horizontal = 10.dp, vertical = 6.dp),
+            .tvRemoteFocus().clickable(onClick = onOpen).padding(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = SoftWhite, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
             Text("VOIR TOUT  ›", color = BlueGlow, fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -700,7 +700,7 @@ private fun HomeFeedRow(
             Text(
                 "Aucun contenu dans cette rubrique pour le moment. Vérifiez vos abonnements ou ouvrez la rubrique.",
                 color = SoftWhite.copy(alpha = .62f), fontSize = 10.sp,
-                modifier = Modifier.clickable(onClick = onOpen).padding(vertical = 5.dp)
+                modifier = Modifier.tvRemoteFocus().clickable(onClick = onOpen).padding(vertical = 5.dp)
             )
         } else LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(channels.take(16), key = { it.streamUrl + title }) { channel ->
@@ -713,7 +713,7 @@ private fun HomeFeedRow(
                         if (focused) Color(0xFFFFD36A) else Color.Transparent,
                         if (circular) CircleShape else RoundedCornerShape(13.dp))
                     .onFocusChanged { focused = it.isFocused }.focusable()
-                    .clickable(onClick = onOpen).padding(4.dp),
+                    .tvRemoteFocus().clickable(onClick = onOpen).padding(4.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Box(Modifier.fillMaxWidth().height(if (circular) 88.dp else 148.dp)
                         .clip(shape).background(Color(0xAA101827))
@@ -764,7 +764,7 @@ private fun HomeContentRow(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
-            Modifier.fillMaxWidth().clickable(onClick = onOpen),
+            Modifier.fillMaxWidth().tvRemoteFocus().clickable(onClick = onOpen),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -787,7 +787,7 @@ private fun HomeContentRow(
                     val artworkShape = if (isLive) CircleShape else RoundedCornerShape(10.dp)
                     val artworkHeight = if (isLive) 92.dp else 142.dp
                     Column(
-                        Modifier.width(if (isLive) 92.dp else 104.dp).clickable(onClick = onOpen),
+                        Modifier.width(if (isLive) 92.dp else 104.dp).tvRemoteFocus().clickable(onClick = onOpen),
                         horizontalAlignment = if (isLive) Alignment.CenterHorizontally else Alignment.Start,
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
