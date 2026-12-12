@@ -267,7 +267,7 @@ private fun LiliHome() {
             Box(
                 modifier = Modifier.fillMaxSize()
                     .background(Color(0xCC03060C))
-                    .clickable { hostActivity?.lastUserInteractionMillis = android.os.SystemClock.uptimeMillis() }
+                    .clickable { /* Activity.onUserInteraction resets the idle timer. */ }
             ) {
                 backgroundImages.getOrNull(screensaverBackgroundIndex)?.let { saverImage ->
                     AsyncImage(
