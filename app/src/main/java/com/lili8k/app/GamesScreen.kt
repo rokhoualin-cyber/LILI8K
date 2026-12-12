@@ -485,9 +485,12 @@ private fun WordTreasureGame() {
     val clue = if (french) puzzle.frenchClue else puzzle.arabicClue
     val choices = if (french) puzzle.frenchChoices else puzzle.arabicChoices
     val letters = remember(level, french) { answer.toList().shuffled() }
+    val searchGrid = remember(level, french) {
+        (answer.toList() + (if (french) "ABCDEF" else "ابتثجح").toList()).take(16).shuffled()
+    }
     val title = if (french) "TRÉSOR DES MOTS" else "كنز الكلمات"
-    val modes = if (french) listOf("Roue", "Croisés", "Recherche", "Mystère")
-        else listOf("اربط الحروف", "متقاطعة", "ابحث", "سرية")
+    val modes = if (french) listOf("ROUE", "CROISÉS", "RECHERCHE", "MYSTÈRE")
+        else listOf("اربط الحروف", "متقاطعة", "ابحث", "الكلمة السرية")
 
     LaunchedEffect(french, level, points) {
         prefs.edit().putBoolean("french", french)
@@ -495,110 +498,141 @@ private fun WordTreasureGame() {
             .putInt(if (french) "points_fr" else "points_ar", points).apply()
     }
 
-    Column(Modifier.fillMaxSize().background(GamePanel, RoundedCornerShape(16.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF11152F), Color(0xFF211746), Color(0xFF0A1930))))
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, color = GameGold, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                Text(if (french) "Un jeu de réflexion pour toute la famille" else "تحدٍّ ممتع وذكي لجميع أفراد العائلة",
-                    color = GameWhite.copy(alpha = .75f), fontSize = 11.sp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(if (french) "JEU PREMIUM • LILI8K" else "تجربة مميزة • LILI8K",
+                    color = Color(0xFFB9A7FF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(title, color = Color(0xFFFFD98A), fontSize = 25.sp, fontWeight = FontWeight.Black)
+                Text(if (french) "Réfléchis. Trouve. Remporte." else "فكّر، اكتشف الكلمة، واربح النجوم",
+                    color = GameWhite.copy(alpha = .78f), fontSize = 12.sp)
             }
-            GameActionButton(if (french) "العربية" else "Français") {
-                french = !french
-                level = prefs.getInt(if (french) "level_fr" else "level_ar", 0).coerceIn(0, treasurePuzzles.lastIndex)
-                points = prefs.getInt(if (french) "points_fr" else "points_ar", 0)
-                picked = ""; found = false; hintShown = false
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                GameActionButton(if (french) "العربية" else "FRANÇAIS") {
+                    val targetFrench = !french
+                    french = targetFrench
+                    level = prefs.getInt(if (targetFrench) "level_fr" else "level_ar", 0).coerceIn(0, treasurePuzzles.lastIndex)
+                    points = prefs.getInt(if (targetFrench) "points_fr" else "points_ar", 0)
+                    picked = ""; found = false; hintShown = false
+                }
+                Text("✦  $points", color = Color(0xFFFFD98A), fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(if (french) "NIVEAU ${level + 1}" else "المرحلة ${level + 1}", color = GameGold, fontWeight = FontWeight.Bold)
-            Text(if (french) "Points : $points" else "النقاط: $points", color = GameWhite, fontWeight = FontWeight.Bold)
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            listOf(
+                (if (french) "NIVEAU" else "المرحلة") to (level + 1).toString(),
+                (if (french) "SCORE" else "النقاط") to points.toString(),
+                (if (french) "SÉRIE" else "التحدي") to "✦"
+            ).forEach { stat ->
+                Column(Modifier.weight(1f).background(Color(0xFF29244D), RoundedCornerShape(13.dp))
+                    .border(1.dp, Color(0xFF6255A1), RoundedCornerShape(13.dp)).padding(vertical = 9.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stat.first, color = Color(0xFFBFB6E8), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(stat.second, color = Color(0xFFFFD98A), fontSize = 16.sp, fontWeight = FontWeight.Black)
+                }
+            }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            modes.forEachIndexed { i, label ->
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            modes.forEachIndexed { index, label ->
                 Box(Modifier.weight(1f).focusable().clickable {
-                    mode = i; picked = ""; found = false; hintShown = false
-                }.background(if (mode == i) Color(0xFF315F9D) else GameBg, RoundedCornerShape(8.dp))
-                    .border(if (mode == i) 2.dp else 1.dp, if (mode == i) GameGold else GameBlue, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 4.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
-                    Text(label, color = GameWhite, fontSize = 9.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+                    mode = index; picked = ""; found = false; hintShown = false
+                }.background(
+                    if (mode == index) Brush.linearGradient(listOf(Color(0xFF8063D9), Color(0xFF493D91)))
+                    else Brush.linearGradient(listOf(Color(0xFF222747), Color(0xFF18233D))),
+                    RoundedCornerShape(11.dp)
+                ).border(if (mode == index) 1.5.dp else 1.dp,
+                    if (mode == index) Color(0xFFFFD98A) else Color(0xFF41476B), RoundedCornerShape(11.dp))
+                    .padding(horizontal = 3.dp, vertical = 11.dp), contentAlignment = Alignment.Center) {
+                    Text(label, color = GameWhite, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().background(GameBg, RoundedCornerShape(12.dp)).padding(14.dp), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(when (mode) {
-                    0 -> if (french) "Relie les lettres pour former le mot" else "اربط الحروف لتكتشف الكلمة"
-                    1 -> if (french) "Résous la définition du mot croisé" else "حلّ تعريف الكلمات المتقاطعة"
-                    2 -> if (french) "Trouve le mot avec les lettres" else "اكتشف الكلمة من الحروف"
-                    else -> if (french) "Quel est le mot mystère ?" else "ما هي الكلمة السرية؟"
-                }, color = GameGold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Text(clue, color = GameWhite, textAlign = TextAlign.Center, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-        when (mode) {
-            0, 1 -> {
-                Text(if (french) "Lettres choisies : $picked" else "الحروف المختارة: $picked", color = GameGold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    letters.forEach { letter ->
-                        GameActionButton(letter.toString()) {
-                            if (!found && picked.length < answer.length) {
-                                picked += letter
-                                if (picked == answer) { found = true; points += 10 }
-                                else if (picked.length >= answer.length) picked = ""
-                            }
-                        }
-                    }
-                }
-                GameActionButton(if (french) "Effacer" else "مسح الحروف") { picked = ""; found = false }
-            }
-            2 -> {
-                val grid = remember(level, french) {
-                    (answer.toList() + (if (french) "ABCDEF" else "ابتثجح").toList()).take(16).shuffled()
-                }
-                Text(if (french) "Sélectionne les lettres dans l'ordre du mot." else "اختر حروف الكلمة بالترتيب الصحيح.",
-                    color = GameWhite.copy(alpha = .8f), fontSize = 11.sp)
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    grid.chunked(4).forEach { line ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                            line.forEach { letter ->
-                                GameActionButton(letter.toString()) {
-                                    if (!found && picked.length < answer.length) {
-                                        picked += letter
-                                        if (picked == answer) { found = true; points += 10 }
-                                        else if (picked.length >= answer.length) picked = ""
-                                    }
+
+        Column(Modifier.fillMaxWidth().weight(1f, fill = false)
+            .background(Brush.linearGradient(listOf(Color(0xFF202747), Color(0xFF171D38))), RoundedCornerShape(20.dp))
+            .border(1.dp, Color(0xFF4C4A78), RoundedCornerShape(20.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(when (mode) {
+                0 -> if (french) "ASSEMBLE LES LETTRES" else "كوّن الكلمة من الحروف"
+                1 -> if (french) "MOTS CROISÉS" else "تحدّي الكلمات المتقاطعة"
+                2 -> if (french) "CHASSE AUX LETTRES" else "ابحث عن حروف الكلمة"
+                else -> if (french) "LE MOT MYSTÈRE" else "اكتشف الكلمة السرية"
+            }, color = Color(0xFFFFD98A), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+            Text(clue, color = GameWhite, textAlign = TextAlign.Center, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF49466F)))
+            when (mode) {
+                0, 1 -> {
+                    Text(if (french) "MOT : $picked" else "الكلمة: $picked", color = Color(0xFFC7B8FF), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        letters.forEach { letter ->
+                            GameActionButton(letter.toString()) {
+                                if (!found && picked.length < answer.length) {
+                                    picked += letter
+                                    if (picked == answer) { found = true; points += 10 }
+                                    else if (picked.length >= answer.length) picked = ""
                                 }
                             }
                         }
                     }
                 }
-                Text(if (french) "Mot : $picked" else "الكلمة: $picked", color = GameGold, fontWeight = FontWeight.Bold)
-                GameActionButton(if (french) "Effacer" else "مسح") { picked = ""; found = false }
-            }
-            else -> choices.forEach { choice ->
-                GameActionButton(choice) {
-                    if (!found) {
-                        if (choice == answer) { found = true; points += 10 }
-                        else hintShown = true
+                2 -> {
+                    Text(if (french) "Choisis les lettres dans l'ordre." else "اختر الحروف بالترتيب الصحيح.",
+                        color = GameWhite.copy(alpha = .8f), fontSize = 11.sp)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        searchGrid.chunked(4).forEach { line ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                line.forEach { letter ->
+                                    GameActionButton(letter.toString()) {
+                                        if (!found && picked.length < answer.length) {
+                                            picked += letter
+                                            if (picked == answer) { found = true; points += 10 }
+                                            else if (picked.length >= answer.length) picked = ""
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text(if (french) "Sélection : $picked" else "اختيارك: $picked",
+                        color = Color(0xFFC7B8FF), fontWeight = FontWeight.Bold)
+                }
+                else -> {
+                    choices.forEach { choice ->
+                        GameActionButton(choice) {
+                            if (!found) {
+                                if (choice == answer) { found = true; points += 10 }
+                                else hintShown = true
+                            }
+                        }
                     }
                 }
             }
-        }
-        if (hintShown && !found) Text(
-            if (french) "Indice : le mot commence par « ${answer.first()} »." else "تلميح: الكلمة تبدأ بحرف « ${answer.first()} ».",
-            color = GameGold, fontSize = 13.sp)
-        if (found) Text(if (french) "Bravo ! Mot trouvé. +10 points ⭐" else "أحسنت! اكتشفت الكلمة. +10 نقاط ⭐",
-            color = Color(0xFF75E3A8), fontSize = 16.sp, fontWeight = FontWeight.Black)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GameActionButton(if (french) "Indice" else "تلميح") { hintShown = true }
-            GameActionButton(if (french) "Mélanger" else "خلط الحروف") { picked = ""; found = false }
-            GameActionButton(if (french) "Suivant" else "التالي") {
-                if (found) { level = (level + 1) % treasurePuzzles.size; picked = ""; found = false; hintShown = false }
+            if (hintShown && !found) Text(
+                if (french) "Indice : le mot commence par « " + answer.first() + " »."
+                else "تلميح: الكلمة تبدأ بحرف « " + answer.first() + " ».",
+                color = Color(0xFFFFD98A), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            if (found) Text(if (french) "EXCELLENT ! +10 POINTS ✦" else "ممتاز! اكتشفت الكلمة +10 نقاط ✦",
+                color = Color(0xFF79E7B0), fontSize = 17.sp, fontWeight = FontWeight.Black)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GameActionButton(if (french) "INDICE" else "تلميح") { hintShown = true }
+                GameActionButton(if (french) "EFFACER" else "مسح") { picked = ""; found = false }
+                GameActionButton(if (french) "SUIVANT" else "التالي") {
+                    if (found) { level = (level + 1) % treasurePuzzles.size; picked = ""; found = false; hintShown = false }
+                }
             }
         }
-        Text(if (french) "Flèches : naviguer • OK : choisir • Retour : revenir" else "الأسهم للتنقل • OK للاختيار • Back للرجوع",
-            color = GameWhite.copy(alpha = .65f), fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+
+        Text(if (french) "FLÈCHES : NAVIGUER     OK : VALIDER     BACK : RETOUR"
+            else "الأسهم للتنقل     OK للاختيار     BACK للرجوع",
+            color = Color(0xFFAEB5D1), fontSize = 10.sp, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth())
     }
 }
 
