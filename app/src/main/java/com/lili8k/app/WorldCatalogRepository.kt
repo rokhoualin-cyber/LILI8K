@@ -103,32 +103,100 @@ internal fun loadWorldChannelsByLanguage(language: String = "", countryCode: Str
 internal fun loadWorldFreeVod(type: String): List<WorldEntry> {
     require(type == "movie" || type == "series") { "Type de contenu non pris en charge." }
     val url = if (type == "movie") NEXONIC_FREE_MOVIES_M3U else NEXONIC_FREE_SERIES_M3U
-    val playlist = parseWorldM3u(worldGet(url, "audio/x-mpegurl,*/*"))
-    return playlist.mapNotNull { item ->
-        val a = item.attributes
-        val licence = a["x-licence"].orEmpty()
-        val normalized = licence.lowercase(Locale.ROOT)
-        val allowed = normalized.contains("public domain") || normalized.contains("cc0") ||
-            normalized.contains("cc by 4.0") || normalized.contains("cc by 3.0") ||
-            normalized.contains("cc by-sa 4.0") || normalized.contains("cc by-sa 3.0")
-        if (!allowed) return@mapNotNull null
-        val name = item.title.ifBlank { a["tvg-name"].orEmpty() }
-        if (name.isBlank()) return@mapNotNull null
-        val source = a["x-source"].orEmpty()
-        WorldEntry(
-            id = "free-vod-" + item.url,
-            title = name,
-            details = listOf(a["x-year"].orEmpty(), a["group-title"].orEmpty(), licence).filter { it.isNotBlank() }.joinToString(" · "),
-            summary = "مجاني بدون اشتراك · ملكية عامة أو رخصة مفتوحة. المصدر الأصلي: " + source,
-            imageUrl = a["tvg-logo"]?.takeIf { it.startsWith("http") },
-            actionUrl = item.url,
-            kind = if (type == "movie") "FREE_MOVIE" else "FREE_SERIES",
-            country = source
+    val playlistEntries = runCatching {
+        parseWorldM3u(worldGet(url, "audio/x-mpegurl,*/*")).mapNotNull { item ->
+            val a = item.attributes
+            val licence = a["x-licence"].orEmpty()
+            val normalized = licence.lowercase(Locale.ROOT)
+            val allowed = normalized.contains("public domain") || normalized.contains("cc0") ||
+                normalized.contains("cc by 4.0") || normalized.contains("cc by 3.0") ||
+                normalized.contains("cc by-sa 4.0") || normalized.contains("cc by-sa 3.0")
+            if (!allowed) return@mapNotNull null
+            val name = item.title.ifBlank { a["tvg-name"].orEmpty() }
+            if (name.isBlank()) return@mapNotNull null
+            val source = a["x-source"].orEmpty()
+            WorldEntry(
+                id = "free-vod-" + item.url,
+                title = name,
+                details = listOf(a["x-year"].orEmpty(), a["group-title"].orEmpty(), licence)
+                    .filter { it.isNotBlank() }.joinToString(" · "),
+                summary = "محتوى برخصة مفتوحة أو ملكية عامة. المصدر الأصلي: " + source,
+                imageUrl = a["tvg-logo"]?.takeIf { it.startsWith("http") },
+                actionUrl = item.url,
+                kind = if (type == "movie") "FREE_MOVIE" else "FREE_SERIES",
+                country = source
+            )
+        }
+    }.getOrDefault(emptyList())
+
+    // Add a second, independent catalogue of openly licensed/public-domain video files.
+    // Every returned item has a direct media URL, so the native in-app Media3 player can play it.
+    val archiveEntries = runCatching { loadInternetArchiveVod(type) }.getOrDefault(emptyList())
+    return (playlistEntries + archiveEntries).distinctBy { it.actionUrl }
+        .sortedBy { it.title.lowercase(Locale.ROOT) }.take(300)
+}
+
+private fun loadInternetArchiveVod(type: String): List<WorldEntry> {
+    val query = if (type == "movie") "mediatype:movies" else
+        "mediatype:movies AND (subject:television OR subject:tv OR subject:series)"
+    val searchUrl = "https://archive.org/advancedsearch.php?q=" + worldEncode(query) +
+        "&fl[]=identifier&fl[]=title&fl[]=year&fl[]=description&rows=35&page=1&output=json"
+    val search = JSONObject(worldGet(searchUrl))
+    val docs = search.optJSONObject("response")?.optJSONArray("docs") ?: JSONArray()
+    val output = ArrayList<WorldEntry>()
+    for (index in 0 until minOf(docs.length(), 20)) {
+        val doc = docs.optJSONObject(index) ?: continue
+        val identifier = doc.optString("identifier")
+        if (identifier.isBlank()) continue
+        val metadata = runCatching {
+            JSONObject(worldGet("https://archive.org/metadata/" + worldEncode(identifier)))
+        }.getOrNull() ?: continue
+        val meta = metadata.optJSONObject("metadata") ?: continue
+        val rights = listOf(
+            meta.optString("rights"), meta.optString("licenseurl"), meta.optString("license")
+        ).joinToString(" ").lowercase(Locale.ROOT)
+        val openlyLicensed = rights.contains("public domain") ||
+            rights.contains("creativecommons.org/licenses/by/") ||
+            rights.contains("creativecommons.org/licenses/by-sa/") ||
+            rights.contains("creativecommons.org/publicdomain/")
+        if (!openlyLicensed) continue
+        val files = metadata.optJSONArray("files") ?: continue
+        val playable = (0 until files.length()).mapNotNull { fileIndex ->
+            files.optJSONObject(fileIndex)
+        }.firstOrNull { file ->
+            val name = file.optString("name").lowercase(Locale.ROOT)
+            val format = file.optString("format").lowercase(Locale.ROOT)
+            (name.endsWith(".mp4") || name.endsWith(".m4v") || name.endsWith(".webm") ||
+                name.endsWith(".ogv")) &&
+                !name.contains("_thumb") && !name.contains("sample") &&
+                file.optString("private") != "true" &&
+                (format.contains("mpeg4") || format.contains("h.264") ||
+                    format.contains("webm") || name.endsWith(".ogv") || name.endsWith(".mp4"))
+        } ?: continue
+        val filename = playable.optString("name")
+        if (filename.isBlank()) continue
+        val encodedFilename = filename.split("/").joinToString("/") { worldEncode(it) }
+        val streamUrl = "https://archive.org/download/" + worldEncode(identifier) + "/" + encodedFilename
+        val title = meta.optString("title").ifBlank { doc.optString("title") }.ifBlank { identifier }
+        val year = meta.optString("year").ifBlank { doc.optString("year") }
+        val description = meta.optString("description").ifBlank { doc.optString("description") }
+            .replace(Regex("<[^>]*>"), " ").take(600)
+        val poster = "https://archive.org/services/img/" + worldEncode(identifier)
+        output.add(
+            WorldEntry(
+                id = "archive-" + identifier,
+                title = title,
+                details = listOf(year, "Internet Archive", rights).filter { it.isNotBlank() }
+                    .joinToString(" · ").take(180),
+                summary = (description + "\nLicence/source : " + rights).trim(),
+                imageUrl = poster,
+                actionUrl = streamUrl,
+                kind = if (type == "movie") "FREE_MOVIE" else "FREE_SERIES",
+                country = "https://archive.org/details/" + identifier
+            )
         )
-    }.distinctBy { it.actionUrl }.sortedWith(
-        compareByDescending<WorldEntry> { it.details.filter { ch -> ch.isDigit() }.take(4).toIntOrNull() ?: 0 }
-            .thenBy { it.title.lowercase(Locale.ROOT) }
-    ).take(300)
+    }
+    return output
 }
 
 internal fun loadWorldChannels(countryCode: String = "", query: String = ""): List<WorldEntry> {
