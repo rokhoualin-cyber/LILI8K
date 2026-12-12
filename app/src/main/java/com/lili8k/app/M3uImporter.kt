@@ -14,7 +14,13 @@ data class M3uChannel(
     val group: String,
     val logo: String,
     val archiveHours: Int = 0,
-    val contentType: String = ""
+    val contentType: String = "",
+    // Preserve origin credentials for merged catalog entries.
+    val sourceType: String = "",
+    val sourceServer: String = "",
+    val sourceUsername: String = "",
+    val sourcePassword: String = "",
+    val sourceMac: String = ""
 )
 
 data class M3uImportResult(
