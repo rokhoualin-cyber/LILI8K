@@ -352,7 +352,7 @@ private fun LiliCinemaHome(
                     .background(if (menuFocused) Color(0x66B8860B) else Color(0x66202D45))
                     .border(if (menuFocused) 3.dp else 1.dp,
                         if (menuFocused) Color(0xFFFFD36A) else SoftWhite.copy(alpha = .25f), CircleShape)
-                    .onFocusChanged { menuFocused = it.isFocused }.focusable()
+                    .onFocusChanged { menuFocused = it.isFocused }.tvRemoteFocus().focusable()
                     .tvRemoteFocus().clickable { showSections = !showSections }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Menu, contentDescription = "Toutes les rubriques",
                         tint = SoftWhite, modifier = Modifier.size(18.dp))
@@ -361,7 +361,7 @@ private fun LiliCinemaHome(
                     .background(if (settingsFocused) Color(0x66B8860B) else Color(0x66202D45))
                     .border(if (settingsFocused) 3.dp else 1.dp,
                         if (settingsFocused) Color(0xFFFFD36A) else SoftWhite.copy(alpha = .25f), CircleShape)
-                    .onFocusChanged { settingsFocused = it.isFocused }.focusable()
+                    .onFocusChanged { settingsFocused = it.isFocused }.tvRemoteFocus().focusable()
                     .tvRemoteFocus().clickable { onSelectSection("SETTINGS") }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Settings, contentDescription = "Réglages",
                         tint = SoftWhite, modifier = Modifier.size(17.dp))
@@ -390,7 +390,7 @@ private fun LiliCinemaHome(
                         .background(if (focused) Color(0x55B8860B) else Color(0x442D4568))
                         .border(if (focused) 2.dp else 1.dp,
                             if (focused) Color(0xFFFFD36A) else Color.Transparent, CircleShape)
-                        .onFocusChanged { focused = it.isFocused }.focusable()
+                        .onFocusChanged { focused = it.isFocused }.tvRemoteFocus().focusable()
                         .tvRemoteFocus().clickable {
                             showSections = false
                             onSelectSection(key)
@@ -619,7 +619,7 @@ private fun HomeMovieFeed(
                         .background(if (heroFocused) Color(0xFFB8860B) else Color(0xFF2864D8))
                         .border(if (heroFocused) 3.dp else 1.dp,
                             if (heroFocused) Color(0xFFFFD36A) else Color.Transparent, CircleShape)
-                        .onFocusChanged { heroFocused = it.isFocused }.focusable()
+                        .onFocusChanged { heroFocused = it.isFocused }.tvRemoteFocus().focusable()
                         .tvRemoteFocus().clickable { onSelectSection("FILMS") }
                         .padding(horizontal = 17.dp, vertical = 9.dp)) {
                         Text("DÉCOUVRIR", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -647,7 +647,7 @@ private fun HomeMovieFeed(
                             .background(if (focused) Color(0x55B8860B) else brandColor.copy(alpha = .12f))
                             .border(if (focused) 3.dp else 1.dp,
                                 if (focused) Color(0xFFFFD36A) else brandColor.copy(alpha = .5f), CircleShape)
-                            .onFocusChanged { focused = it.isFocused }.focusable()
+                            .onFocusChanged { focused = it.isFocused }.tvRemoteFocus().focusable()
                             .tvRemoteFocus().clickable { onSelectPlatform(platform) }
                             .padding(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -690,7 +690,7 @@ private fun HomeFeedRow(
             .background(if (headerFocused) Color(0x44B8860B) else Color.Transparent)
             .border(if (headerFocused) 2.dp else 1.dp,
                 if (headerFocused) Color(0xFFFFD36A) else Color.Transparent, CircleShape)
-            .onFocusChanged { headerFocused = it.isFocused }.focusable()
+            .onFocusChanged { headerFocused = it.isFocused }.tvRemoteFocus().focusable()
             .tvRemoteFocus().clickable(onClick = onOpen).padding(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = SoftWhite, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
@@ -712,7 +712,7 @@ private fun HomeFeedRow(
                     .border(if (focused) 3.dp else 1.dp,
                         if (focused) Color(0xFFFFD36A) else Color.Transparent,
                         if (circular) CircleShape else RoundedCornerShape(13.dp))
-                    .onFocusChanged { focused = it.isFocused }.focusable()
+                    .onFocusChanged { focused = it.isFocused }.tvRemoteFocus().focusable()
                     .tvRemoteFocus().clickable(onClick = onOpen).padding(4.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Box(Modifier.fillMaxWidth().height(if (circular) 88.dp else 148.dp)
