@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [ "main", "update-005-internet-qr-relay", "redesign-premium-ui-dec-2026" ]
+    branches: [ "main", "update-005-internet-qr-relay", "redesign-premium-ui-dec-2026", "fix/multi-subscription-source-playback" ]
   workflow_dispatch:
 
 permissions:
@@ -66,8 +66,8 @@ jobs:
         if: ${{ github.ref == 'refs/heads/main' && env.LILI8K_KEYSTORE_BASE64 != '' && env.LILI8K_KEYSTORE_PASSWORD != '' && env.LILI8K_KEY_ALIAS != '' && env.LILI8K_KEY_PASSWORD != '' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.5.0
-          name: LILI8K 0.5.0
+          tag_name: v0.5.1
+          name: LILI8K 0.5.1
           target_commitish: main
           make_latest: true
           generate_release_notes: true
@@ -91,6 +91,46 @@ jobs:
         run: |
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
           npx --yes wrangler@4 deploy
+      - name: Verify Internet QR phone-to-TV transfer
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: |
+          node --input-type=module <<'NODE'
+          const base = "https://lili8k-subscription-relay.rokhoualin.workers.dev";
+          const created = await fetch(base + "/api/sessions", { method: "POST" });
+          if (created.status !== 201) throw new Error("QR session creation failed: HTTP " + created.status);
+          const session = await created.json();
+          if (!/^[a-f0-9]{64}$/.test(session.phoneToken) ||
+              !/^[a-f0-9]{64}$/.test(session.tvSecret) ||
+              !session.url.startsWith("https://")) throw new Error("QR session response is invalid");
+          const phonePage = await fetch(session.url);
+          const pageText = await phonePage.text();
+          if (!phonePage.ok || !pageText.includes("Ajouter un abonnement"))
+            throw new Error("Phone QR page did not open correctly");
+          const form = new URLSearchParams({
+            token: session.phoneToken,
+            name: "LILI8K QR test",
+            type: "M3U",
+            server: "https://example.com/test.m3u",
+            username: "",
+            password: "",
+            mac: ""
+          });
+          const submitted = await fetch(base + "/api/submit", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: form.toString()
+          });
+          if (!submitted.ok) throw new Error("Phone subscription submission failed: HTTP " + submitted.status);
+          const taken = await fetch(base + "/api/take", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ phoneToken: session.phoneToken, tvSecret: session.tvSecret })
+          });
+          const received = await taken.json();
+          if (!taken.ok || received.subscription?.server !== "https://example.com/test.m3u")
+            throw new Error("TV did not receive the submitted subscription");
+          console.log("QR relay round-trip passed: phone submission received by TV endpoint.");
+          NODE
       - name: Explain skipped deployment
         if: ${{ env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == '' }}
         run: echo "Cloudflare deployment skipped. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as GitHub Actions repository secrets to enable automatic deployment."

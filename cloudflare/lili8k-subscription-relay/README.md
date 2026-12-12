@@ -21,7 +21,7 @@ The Worker name matches the existing Cloudflare Worker. Deploy this directory wi
 
 The first deployment provisions the SQLite-backed PairingStore namespace from wrangler.jsonc. Do not bind this class to an unrelated Worker or select another Worker's existing Durable Object namespace.
 
-After deployment, check https://YOUR-WORKER.workers.dev/health. It should return JSON with status ready.
+The configured production endpoint is https://lili8k-subscription-relay.rokhoualin.workers.dev/health. It should return JSON with status ready. GitHub Actions deploys this Worker and runs an automated create-session, phone-page, submit, and TV-receive round-trip check.
 
 ## Enable automatic deployment from GitHub
 
@@ -41,4 +41,4 @@ Cloudflare's official GitHub Actions guide requires the API token and account ID
 2. Phone opens the QR URL and submits the form. The page can submit only one subscription.
 3. TV polls POST /api/take every few seconds with JSON containing phoneToken and tvSecret. HTTP 202 means pending; HTTP 200 returns the subscription exactly once. Stop polling on success, expiry, or cancellation.
 
-The Android app is not yet wired to this API in this commit. Do not mark Internet QR complete until Android integration and a real phone-to-TV test succeed.
+The Android app is wired to this API: the TV creates and displays one QR, the phone opens the subscription form and sends one supported subscription, and the TV receives and saves it automatically. The relay is deployed by GitHub Actions. Automated relay round-trip verification runs after deployment; a physical phone/TV scan is still required for device confirmation.

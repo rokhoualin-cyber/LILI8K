@@ -27,6 +27,14 @@ class NetworkConnectivityTest {
     }
 
     @Test
+    fun vpnConnectionWithValidatedInternetIsRecognized() {
+        assertTrue(isUsableInternetConnection(
+            hasInternetCapability = true, isValidated = true,
+            hasWifi = false, hasEthernet = false, hasMobileData = false, hasVpn = true
+        ))
+    }
+
+    @Test
     fun wifiWithoutInternetValidationIsDisconnected() {
         assertFalse(isUsableInternetConnection(
             hasInternetCapability = true,
