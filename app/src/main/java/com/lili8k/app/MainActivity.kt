@@ -121,28 +121,36 @@ private fun LiliHome() {
         delay(7_500)
         updateInfo = withContext(Dispatchers.IO) { fetchLatestLiliUpdate(BuildConfig.VERSION_NAME) }
     }
-    var backgroundIndex by remember {
-        mutableIntStateOf(context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
-            .getInt("background_index", 0).coerceIn(0, lili8kHomeBackgroundImages().lastIndex))
-    }
+    var backgroundImages by remember { mutableStateOf<List<String>>(emptyList()) }
+    var backgroundIndex by remember { mutableIntStateOf(0) }
     val backgrounds = remember { lili8kBackgroundPalettes() }
+    LaunchedEffect(Unit) {
+        backgroundImages = withContext(Dispatchers.IO) {
+            runCatching { loadWorldEpisodes().mapNotNull { it.imageUrl }.distinct() }
+                .getOrDefault(emptyList())
+        }
+        val savedIndex = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
+            .getInt("background_index", 0)
+        backgroundIndex = if (backgroundImages.isEmpty()) 0 else savedIndex.mod(backgroundImages.size)
+    }
     LaunchedEffect(Unit) {
         delay(7000)
         intro = false
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(backgroundImages) {
+        if (backgroundImages.isEmpty()) return@LaunchedEffect
         while (true) {
             delay(60_000)
-            val nextIndex = (backgroundIndex + 1) % lili8kHomeBackgroundImages().size
+            val nextIndex = (backgroundIndex + 1) % backgroundImages.size
             backgroundIndex = nextIndex
             context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
                 .edit().putInt("background_index", nextIndex).apply()
         }
     }
-    LaunchedEffect(selected) {
-        if (selected == "HOME") {
+    LaunchedEffect(selected, backgroundImages) {
+        if (selected == "HOME" && backgroundImages.isNotEmpty()) {
             backgroundIndex = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
-                .getInt("background_index", backgroundIndex).coerceIn(0, lili8kHomeBackgroundImages().lastIndex)
+                .getInt("background_index", backgroundIndex).mod(backgroundImages.size)
         }
     }
 
@@ -181,12 +189,14 @@ private fun LiliHome() {
         modifier = Modifier.fillMaxSize()
             .background(Brush.linearGradient(backgrounds[backgroundIndex]))
     ) {
-        AsyncImage(
-            model = lili8kHomeBackgroundImages()[backgroundIndex % lili8kHomeBackgroundImages().size],
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().alpha(0.48f)
-        )
+        backgroundImages.getOrNull(backgroundIndex)?.let { artworkUrl ->
+            AsyncImage(
+                model = artworkUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().alpha(0.48f)
+            )
+        }
         if (intro) {
             IntroCinemaScreen()
         } else if (selectedPlatform != null) {
@@ -605,21 +615,12 @@ internal fun isSupportedNetworkConnected(
 ): Boolean = hasWifi || hasEthernet || hasMobileData
 
 
-/** Free-to-use Unsplash photo URLs; existing palettes remain as the offline fallback. */
-internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
-    "https://images.unsplash.com/photo-1643553517154-24eb7fd86437?auto=format&fit=crop&fm=jpg&q=90&w=3840",
-    "https://images.unsplash.com/photo-1643753072748-cac34c448e3f?auto=format&fit=crop&fm=jpg&q=90&w=3840",
-    "https://images.unsplash.com/photo-1774619755413-7c31ab3aabc3?auto=format&fit=crop&fm=jpg&q=90&w=3840",
-    "https://images.unsplash.com/photo-1762541693135-fb989de961e1?auto=format&fit=crop&fm=jpg&q=90&w=3840",
-    "https://images.unsplash.com/photo-1781127445140-969397fa151c?auto=format&fit=crop&fm=jpg&q=90&w=3840",
-    "https://images.unsplash.com/photo-1781127445188-3b05a9316dde?auto=format&fit=crop&fm=jpg&q=90&w=3840",
-    "https://images.unsplash.com/photo-1781127445402-0527c66c6446?auto=format&fit=crop&fm=jpg&q=90&w=3840",
-    "https://images.unsplash.com/photo-1723972458192-2291ece4097e?auto=format&fit=crop&fm=jpg&q=90&w=3840"
-)
+/** Home backgrounds are loaded from real series artwork returned by the TV schedule feed. */
+internal fun lili8kHomeBackgroundImages(): List<String> = emptyList()
 
 /** Color palettes follow the wallpaper catalogue so every saved index remains safe. */
 internal fun lili8kBackgroundPalettes(): List<List<Color>> {
-    return (0 until lili8kHomeBackgroundImages().size).map { index ->
+    return (0 until 8).map { index ->
         val shift = (index % 5) * 2
         val deep = android.graphics.Color.HSVToColor(floatArrayOf(218f + shift, 0.76f, 0.12f + shift / 100f))
         val glow = android.graphics.Color.HSVToColor(floatArrayOf(211f + shift, 0.62f, 0.28f + shift / 100f))
