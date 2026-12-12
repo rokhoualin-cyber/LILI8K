@@ -150,8 +150,7 @@ fun AiCinemaScreen(onBack: () -> Unit) {
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(picks, key = { browserChannelIdentity(it.channel) }) { pick ->
                     var focused by remember { mutableStateOf(false) }
-                    Row(Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.tvRemoteFocus("AI CINEMA").focusable()
-                        .tvRemoteFocus("AI CINEMA").clickable {
+                    Row(Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.focusable().tvRemoteFocus("AI CINEMA").clickable {
                             val stream = pick.channel.streamUrl
                             if (stream.startsWith("http", true)) {
                                 playing = pick.channel
