@@ -297,13 +297,11 @@ private fun LiliCinemaHome(
     var showSections by remember { mutableStateOf(false) }
     val platforms = listOf("NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV", "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE", "OSN+", "CANAL+", "TUBI", "PLUTO TV", "PLEX", "RAKUTEN TV", "STREMIO", "ROKU")
     val sections = listOf(
-        "LIVE TV" to "Télévision en direct", "CHAÎNES OUVERTES" to "Chaînes gratuites sans abonnement", "FILMS" to "Films", "SERIES" to "Séries",
-        "SPORT" to "Sport", "REPLAY" to "Replay", "KIDS" to "Enfants & famille",
-        "CINÉMA" to "Découverte du cinéma", "DOCS" to "Documentaires",
+        "REPLAY" to "Replay & programmes récents", "DOCS" to "Documentaires",
         "CULTURE" to "Culture & connaissances", "PLANÈTE" to "Planète, espace & nature", "LIVRES" to "Livres & bibliothèque",
         "MUSIQUE" to "Musique & podcasts", "ACTUS" to "Actualités",
-        "JEUX" to "Jeux & quiz", "FAMILLE" to "Espace famille",
-        "ISLAM" to "Espace islamique", "SEARCH" to "Recherche intelligente", "AI CINEMA" to "AI CINEMA — اقتراحات ذكية", "SETTINGS" to "Réglages & abonnements"
+        "JEUX" to "Jeux & quiz", "ISLAM" to "Espace islamique",
+        "SEARCH" to "Recherche intelligente", "AI CINEMA" to "AI CINEMA — اقتراحات ذكية", "SETTINGS" to "Réglages & abonnements"
     )
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
