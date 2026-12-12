@@ -160,22 +160,22 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}, onOpenSpor
     LaunchedEffect(league,tab){while(true){delay(300000);refresh()}}
     Column(Modifier.fillMaxSize().background(SportBg).padding(22.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
-            Text("‹ RETOUR",color=SportAccent,fontSize=13.sp,fontWeight=FontWeight.Bold,modifier=Modifier.tvRemoteFocus().clickable{onBack()}.padding(8.dp))
+            Text("‹ RETOUR",color=SportAccent,fontSize=13.sp,fontWeight=FontWeight.Bold,modifier=Modifier.tvRemoteFocus("SPORT").clickable{onBack()}.padding(8.dp))
             Spacer(Modifier.width(18.dp))
             Text("CENTRE SPORTIF",color=SportText,fontSize=20.sp,fontWeight=FontWeight.Black)
             Spacer(Modifier.weight(1f))
             Text("DOC. SPORT",color=SportAccent,fontSize=9.sp,fontWeight=FontWeight.Bold,
-                modifier=Modifier.tvRemoteFocus().clickable{onOpenSportDocs()}.padding(7.dp))
-            Text("↻",color=SportAccent,fontSize=24.sp,modifier=Modifier.tvRemoteFocus().clickable{refresh()}.padding(8.dp))
+                modifier=Modifier.tvRemoteFocus("SPORT").clickable{onOpenSportDocs()}.padding(7.dp))
+            Text("↻",color=SportAccent,fontSize=24.sp,modifier=Modifier.tvRemoteFocus("SPORT").clickable{refresh()}.padding(8.dp))
         }
         Text("Scores, calendrier et actualités du football",color=SportText.copy(alpha=.65f),fontSize=12.sp)
         Button(onClick = onOpenSportChannels, colors = ButtonDefaults.buttonColors(containerColor = SportAccent),
-            modifier = Modifier.fillMaxWidth().tvRemoteFocus()) {
+            modifier = Modifier.fillMaxWidth().tvRemoteFocus("SPORT")) {
             Text("▶ قنوات رياضية مباشرة من اشتراكاتك", color = Color.White, fontWeight = FontWeight.Bold)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
             Text("تنبيهات تغيّر النتائج", color=SportText, fontSize=11.sp, modifier=Modifier.weight(1f))
-            Switch( modifier = Modifier.tvRemoteFocus(),checked=notificationsEnabled, onCheckedChange={ enabled ->
+            Switch( modifier = Modifier.tvRemoteFocus("SPORT"),checked=notificationsEnabled, onCheckedChange={ enabled ->
                 if (!enabled) {
                     notificationsEnabled=false
                     sportPrefs.edit().putBoolean("enabled",false).apply()
@@ -194,7 +194,7 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}, onOpenSpor
                 val active=tab==v
                 Box(Modifier.clip(RoundedCornerShape(18.dp)).background(if(active)SportAccent.copy(alpha=.18f) else Color.White.copy(alpha=.05f))
                     .border(1.dp,if(active)SportAccent else Color.White.copy(alpha=.15f),RoundedCornerShape(18.dp))
-                    .tvRemoteFocus().clickable{tab=v}.padding(horizontal=15.dp,vertical=9.dp)) {
+                    .tvRemoteFocus("SPORT").clickable{tab=v}.padding(horizontal=15.dp,vertical=9.dp)) {
                     Text(v,color=if(active)SportAccent else SportText,fontSize=10.sp,fontWeight=FontWeight.Bold)
                 }
             }
@@ -205,7 +205,7 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}, onOpenSpor
                 val active=league==id
                 Box(Modifier.clip(RoundedCornerShape(12.dp)).background(if(active)SportAccent.copy(alpha=.15f) else Color.White.copy(alpha=.04f))
                     .border(1.dp,if(active)SportAccent else Color.White.copy(alpha=.12f),RoundedCornerShape(12.dp))
-                    .tvRemoteFocus().clickable{league=id}.padding(horizontal=8.dp,vertical=8.dp)) {
+                    .tvRemoteFocus("SPORT").clickable{league=id}.padding(horizontal=8.dp,vertical=8.dp)) {
                     Text(name,color=if(active)SportAccent else SportText.copy(alpha=.8f),fontSize=8.sp,fontWeight=FontWeight.Bold)
                 }
             }
@@ -214,7 +214,7 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}, onOpenSpor
         Spacer(Modifier.height(8.dp))
         when {
             loading && (if(tab=="MATCHS")matches.isEmpty() else news.isEmpty()) -> Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){CircularProgressIndicator(color=SportAccent)}
-            error.isNotBlank() && (if(tab=="MATCHS")matches.isEmpty() else news.isEmpty()) -> Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text(error,color=SportText,fontSize=12.sp);Text("RÉESSAYER",color=SportAccent,modifier=Modifier.tvRemoteFocus().clickable{refresh()}.padding(12.dp))}
+            error.isNotBlank() && (if(tab=="MATCHS")matches.isEmpty() else news.isEmpty()) -> Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text(error,color=SportText,fontSize=12.sp);Text("RÉESSAYER",color=SportAccent,modifier=Modifier.tvRemoteFocus("SPORT").clickable{refresh()}.padding(12.dp))}
             tab=="MATCHS" && matches.isEmpty() -> Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("Aucun match disponible pour cette compétition.",color=SportText.copy(alpha=.7f),fontSize=12.sp)}
             tab=="ACTUALITÉS" && news.isEmpty() -> Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("Aucune actualité disponible.",color=SportText.copy(alpha=.7f),fontSize=12.sp)}
             tab=="MATCHS" -> LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -240,7 +240,7 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}, onOpenSpor
                 items(news,key={it.url+it.title}) { n ->
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF171725))
                         .border(1.dp,Color.White.copy(alpha=.08f),RoundedCornerShape(12.dp))
-                        .tvRemoteFocus().clickable{if(n.url.isNotBlank())runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(n.url)))}}.padding(13.dp)) {
+                        .tvRemoteFocus("SPORT").clickable{if(n.url.isNotBlank())runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(n.url)))}}.padding(13.dp)) {
                         Text(n.title,color=SportText,fontSize=13.sp,fontWeight=FontWeight.Bold)
                         if(n.summary.isNotBlank())Text(n.summary,color=SportText.copy(alpha=.7f),fontSize=10.sp)
                         Text(n.date.take(10),color=SportAccent,fontSize=9.sp)
