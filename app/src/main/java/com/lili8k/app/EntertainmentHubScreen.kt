@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -92,7 +93,7 @@ internal fun isEntertainmentQuizAnswerCorrect(questionIndex: Int, answerIndex: I
 fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val tabs = listOf("CULTURE", "LIVRES", "MUSIQUE", "ACTUALITÉS", "ENFANTS", "QUIZ")
+    val tabs = listOf("CULTURE", "PLANÈTE", "LIVRES", "MUSIQUE", "ACTUALITÉS", "ENFANTS", "QUIZ")
     var tab by remember(initialTab) { mutableStateOf(initialTab) }
     var query by remember { mutableStateOf("") }
     var entries by remember { mutableStateOf<List<EntertainmentEntry>>(emptyList()) }
@@ -121,6 +122,7 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                         "MUSIQUE" -> searchEntertainmentMusic(searchTerm)
                         "ACTUALITÉS" -> searchEntertainmentNews(searchTerm)
                         "ENFANTS" -> searchEntertainmentWiki(searchTerm, "fr.vikidia.org")
+                        "PLANÈTE" -> searchEntertainmentWiki(searchTerm, "fr.wikipedia.org")
                         else -> searchEntertainmentWiki(searchTerm, "fr.wikipedia.org")
                     }
                 }
@@ -141,6 +143,21 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
         score = 0
         answered = false
         quizFinished = false
+    }
+
+    // Load useful starter content as soon as a section opens; users should not land on an empty page.
+    LaunchedEffect(tab) {
+        if (tab != "QUIZ") {
+            query = when (tab) {
+                "PLANÈTE" -> "planète Terre environnement système solaire"
+                "LIVRES" -> "littérature jeunesse romans populaires"
+                "MUSIQUE" -> "musique populaire"
+                "ACTUALITÉS" -> "Algérie actualité"
+                "ENFANTS" -> "sciences nature animaux"
+                else -> "sciences histoire culture"
+            }
+            search()
+        }
     }
 
     androidx.activity.compose.BackHandler(onBack = onBack)
@@ -232,6 +249,7 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 label = { Text(when (tab) {
+                    "PLANÈTE" -> "Planète, espace, nature ou environnement"
                     "LIVRES" -> "Titre ou auteur"
                     "MUSIQUE" -> "Artiste ou morceau"
                     "ACTUALITÉS" -> "Sujet, pays ou événement"
@@ -252,6 +270,7 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
             if (error.isNotBlank()) Text(error, color = Color(0xFFFFB4AB), fontSize = 11.sp)
             if (entries.isEmpty() && !loading && error.isBlank()) {
                 Text(when (tab) {
+                    "PLANÈTE" -> "Découvrez la Terre, le système solaire, les sciences et l’environnement."
                     "LIVRES" -> "Explorez les livres et découvrez leurs auteurs."
                     "MUSIQUE" -> "Recherchez des artistes et ouvrez leurs pages musicales officielles."
                     "ACTUALITÉS" -> "Recherchez les dernières actualités publiées par des médias accessibles via Google Actualités."
