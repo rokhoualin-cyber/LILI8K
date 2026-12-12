@@ -133,7 +133,7 @@ fun DocumentaryScreen(onBack: () -> Unit, sportOnly: Boolean = false) {
     Column(Modifier.fillMaxSize().background(DocumentaryBg).padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("← RETOUR", color = DocumentaryAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.tvRemoteFocus("DOCS").clickable { onBack() }.padding(8.dp))
+                modifier = Modifier.tvRemoteFocus(if (sportOnly) "SPORT" else "DOCS").clickable { onBack() }.padding(8.dp))
             Spacer(Modifier.width(12.dp))
             Text(if (sportOnly) "DOCUMENTAIRES SPORT" else "DOCUMENTAIRES",
                 color = DocumentaryText, fontSize = 19.sp, fontWeight = FontWeight.Black)
@@ -150,7 +150,7 @@ fun DocumentaryScreen(onBack: () -> Unit, sportOnly: Boolean = false) {
                 Box(Modifier.clip(RoundedCornerShape(14.dp))
                     .background(if (active) DocumentaryAccent.copy(alpha = .16f) else Color.White.copy(alpha = .05f))
                     .border(1.dp, if (active) DocumentaryAccent else Color.White.copy(alpha = .12f), RoundedCornerShape(14.dp))
-                    .tvRemoteFocus("DOCS").clickable {
+                    .tvRemoteFocus(if (sportOnly) "SPORT" else "DOCS").clickable {
                         category = item
                         query = queries[item] ?: item.lowercase()
                         results = emptyList()
@@ -180,7 +180,7 @@ fun DocumentaryScreen(onBack: () -> Unit, sportOnly: Boolean = false) {
                 )
             )
             Spacer(Modifier.width(8.dp))
-            Button( modifier = Modifier.tvRemoteFocus("DOCS"),onClick = { search() }, enabled = !loading && query.isNotBlank(),
+            Button( modifier = Modifier.tvRemoteFocus(if (sportOnly) "SPORT" else "DOCS"),onClick = { search() }, enabled = !loading && query.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = DocumentaryAccent, contentColor = DocumentaryBg)) {
                 Text("RECHERCHER", fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
@@ -201,7 +201,7 @@ fun DocumentaryScreen(onBack: () -> Unit, sportOnly: Boolean = false) {
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                         .background(Color.White.copy(alpha = .055f))
                         .border(1.dp, Color.White.copy(alpha = .09f), RoundedCornerShape(12.dp))
-                        .tvRemoteFocus("DOCS").clickable {
+                        .tvRemoteFocus(if (sportOnly) "SPORT" else "DOCS").clickable {
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.url))) }
                         }.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                         if (item.image != null) {
