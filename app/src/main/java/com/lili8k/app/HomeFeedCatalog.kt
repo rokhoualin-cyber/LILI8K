@@ -49,16 +49,16 @@ internal fun buildHomeFeedSections(
     rows += allocate("WESTERN", films, "FILMS") { it.hasHomeLabel("western", "western movie", "cowboy") }
     rows += allocate("ANIMAL", films, "FILMS") { it.hasHomeLabel("animal", "wildlife", "nature documentary") }
     rows += allocate("HOLLYWOOD", films, "FILMS") { it.hasHomeLabel("hollywood") }
-    rows += allocate("TRENDING", films, "FILMS") {
+    rows += allocate("TRENDING NOW", films, "FILMS") {
         it.hasHomeLabel("trending", "popular", "most watched", "top viewed")
     }
-    rows += allocate("NEW SERIES", series, "SERIES") {
+    rows += allocate("NOUVELLE SÉRIE", series, "SERIES") {
         it.hasHomeLabel("new series", "new season", "latest series", "recent series", "nouvelle série", "nouvelle saison")
     }
     rows += allocate("BUBBLE CARTOON", series + films, "KIDS") {
         isKidsContent(it) && it.hasHomeLabel("cartoon", "animation", "dessin animé", "كرتون")
     }
-    rows += allocate("NEW MOVIE", films, "FILMS") {
+    rows += allocate("NOUVEAU FILM", films, "FILMS") {
         it.hasHomeLabel("new movie", "new release", "latest movie", "recent movie", "nouveau film", "nouveauté")
     }
     rows += allocate("ANIME", series + films, "SERIES") { it.hasHomeLabel("anime", "animé", "انمي", "أنمي") }
@@ -71,6 +71,11 @@ internal fun buildHomeFeedSections(
     rows += allocate("KIDS", series + films, "KIDS", predicate = ::isKidsContent)
 
     val remainingFilms = films.filter { it.streamUrl !in claimed }
-    rows.add(1, HomeFeedSectionData("SÉLECTION DE FILMS", remainingFilms, openSection = "FILMS"))
-    return rows
+    val selection = HomeFeedSectionData("SÉLECTION DE FILMS", remainingFilms, openSection = "FILMS")
+    val byTitle = rows.associateBy { it.title }
+    val featuredOrder = listOf("NOUVEAU FILM", "NOUVELLE SÉRIE", "TRENDING NOW")
+    val featuredRows = featuredOrder.mapNotNull(byTitle::get)
+    val otherRows = rows.filterNot { it.title in featuredOrder || it.title == "FOOTBALL LIVE" }
+    val liveRow = rows.first { it.title == "FOOTBALL LIVE" }
+    return listOf(liveRow) + featuredRows + listOf(selection) + otherRows
 }
