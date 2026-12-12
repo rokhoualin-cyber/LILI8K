@@ -120,13 +120,21 @@ object M3uImporter {
                     continue
                 }
                 if (code !in 200..299) throw IllegalStateException("Le serveur a répondu HTTP $code")
-                val contentType = connection.contentType.orEmpty()
-                if (contentType.contains("text/html", ignoreCase = true)) {
-                    throw IllegalStateException("Le lien renvoie une page Web, pas une playlist M3U.")
-                }
                 return connection.inputStream.use { input ->
                     val limited = PlaylistLimitInputStream(input, MAX_PLAYLIST_BYTES)
                     BufferedReader(InputStreamReader(limited, Charsets.UTF_8)).use { reader ->
+                        // Some IPTV hosts incorrectly label a real #EXTM3U response as text/html.
+                        // Inspect the payload itself instead of trusting the HTTP Content-Type.
+                        reader.mark(64 * 1024)
+                        var firstContentLine = reader.readLine().orEmpty().trim().removePrefix("\uFEFF")
+                        while (firstContentLine.isBlank()) {
+                            firstContentLine = reader.readLine().orEmpty().trim().removePrefix("\uFEFF")
+                            if (firstContentLine.isEmpty()) break
+                        }
+                        reader.reset()
+                        if (isHtmlPlaylistDocument(firstContentLine)) {
+                            throw IllegalStateException("Le lien renvoie une page Web (connexion ou portail), pas une playlist M3U. Vérifiez le lien M3U fourni par votre opérateur.")
+                        }
                         parse(reader, currentUrl)
                     }
                 }
@@ -253,3 +261,15 @@ object M3uImporter {
 
 internal fun isRetryablePlaylistHttpError(message: String): Boolean =
     Regex("HTTP (408|425|429|500|502|503|504)( |$)").containsMatchIn(message)
+
+
+/** Detect an actual HTML response from its body, not a possibly incorrect HTTP Content-Type. */
+internal fun isHtmlPlaylistDocument(firstContentLine: String): Boolean {
+    val line = firstContentLine.trimStart().removePrefix("\uFEFF").lowercase()
+    return line.startsWith("<!doctype html") ||
+        line.startsWith("<html") ||
+        line.startsWith("<head") ||
+        line.startsWith("<body") ||
+        line.startsWith("<script") ||
+        line.startsWith("<?xml") && line.contains("html")
+}

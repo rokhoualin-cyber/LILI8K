@@ -104,6 +104,14 @@ https://example.com/b.mp4"""
     }
 
     @Test
+    fun detectsHtmlByResponseBodyRatherThanHttpContentType() {
+        assertTrue(isHtmlPlaylistDocument("<!DOCTYPE html><html>"))
+        assertTrue(isHtmlPlaylistDocument("  <html lang=\"fr\">"))
+        assertTrue(!isHtmlPlaylistDocument("#EXTM3U"))
+        assertTrue(!isHtmlPlaylistDocument("#EXTINF:-1,Channel"))
+    }
+
+    @Test
     fun rejectsContentWithoutM3uHeader() {
         try {
             M3uImporter.parse("#EXTINF:-1,Channel\nhttps://example.com/live.m3u8")
