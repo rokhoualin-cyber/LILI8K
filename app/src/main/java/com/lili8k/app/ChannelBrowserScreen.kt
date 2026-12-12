@@ -77,7 +77,12 @@ private fun sectionBackground(section: String): List<Color> = when (section.uppe
 }
 
 @Composable
-fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: String? = null) {
+fun ChannelBrowserScreen(
+    section: String,
+    onBack: () -> Unit,
+    platformBrand: String? = null,
+    onPlaybackStateChanged: (Boolean) -> Unit = {}
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var channels by remember { mutableStateOf<List<M3uChannel>>(emptyList()) }
@@ -201,6 +206,10 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
     }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                onPlaybackStateChanged(isPlaying)
+            }
+
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 playbackError = when (error.errorCode) {
                     androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ->
@@ -213,7 +222,9 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             }
         }
         player.addListener(listener)
+        onPlaybackStateChanged(player.isPlaying)
         onDispose {
+            onPlaybackStateChanged(false)
             player.removeListener(listener)
             player.release()
         }
