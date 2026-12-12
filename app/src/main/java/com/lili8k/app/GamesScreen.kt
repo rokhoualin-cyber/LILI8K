@@ -511,7 +511,7 @@ private fun WordTreasureGame() {
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(if (french) "NIVEAU \${level + 1}" else "المرحلة \${level + 1}", color = GameGold, fontWeight = FontWeight.Bold)
+            Text(if (french) "NIVEAU ${level + 1}" else "المرحلة ${level + 1}", color = GameGold, fontWeight = FontWeight.Bold)
             Text(if (french) "Points : $points" else "النقاط: $points", color = GameWhite, fontWeight = FontWeight.Bold)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -586,7 +586,7 @@ private fun WordTreasureGame() {
             }
         }
         if (hintShown && !found) Text(
-            if (french) "Indice : le mot commence par « \${answer.first()} »." else "تلميح: الكلمة تبدأ بحرف « \${answer.first()} ».",
+            if (french) "Indice : le mot commence par « ${answer.first()} »." else "تلميح: الكلمة تبدأ بحرف « ${answer.first()} ».",
             color = GameGold, fontSize = 13.sp)
         if (found) Text(if (french) "Bravo ! Mot trouvé. +10 points ⭐" else "أحسنت! اكتشفت الكلمة. +10 نقاط ⭐",
             color = Color(0xFF75E3A8), fontSize = 16.sp, fontWeight = FontWeight.Black)
