@@ -266,24 +266,20 @@ private fun LiliHome() {
 
 @Composable
 private fun LiliTopNavItem(
-    icon: ImageVector,
     label: String,
     section: String,
     onSelectSection: (String) -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(9.dp))
+    Text(
+        text = label,
+        color = SoftWhite,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(18.dp))
             .clickable { onSelectSection(section) }
-            .padding(horizontal = 8.dp, vertical = 7.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Icon(icon, contentDescription = label, tint = SoftWhite.copy(alpha = .96f),
-            modifier = Modifier.size(25.dp))
-        Text(label, color = SoftWhite, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            maxLines = 1)
-    }
+            .padding(horizontal = 9.dp, vertical = 11.dp)
+    )
 }
 
 @Composable
@@ -315,53 +311,47 @@ private fun LiliCinemaHome(
                 .padding(horizontal = 34.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(15.dp)
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Image(painter = painterResource(id = R.drawable.lili8k_logo_mark),
-                    contentDescription = "LILI8K", modifier = Modifier.size(44.dp))
-                Spacer(Modifier.width(9.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    Text("LILI 8K", color = Color(0xFFF0D08A), fontSize = 19.sp,
-                        fontWeight = FontWeight.Black, letterSpacing = 2.2.sp, maxLines = 1)
-                    Text("C I N E M A", color = Color(0xFFD6B36A), fontSize = 6.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, maxLines = 1)
-                }
-                Spacer(Modifier.weight(1f))
-                HomeCircleShortcut("⌕", "RECHERCHE") { onSelectSection("SEARCH") }
-                Spacer(Modifier.weight(1f))
-                Icon(Icons.Filled.Wifi, contentDescription = "Wi-Fi",
-                    tint = if (networkConnected) Color(0xFF63D6A2) else Silver.copy(alpha = .65f),
-                    modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(12.dp))
-                Text(currentTime, color = SoftWhite, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            }
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Image(painter = painterResource(id = R.drawable.lili8k_logo_mark),
+                    contentDescription = "LILI8K", modifier = Modifier.size(38.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    Text("LILI 8K", color = Color(0xFFF0D08A), fontSize = 17.sp,
+                        fontWeight = FontWeight.Black, letterSpacing = 1.8.sp, maxLines = 1)
+                    Text("C I N E M A", color = Color(0xFFD6B36A), fontSize = 6.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, maxLines = 1)
+                }
+                Spacer(Modifier.width(8.dp))
                 Row(
                     Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(18.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    LiliTopNavItem(Icons.Filled.LiveTv, "LIVE TV", "LIVE TV", onSelectSection)
-                    LiliTopNavItem(Icons.Filled.Movie, "FILMS", "FILMS", onSelectSection)
-                    LiliTopNavItem(Icons.Filled.Tv, "SÉRIES", "SERIES", onSelectSection)
-                    LiliTopNavItem(Icons.Filled.ChildCare, "KIDS", "KIDS", onSelectSection)
-                    LiliTopNavItem(Icons.Filled.SportsSoccer, "SPORT", "SPORT", onSelectSection)
-                    LiliTopNavItem(Icons.Filled.MenuBook, "ESPACE ISLAMIQUE", "ISLAM", onSelectSection)
+                    LiliTopNavItem("LIVE TV", "LIVE TV", onSelectSection)
+                    LiliTopNavItem("FILMS", "FILMS", onSelectSection)
+                    LiliTopNavItem("SÉRIES", "SERIES", onSelectSection)
+                    LiliTopNavItem("KIDS", "KIDS", onSelectSection)
+                    LiliTopNavItem("SPORT", "SPORT", onSelectSection)
+                    LiliTopNavItem("ISLAM", "ISLAM", onSelectSection)
                 }
-                Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0x66202D45))
+                Icon(Icons.Filled.Wifi, contentDescription = "Wi-Fi",
+                    tint = if (networkConnected) Color(0xFF63D6A2) else Silver.copy(alpha = .65f),
+                    modifier = Modifier.size(16.dp))
+                Text(currentTime, color = SoftWhite, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Box(Modifier.size(34.dp).clip(CircleShape).background(Color(0x66202D45))
                     .border(1.dp, SoftWhite.copy(alpha = .25f), CircleShape)
                     .clickable { showSections = !showSections }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Menu, contentDescription = "Toutes les rubriques",
-                        tint = SoftWhite, modifier = Modifier.size(19.dp))
+                        tint = SoftWhite, modifier = Modifier.size(18.dp))
                 }
-                Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0x66202D45))
+                Box(Modifier.size(34.dp).clip(CircleShape).background(Color(0x66202D45))
                     .border(1.dp, SoftWhite.copy(alpha = .25f), CircleShape)
                     .clickable { onSelectSection("SETTINGS") }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Settings, contentDescription = "Réglages",
-                        tint = SoftWhite, modifier = Modifier.size(18.dp))
+                        tint = SoftWhite, modifier = Modifier.size(17.dp))
                 }
             }
             HomeMovieFeed(platforms = platforms, brandImageLoader = brandImageLoader,
