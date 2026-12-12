@@ -136,7 +136,10 @@ fun ChannelBrowserScreen(
     val browserFocusRequester = remember { FocusRequester() }
     val channelListState = rememberLazyListState()
     val savedBrowserSources = remember(context) { allBrowserSubscriptions(context) }
-    var selectedSubscriptionKey by remember { mutableStateOf("ALL") }
+    // Start from the subscription selected in Settings; keep ALL available as an explicit choice.
+    var selectedSubscriptionKey by remember(context) {
+        mutableStateOf(latestBrowserSubscription(context)?.key ?: "ALL")
+    }
     var showWatchPartyDialog by remember { mutableStateOf(false) }
     var watchPartyInput by remember { mutableStateOf("") }
     var watchPartyCode by remember { mutableStateOf("") }
