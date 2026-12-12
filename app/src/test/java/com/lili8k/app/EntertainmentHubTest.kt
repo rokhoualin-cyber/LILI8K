@@ -8,7 +8,7 @@ import org.junit.Test
 class EntertainmentHubTest {
     @Test
     fun quizQuestionsAreCompleteAndHaveFourChoices() {
-        assertEquals(10, entertainmentQuizQuestions.size)
+        assertEquals(40, entertainmentQuizQuestions.size)
         entertainmentQuizQuestions.forEach { question ->
             assertEquals(4, question.answers.size)
             assertTrue(question.correctAnswer in question.answers.indices)
