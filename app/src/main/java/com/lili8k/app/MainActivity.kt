@@ -130,9 +130,12 @@ private fun LiliHome() {
     val hostActivity = context as? MainActivity
     LaunchedEffect(hostActivity, intro, playbackActive) {
         while (true) {
-            screensaverActive = !intro && !playbackActive &&
-                hostActivity != null &&
-                android.os.SystemClock.uptimeMillis() - hostActivity.lastUserInteractionMillis >= 60_000L
+            screensaverActive = shouldShowLiliScreensaver(
+                intro = intro,
+                playbackActive = playbackActive,
+                idleMillis = if (hostActivity == null) 0L
+                    else android.os.SystemClock.uptimeMillis() - hostActivity.lastUserInteractionMillis
+            )
             delay(500L)
         }
     }
@@ -222,7 +225,8 @@ private fun LiliHome() {
         } else if (selectedPlatform != null) {
             ChannelBrowserScreen(section = "FILMS", onBack = { selectedPlatform = null }, platformBrand = selectedPlatform, onPlaybackStateChanged = {
                     playbackActive = it
-                    if (!it) hostActivity?.markUserInteraction()
+                    if (it) screensaverActive = false
+                    else hostActivity?.markUserInteraction()
                 })
         } else if (selected == "JEUX") {
             GamesScreen(onBack = goBack)
