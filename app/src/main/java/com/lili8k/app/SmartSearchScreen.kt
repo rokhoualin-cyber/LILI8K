@@ -108,6 +108,19 @@ fun SmartSearchScreen(onBack: () -> Unit) {
                         found.add(SmartSearchHit(item.id, item.title, "قناة مفتوحة · ${item.details}", item.imageUrl,
                             item.actionUrl, true, "قنوات مفتوحة"))
                     }
+                    // Search actual direct-play VOD sources before adding metadata-only discovery hits.
+                    listOf("movie", "series").forEach { mediaType ->
+                        runCatching { loadWorldFreeVod(mediaType) }.getOrDefault(emptyList())
+                            .filter { it.title.contains(term, true) || it.details.contains(term, true) }
+                            .take(20)
+                            .forEach { item ->
+                                found.add(SmartSearchHit(
+                                    item.id, item.title, "فيديو مباشر · ${item.details}", item.imageUrl,
+                                    item.actionUrl, true, if (mediaType == "movie") "أفلام قابلة للمشاهدة" else "مسلسلات قابلة للمشاهدة"
+                                ))
+                            }
+                    }
+
                     runCatching { searchWorldMovies(term).take(15) }.getOrDefault(emptyList()).forEach { item ->
                         found.add(SmartSearchHit(item.id, item.title, "فيلم · ${item.details}", item.imageUrl,
                             item.actionUrl, false, "أفلام ومعلومات"))
