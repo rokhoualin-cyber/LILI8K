@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -118,6 +119,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             .build()
     }
     val browserFocusRequester = remember { FocusRequester() }
+    val channelListState = rememberLazyListState()
     val savedBrowserSources = remember(context) { allBrowserSubscriptions(context) }
     var selectedSubscriptionKey by remember { mutableStateOf("ALL") }
     var showWatchPartyDialog by remember { mutableStateOf(false) }
@@ -342,6 +344,12 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
 
     LaunchedEffect(channels, query, favorites, showFavorites, selectedGroup, sortAlphabetically) {
         remoteSelectionIndex = 0
+        channelListState.scrollToItem(0)
+    }
+    LaunchedEffect(remoteSelectionIndex, visibleChannels.size) {
+        if (visibleChannels.isNotEmpty()) {
+            channelListState.animateScrollToItem(remoteSelectionIndex.coerceIn(0, visibleChannels.lastIndex))
+        }
     }
 
     Column(
@@ -400,13 +408,16 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                var backFocused by remember { mutableStateOf(false) }
                 Box(
-                    Modifier.size(42.dp).clip(CircleShape)
-                        .background(Color(0x553A5360))
-                        .border(1.dp, Color(0x6688BFB0), CircleShape)
+                    Modifier.size(46.dp).clip(CircleShape)
+                        .background(if (backFocused) Color(0x66B8860B) else Color(0x553A5360))
+                        .border(if (backFocused) 3.dp else 1.dp,
+                            if (backFocused) Color(0xFFFFD36A) else Color(0x6688BFB0), CircleShape)
+                        .onFocusChanged { backFocused = it.isFocused }.focusable()
                         .clickable { onBack() },
                     contentAlignment = androidx.compose.ui.Alignment.Center
-                ) { Text("‹", color = BrowserText, fontSize = 30.sp) }
+                ) { Text("‹", color = if (backFocused) Color(0xFFFFD36A) else BrowserText, fontSize = 30.sp) }
                 Spacer(Modifier.width(12.dp))
                 if (platformBrand != null) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -650,22 +661,23 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 }
             }
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(visibleChannels) { channel ->
+            LazyColumn(state = channelListState, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(visibleChannels, key = { it.streamUrl }) { channel ->
                     val isPosterSection = section.uppercase() in listOf("FILMS", "SERIES")
+                    val isRemoteFocused = channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl
                     Row(
-                        Modifier.fillMaxWidth()
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                             .background(
-                                if (channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl)
-                                    Color(0x334B8DFF) else Color.Transparent,
-                                CircleShape
+                                if (isRemoteFocused) Color(0x55B8860B) else Color(0x22101B2B),
+                                RoundedCornerShape(16.dp)
                             )
-                            .then(
-                                if (channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl)
-                                    Modifier.border(1.dp, BrowserAccent.copy(alpha = .8f), CircleShape)
-                                else Modifier
+                            .border(
+                                if (isRemoteFocused) 3.dp else 1.dp,
+                                if (isRemoteFocused) Color(0xFFFFD36A) else Color(0x224B8DFF),
+                                RoundedCornerShape(16.dp)
                             )
                             .clickable {
+                                remoteSelectionIndex = visibleChannels.indexOfFirst { it.streamUrl == channel.streamUrl }
                                 val index = channels.indexOf(channel)
                                 if (channel.streamUrl.startsWith("xtream-replay://")) {
                                     val source = channel.browserSource() ?: latestBrowserSubscription(context)
