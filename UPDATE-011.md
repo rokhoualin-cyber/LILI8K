@@ -1,0 +1,65 @@
+# LILI8K — Update 011
+
+Branch: `update-011-complete`  
+Version target: `0.11.0`  
+Status: In progress — do not publish as complete until the verification gates below pass.
+
+## Confirmed scope and design lock
+
+- Preserve the agreed LILI8K home-screen layout and visual identity. Do not redesign the home interface while completing this update.
+- The home platform strip is named **MES PLATEFORMES**.
+- The strip is logo-only: recognizable platform logos, no text labels underneath, no large cards, and no replacement pictograms when a logo can be loaded.
+- Current shortcut list in code: Netflix, Prime Video, Disney+, Max, Apple TV, Paramount+, Hulu, Peacock, Crunchyroll, YouTube, OSN+, CANAL+, Tubi, Pluto TV, Plex, Rakuten TV, Stremio, Roku.
+- Selecting a platform filters matching entries in the user's selected IPTV subscription catalog. This is a playlist/catalog match, not an authenticated login to that streaming provider.
+- Provider account linking and paid-library access require each provider's official authorization/API/partner integration. Never claim an LILI8K subscription unlocks third-party paid content.
+- Playback classification must remain explicit: authorized direct stream (internal player), official-app/deep-link only, or catalog/availability metadata only. Never fabricate stream URLs or describe metadata as playable video.
+
+## Recorded implementation in this branch
+
+- `MainActivity.kt`: expanded the platform shortcut list and logo URL/color mappings; changed the strip heading to **MES PLATEFORMES**. Logos remain image-only in the strip.
+- `ChannelBrowserScreen.kt`: added matching aliases for Tubi, Pluto TV, Plex, Rakuten TV, Stremio, and Roku when filtering the user's IPTV catalog by platform.
+- These changes were committed to this branch. GitHub Actions run #617 was triggered for commit `a4226dc2f4e33a61ffe5543aef67145939354552`; its status must be checked before treating the code as build-verified.
+
+## Remaining work — keep within Update 011
+
+### Platform catalog and access
+- Build a provider registry with region availability, account-link capability, catalog capability, playback mode, and official app/web deep links.
+- Keep provider offers (subscription/free/rent/buy) separate from actual stream URLs.
+- Use official APIs/partner access where available; do not scrape private APIs, harvest session cookies, bypass DRM, or store provider passwords insecurely.
+- Add robust logo fallback handling without changing the logo-only visual design.
+- Verify each platform shortcut on phone and Android TV, including missing-logo and no-matching-content states.
+
+### Films and series
+- Verify real direct-play playback from each supported authorized source.
+- Ensure seasons and episodes appear only when source metadata actually identifies them.
+- Verify internal player controls, seek, fullscreen, audio/subtitle selection, resume, next/previous, retry, and error handling.
+- Implement and test a legal offline download library if included in this release; do not claim HLS/DASH offline support unless it is actually implemented.
+
+### IPTV and subscriptions
+- Test Xtream, M3U, M3U8, and Stalker imports; multiple subscriptions; source switching; channel counts; and stalled/failed source states.
+- Accept subscriptions with no expiry date. Reject only when the expiry date is confirmed to have passed.
+- Confirm that missing or unverifiable expiry metadata does not cause rejection.
+
+### Safety and parental controls
+- Verify adult-content blocking across every catalog and playback entry path, not only channel-name filtering.
+- Verify PIN setup/change and QR transfer scope: QR transfer may add a subscription only and must not grant remote settings access.
+
+### Other Update 011 scope
+- Unified search and Watch Party: create/join/leave, reconnect, and synchronization tests.
+- Sports Center: schedules/results/alerts and licensed stream handling.
+- Islamic Center: prayer times, Quran audio, adhkar, and notification behavior.
+- Games: Millionaire 15-stage flow, four choices, lifelines, feedback/sound, save/resume, and remote navigation.
+- Backup/restore and in-app update check, including French update messaging and install-over-existing-version behavior.
+
+## Release gates — all required
+
+- [ ] GitHub Actions build, unit tests, lint/static checks pass on the final Update 011 commit.
+- [ ] Signed APK artifact exists and signature/integrity checks pass.
+- [ ] Install/upgrade tested on Android phone and Android TV/box.
+- [ ] Real playback tested for every claimed playable source; catalog-only and official-app-only entries are labeled correctly.
+- [ ] Remote-control navigation and focus tested on TV.
+- [ ] Logo strip visually checked: logos only, consistent sizing/spacing, no layout redesign.
+- [ ] Subscription edge cases, parental lock, QR scope, backup/restore, updater, and all included modules tested.
+- [ ] Final review with the user: list completed items, remaining limitations, and any proposed additions before deciding whether to stop or continue.
+
+Do not mark Update 011 complete, publish a release, or promise a final APK until every applicable release gate is verified.
