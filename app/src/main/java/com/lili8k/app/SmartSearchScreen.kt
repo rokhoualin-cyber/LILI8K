@@ -169,8 +169,11 @@ fun SmartSearchScreen(onBack: () -> Unit) {
                                 player.setMediaItem(MediaItem.fromUri(hit.url))
                                 player.prepare()
                                 player.play()
-                            } else {
+                            } else if (hit.url.startsWith("http://", true) || hit.url.startsWith("https://", true)) {
                                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(hit.url))) }
+                                    .onFailure { status = "تعذّر فتح صفحة المحتوى." }
+                            } else {
+                                status = "عُثر على العنصر داخل اشتراكك، لكن تشغيل هذا النوع يحتاج إلى محلّل المصدر. افتحه من قسم الاشتراك الأصلي."
                             }
                         }
                         .background(if (focused) Color(0xFF203D64) else Color(0xFF142744), RoundedCornerShape(12.dp))
