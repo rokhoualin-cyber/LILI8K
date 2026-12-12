@@ -39,6 +39,8 @@ import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.MovieFilter
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.focusable
 import coil.ImageLoader
@@ -257,16 +259,21 @@ private fun LiliHome() {
 private fun LiliTopNavItem(
     label: String,
     section: String,
-    onSelectSection: (String) -> Unit
+    onSelectSection: (String) -> Unit,
+    initialFocus: Boolean = false
 ) {
     var focused by remember(section) { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(initialFocus) {
+        if (initialFocus) focusRequester.requestFocus()
+    }
     Text(
         text = label,
         color = if (focused) Color(0xFFFFD36A) else SoftWhite,
         fontSize = 13.sp,
         fontWeight = if (focused) FontWeight.ExtraBold else FontWeight.SemiBold,
         maxLines = 1,
-        modifier = Modifier.clip(CircleShape)
+        modifier = Modifier.focusRequester(focusRequester).clip(CircleShape)
             .background(if (focused) Color(0x66B8860B) else Color.Transparent)
             .border(
                 width = if (focused) 3.dp else 1.dp,
@@ -330,7 +337,7 @@ private fun LiliCinemaHome(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    LiliTopNavItem("LIVE TV", "LIVE TV", onSelectSection)
+                    LiliTopNavItem("LIVE TV", "LIVE TV", onSelectSection, initialFocus = true)
                     LiliTopNavItem("FILMS", "FILMS", onSelectSection)
                     LiliTopNavItem("SÉRIES", "SERIES", onSelectSection)
                     LiliTopNavItem("KIDS", "KIDS", onSelectSection)
