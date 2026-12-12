@@ -38,6 +38,7 @@ private data class MillionQuestion(val question: String, val answers: List<Strin
 
 private val gameTiles = listOf(
     GameTile("million", "من سيربح المليون؟", "مسابقة تلفزيونية بالصوت والصورة وأربعة اختيارات", "★"),
+    GameTile("treasure", "كنز الكلمات | TRÉSOR DES MOTS", "لعبة كلمات ذكية بالعربية والفرنسية", "✦"),
     GameTile("crossword", "الكلمات المتقاطعة", "ألغاز أفقية وعمودية ومراحل متعددة", "▦"),
     GameTile("words", "ألعاب الكلمات", "ابحث عن الكلمة، ركّب الحروف وخمّن من الصورة", "ك"),
     GameTile("riddles", "ألغاز الذكاء", "فوازير وألغاز منطق وتفكير", "؟"),
@@ -411,6 +412,7 @@ fun GamesScreen(onBack: () -> Unit) {
                 }
             } else {
                 when (activeGame) {
+                    "treasure" -> WordTreasureGame()
                     "million" -> MillionGame(onExit = { activeGame = null })
                     "crossword" -> CrosswordGame()
                     "words" -> WordPuzzleGame(title = "ألعاب الكلمات", prompt = "رتّب الحروف لتكوّن كلمة: ب ـ ا ـ ت ـ ك", choices = listOf("كتاب", "باب", "بيت", "كلب"), correct = 0)
@@ -448,6 +450,131 @@ private fun GameTileCard(tile: GameTile, onClick: () -> Unit) {
             Text(tile.subtitle, color = GameWhite.copy(alpha = .68f), fontSize = 11.sp)
         }
         Text("ابدأ  ‹", color = GameGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+    }
+}
+
+
+private data class TreasurePuzzle(
+    val arabicClue: String, val frenchClue: String,
+    val arabicWord: String, val frenchWord: String,
+    val arabicChoices: List<String>, val frenchChoices: List<String>
+)
+
+private val treasurePuzzles = listOf(
+    TreasurePuzzle("نجم النهار الذي يضيء الأرض", "L'astre qui éclaire la Terre", "شمس", "SOLEIL", listOf("شمس","قمر","نجم","ليل"), listOf("SOLEIL","LUNE","ÉTOILE","NUIT")),
+    TreasurePuzzle("نراه في الليل ويضيء في السماء", "On la voit la nuit dans le ciel", "قمر", "LUNE", listOf("قمر","بحر","ورد","باب"), listOf("LUNE","MER","FLEUR","PORTE")),
+    TreasurePuzzle("مساحة واسعة من الماء المالح", "Une grande étendue d'eau salée", "بحر", "MER", listOf("بحر","جبل","نهر","بيت"), listOf("MER","MONT","RIVIÈRE","MAISON")),
+    TreasurePuzzle("حيوان يُلقّب بسفينة الصحراء", "L'animal appelé le vaisseau du désert", "جمل", "DROMADAIRE", listOf("جمل","أسد","حصان","ذئب"), listOf("DROMADAIRE","LION","CHEVAL","LOUP")),
+    TreasurePuzzle("شيء نقرأ فيه القصص والمعرفة", "On le lit pour découvrir des histoires", "كتاب", "LIVRE", listOf("كتاب","قلم","كرسي","باب"), listOf("LIVRE","STYLO","CHAISE","PORTE")),
+    TreasurePuzzle("زهرة جميلة ذات رائحة طيبة", "Une belle fleur souvent parfumée", "وردة", "ROSE", listOf("وردة","شجرة","ثمرة","نجمة"), listOf("ROSE","ARBRE","FRUIT","ÉTOILE"))
+)
+
+@Composable
+private fun WordTreasureGame() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("word_treasure_progress", android.content.Context.MODE_PRIVATE) }
+    var french by remember { mutableStateOf(prefs.getBoolean("french", false)) }
+    var mode by remember { mutableIntStateOf(0) }
+    var level by remember { mutableIntStateOf(prefs.getInt("level_ar", 0).coerceIn(0, treasurePuzzles.lastIndex)) }
+    var picked by remember { mutableStateOf("") }
+    var found by remember { mutableStateOf(false) }
+    var hintShown by remember { mutableStateOf(false) }
+    var points by remember { mutableIntStateOf(prefs.getInt("points_ar", 0)) }
+    val puzzle = treasurePuzzles[level]
+    val answer = if (french) puzzle.frenchWord else puzzle.arabicWord
+    val clue = if (french) puzzle.frenchClue else puzzle.arabicClue
+    val choices = if (french) puzzle.frenchChoices else puzzle.arabicChoices
+    val letters = remember(level, french) { answer.toList().shuffled() }
+    val title = if (french) "TRÉSOR DES MOTS" else "كنز الكلمات"
+    val modes = if (french) listOf("Roue", "Croisés", "Recherche", "Mystère")
+        else listOf("اربط الحروف", "متقاطعة", "ابحث", "سرية")
+
+    LaunchedEffect(french, level, points) {
+        prefs.edit().putBoolean("french", french)
+            .putInt(if (french) "level_fr" else "level_ar", level)
+            .putInt(if (french) "points_fr" else "points_ar", points).apply()
+    }
+
+    Column(Modifier.fillMaxSize().background(GamePanel, RoundedCornerShape(16.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, color = GameGold, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                Text(if (french) "Un jeu de réflexion pour toute la famille" else "تحدٍّ ممتع وذكي لجميع أفراد العائلة",
+                    color = GameWhite.copy(alpha = .75f), fontSize = 11.sp)
+            }
+            GameActionButton(if (french) "العربية" else "Français") {
+                french = !french
+                level = prefs.getInt(if (french) "level_fr" else "level_ar", 0).coerceIn(0, treasurePuzzles.lastIndex)
+                points = prefs.getInt(if (french) "points_fr" else "points_ar", 0)
+                picked = ""; found = false; hintShown = false
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(if (french) "NIVEAU \${level + 1}" else "المرحلة \${level + 1}", color = GameGold, fontWeight = FontWeight.Bold)
+            Text(if (french) "Points : $points" else "النقاط: $points", color = GameWhite, fontWeight = FontWeight.Bold)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            modes.forEachIndexed { i, label ->
+                Box(Modifier.weight(1f).focusable().clickable {
+                    mode = i; picked = ""; found = false; hintShown = false
+                }.background(if (mode == i) Color(0xFF315F9D) else GameBg, RoundedCornerShape(8.dp))
+                    .border(if (mode == i) 2.dp else 1.dp, if (mode == i) GameGold else GameBlue, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 4.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
+                    Text(label, color = GameWhite, fontSize = 9.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().background(GameBg, RoundedCornerShape(12.dp)).padding(14.dp), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(when (mode) {
+                    0 -> if (french) "Relie les lettres pour former le mot" else "اربط الحروف لتكتشف الكلمة"
+                    1 -> if (french) "Résous la définition du mot croisé" else "حلّ تعريف الكلمات المتقاطعة"
+                    2 -> if (french) "Trouve le mot avec les lettres" else "اكتشف الكلمة من الحروف"
+                    else -> if (french) "Quel est le mot mystère ?" else "ما هي الكلمة السرية؟"
+                }, color = GameGold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(clue, color = GameWhite, textAlign = TextAlign.Center, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        when (mode) {
+            0, 1, 2 -> {
+                Text(if (french) "Lettres : $picked" else "الحروف: $picked", color = GameGold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    letters.forEach { letter ->
+                        GameActionButton(letter.toString()) {
+                            if (!found && picked.length < answer.length) {
+                                picked += letter
+                                if (picked == answer) { found = true; points += 10 }
+                                else if (picked.length >= answer.length) picked = ""
+                            }
+                        }
+                    }
+                }
+                GameActionButton(if (french) "Effacer" else "مسح") { picked = ""; found = false }
+            }
+            else -> choices.forEach { choice ->
+                GameActionButton(choice) {
+                    if (!found) {
+                        if (choice == answer) { found = true; points += 10 }
+                        else hintShown = true
+                    }
+                }
+            }
+        }
+        if (hintShown && !found) Text(
+            if (french) "Indice : le mot commence par « \${answer.first()} »." else "تلميح: الكلمة تبدأ بحرف « \${answer.first()} ».",
+            color = GameGold, fontSize = 13.sp)
+        if (found) Text(if (french) "Bravo ! Mot trouvé. +10 points ⭐" else "أحسنت! اكتشفت الكلمة. +10 نقاط ⭐",
+            color = Color(0xFF75E3A8), fontSize = 16.sp, fontWeight = FontWeight.Black)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GameActionButton(if (french) "Indice" else "تلميح") { hintShown = true }
+            GameActionButton(if (french) "Mélanger" else "خلط الحروف") { picked = ""; found = false }
+            GameActionButton(if (french) "Suivant" else "التالي") {
+                if (found) { level = (level + 1) % treasurePuzzles.size; picked = ""; found = false; hintShown = false }
+            }
+        }
+        Text(if (french) "Flèches : naviguer • OK : choisir • Retour : revenir" else "الأسهم للتنقل • OK للاختيار • Back للرجوع",
+            color = GameWhite.copy(alpha = .65f), fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
 
