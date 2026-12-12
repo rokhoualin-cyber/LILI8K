@@ -53,7 +53,7 @@ private data class DuaAudioTrack(val title: String, val reader: String, val url:
 @Composable
 fun IslamicCenterScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val tabs = listOf("المصحف", "الاستماع", "الصلاة", "الأذكار", "الدعاء والرقية", "الكتب")
+    val tabs = listOf("المصحف", "الاستماع", "الصلاة", "رمضان", "الأذكار", "الدعاء والرقية", "الكتب")
     var tab by remember { mutableStateOf(tabs.first()) }
     var surahs by remember { mutableStateOf<List<QuranSurah>>(emptyList()) }
     var selectedSurah by remember { mutableIntStateOf(1) }
@@ -135,6 +135,20 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                 error = "تعذر تحميل السورة. حاول مرة أخرى عند توفر الإنترنت."
             } finally {
                 loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(tab, city) {
+        if (tab == "رمضان" && prayerTimes.isEmpty() && city.isNotBlank()) {
+            prayerLoading = true
+            prayerError = null
+            try {
+                prayerTimes = withContext(Dispatchers.IO) { loadPrayerTimes(city.trim()) }
+            } catch (e: Exception) {
+                prayerError = "تعذر تحميل مواقيت الإمساك والإفطار. تحقق من المدينة والإنترنت."
+            } finally {
+                prayerLoading = false
             }
         }
     }
@@ -563,6 +577,79 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                             color = IslamInk.copy(alpha = .72f), fontSize = 12.sp)
                         Text("قد تختلف الحسابات عن توقيت المسجد المحلي؛ اعتمد توقيت الجهة الدينية الرسمية في منطقتك عند الاختلاف.",
                             color = IslamInk.copy(alpha = .7f), fontSize = 12.sp)
+                    }
+                }
+            }
+            "رمضان" -> {
+                val imsak = prayerTimes.firstOrNull { it.name.contains("الفجر") }?.time ?: "—"
+                val iftar = prayerTimes.firstOrNull { it.name.contains("المغرب") }?.time ?: "—"
+                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    item {
+                        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF173F32))) {
+                            Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text("🌙 رمضان كريم", color = Color(0xFFF0D79D), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("برنامجك اليومي للصيام والعبادة", color = Color.White, fontSize = 13.sp)
+                                Text("المدينة: $city", color = Color(0xFFE8D6AE), fontSize = 12.sp)
+                            }
+                        }
+                    }
+                    item {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFCF3))) {
+                                Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("الإمساك • الفجر", color = IslamGreen, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text(imsak, color = IslamInk, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                                }
+                            }
+                            Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFCF3))) {
+                                Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("الإفطار • المغرب", color = IslamGreen, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text(iftar, color = IslamInk, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        OutlinedTextField(value = city, onValueChange = { city = it },
+                            label = { Text("المدينة لحساب المواقيت") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        Button(onClick = {
+                            prayerLoading = true
+                            prayerError = null
+                        }, enabled = !prayerLoading, colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)) {
+                            Text(if (prayerLoading) "جارٍ التحديث..." else "تحديث مواقيت رمضان")
+                        }
+                        if (prayerLoading) CircularProgressIndicator(color = IslamGreen)
+                        prayerError?.let { Text(it, color = Color(0xFF9D382F), fontSize = 12.sp) }
+                        Text("قد تختلف المواقيت حسب طريقة الحساب والجهة الرسمية في منطقتك؛ اعتمد توقيت المسجد المحلي عند الاختلاف.",
+                            color = IslamInk.copy(alpha = .7f), fontSize = 11.sp)
+                    }
+                    item {
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFCF3))) {
+                            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("خطة يوم رمضاني", color = IslamGreen, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                                Text("• السحور مع تأخير السحور إلى ما قبل الفجر.
+• المحافظة على الصلوات في أوقاتها.
+• ورد يومي من القرآن الكريم، ويمكن فتح المصحف أو الاستماع من الأقسام أعلاه.
+• الإكثار من الذكر والدعاء والصدقة.
+• الإفطار عند دخول المغرب، ثم صلاة المغرب.", color = IslamInk, fontSize = 14.sp, lineHeight = 25.sp)
+                            }
+                        }
+                    }
+                    item {
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFE8EFE7))) {
+                            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("دعاء الصائم", color = IslamGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Text("اللَّهُمَّ إِنِّي أَسْأَلُكَ رَحْمَتَكَ وَمَغْفِرَتَكَ، وَأَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ.", color = IslamInk, fontSize = 17.sp, lineHeight = 31.sp, textAlign = TextAlign.End)
+                                Text("اللَّهُمَّ تَقَبَّلْ صِيَامَنَا وَقِيَامَنَا وَاغْفِرْ لَنَا.", color = IslamInk, fontSize = 17.sp, lineHeight = 31.sp, textAlign = TextAlign.End)
+                            }
+                        }
+                    }
+                    item {
+                        Text("محتوى رمضان", color = IslamGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("تلاوة القرآن • أذكار الصباح والمساء • دعاء الإفطار • قيام الليل • زكاة الفطر • ليلة القدر",
+                            color = IslamInk.copy(alpha = .8f), fontSize = 13.sp, lineHeight = 24.sp)
                     }
                 }
             }
