@@ -4,7 +4,10 @@ Application IPTV Android et Android TV, interface utilisateur en français.
 
 ## État du transfert QR
 
-- **QR réseau local (prioritaire)** : le téléviseur héberge temporairement le serveur de réception ; le téléphone et le téléviseur doivent être sur le même réseau Wi‑Fi. Le QR Internet est reporté à la dernière étape.
+- **Relais Internet Cloudflare déployé** : https://lili8k-subscription-relay.rokhoualin.workers.dev. Le Worker utilise le Durable Object SQLite PairingStore, avec sessions de 10 minutes, jetons séparés téléphone/téléviseur et réception à usage unique.
+- **Intégration Android** : l’écran Sécurité utilise cette adresse par défaut ; le téléviseur crée la session et récupère l’abonnement envoyé par le téléphone.
+- **QR local de secours** : reste disponible pour un transfert sur le même réseau local.
+- **Validation restante** : le transfert réel téléphone → téléviseur depuis deux réseaux différents doit encore être testé sur appareils physiques. Le déploiement réussi et la compilation ne prouvent pas à eux seuls le fonctionnement de bout en bout.
 
 ## Feuille de route — LILI8K WORLD
 
@@ -34,13 +37,13 @@ Cette feuille de route est planifiée ; les intégrations ne sont pas encore imp
 - Affichage des logos et catégories lorsque la playlist ou le fournisseur les transmet.
 - Contrôle parental par code PIN et filtrage des libellés identifiés comme contenus adultes, y compris dans les listes d'épisodes.
 - Historique local de reprise de lecture, avec possibilité de recommencer depuis le début et d'effacer l'historique.
-- Réception d'un abonnement depuis un téléphone en scannant un QR, sur le même réseau local, avec jeton aléatoire à usage unique et taille de formulaire limitée.
+- Réception d'un abonnement depuis un téléphone via QR local ou relais Internet Cloudflare ; sessions à durée limitée, secrets distincts et jeton à usage unique. Le scénario Internet reste à valider sur appareils physiques.
 - Écran de paramètres défilant pour accéder aux réglages et à la liste des abonnements sur téléphone et Android TV.
 - Navigation d'accueil Home, Live TV, Films, Séries, Kids, Sport et Replay, avec indicateurs d'heure et de connexion Wi-Fi.
 
 ## Limites connues
 
-- Le transfert QR est limité au réseau local / même Wi-Fi. Le transfert à distance par Internet nécessite un service relais sécurisé qui n'est pas encore intégré.
+- Le relais QR Internet est déployé et intégré dans le code ; son transfert de bout en bout entre réseaux distincts reste à valider sur un téléphone et un téléviseur réels.
 - Le Replay dépend entièrement du support timeshift et des durées d'archive annoncées par le fournisseur.
 - Le filtre adulte, Kids et Sport repose sur les noms et groupes fournis par les playlists ; il peut manquer des éléments ou classer certains libellés de manière imparfaite.
 - Les portails Stalker ne sont pas tous identiques. Les catalogues et liens de lecture doivent être validés avec plusieurs fournisseurs et middleware réels.
