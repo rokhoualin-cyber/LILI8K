@@ -189,8 +189,19 @@ private fun LiliHome() {
             IntroCinemaScreen()
         } else if (selectedPlatform != null) {
             ChannelBrowserScreen(section = "FILMS", onBack = { selectedPlatform = null }, platformBrand = selectedPlatform)
-        } else if (selected == "WORLD") {
+        } else if (selected in listOf("CULTURE", "LIVRES", "MUSIQUE", "JEUX", "FAMILLE")) {
+            val hubTab = when (selected) {
+                "LIVRES" -> "LIVRES"
+                "MUSIQUE" -> "MUSIQUE"
+                "JEUX" -> "QUIZ"
+                "FAMILLE" -> "ENFANTS"
+                else -> "CULTURE"
+            }
+            EntertainmentHubScreen(onBack = { selected = "HOME" }, initialTab = hubTab)
+        } else if (selected == "CINÉMA" || selected == "WORLD") {
             WorldDiscoveryScreen(onBack = { selected = "HOME" })
+        } else if (selected == "DOCS") {
+            DocumentaryScreen(onBack = { selected = "HOME" })
         } else if (selected == "ISLAM") {
             IslamicCenterScreen(onBack = { selected = "HOME" })
         } else if (selected == "SETTINGS") {
@@ -271,17 +282,17 @@ private fun LiliHome() {
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY", "WORLD", "ISLAM").forEach { item ->
+                        listOf("CULTURE", "CINÉMA", "DOCS", "LIVRES", "MUSIQUE", "JEUX", "FAMILLE", "SPORT").forEach { item ->
                             val active = selected == item
                             val icon = when (item) {
-                                "LIVE TV" -> Icons.Filled.LiveTv
-                                "WORLD" -> Icons.Filled.MovieFilter
-                                "ISLAM" -> Icons.Filled.MenuBook
-                                "FILMS" -> Icons.Filled.Movie
-                                "SERIES" -> Icons.Filled.Tv
-                                "KIDS" -> Icons.Filled.ChildCare
-                                "SPORT" -> Icons.Filled.SportsSoccer
-                                else -> Icons.Filled.Replay
+                                "CULTURE" -> Icons.Filled.MovieFilter
+                                "CINÉMA" -> Icons.Filled.Movie
+                                "DOCS" -> Icons.Filled.MenuBook
+                                "LIVRES" -> Icons.Filled.MenuBook
+                                "MUSIQUE" -> Icons.Filled.Tv
+                                "JEUX" -> Icons.Filled.SportsSoccer
+                                "FAMILLE" -> Icons.Filled.ChildCare
+                                else -> Icons.Filled.SportsSoccer
                             }
                             Column(
                                 Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(11.dp))
@@ -293,7 +304,7 @@ private fun LiliHome() {
                                     tint = if (active) BlueGlow else Silver.copy(alpha = .86f),
                                     modifier = Modifier.size(17.dp))
                                 Text(
-                                    when (item) { "LIVE TV" -> "LIVE"; "SERIES" -> "SÉRIES"; "WORLD" -> "MON UNIVERS"; "ISLAM" -> "ISLAM"; else -> item },
+                                    when (item) { "CINÉMA" -> "CINÉMA"; "FAMILLE" -> "FAMILLE"; else -> item },
                                     color = if (active) BlueGlow else Silver.copy(alpha = .82f),
                                     fontSize = 8.sp,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
@@ -311,106 +322,90 @@ private fun LiliHome() {
                             verticalArrangement = Arrangement.spacedBy(22.dp)
                         ) {
                             Spacer(Modifier.height(24.dp))
-                            Text("VOTRE UNIVERS CINÉMA", color = SoftWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                            Text("Retrouvez vos plateformes et vos contenus au même endroit.", color = SoftWhite.copy(alpha = .78f), fontSize = 13.sp)
+                            Text("VOTRE UNIVERS CULTUREL & DIVERTISSEMENT", color = SoftWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                            Text("Découvrez, apprenez, lisez, écoutez et jouez depuis un seul espace.", color = SoftWhite.copy(alpha = .78f), fontSize = 13.sp)
                             Text(
-                                "VOS PLATEFORMES",
-                                color = SoftWhite.copy(alpha = .88f),
+                                "EXPLORER VOTRE UNIVERS",
+                                color = SoftWhite.copy(alpha = .9f),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.6.sp
                             )
-                            Row(
-                                Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp)
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                val platforms = listOf(
-                                    "NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV",
-                                    "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE", "OSN+", "CANAL+"
-                                )
-                                platforms.forEach { name ->
-                                    var logoFailed by remember(name) { mutableStateOf(false) }
-                                    var focused by remember(name) { mutableStateOf(false) }
-                                    Box(
-                                        Modifier.width(108.dp).height(64.dp)
-                                            .onFocusChanged { focused = it.isFocused }
-                                            .focusable()
-                                            .clickable { selectedPlatform = name },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center
-                                        ) {
-                                            if (!logoFailed) {
-                                                AsyncImage(
-                                                    model = ImageRequest.Builder(context)
-                                                        .data(streamingLogoUrl(name))
-                                                        .memoryCachePolicy(CachePolicy.ENABLED)
-                                                        .diskCachePolicy(CachePolicy.ENABLED)
-                                                        .crossfade(true)
-                                                        .build(),
-                                                    imageLoader = brandImageLoader,
-                                                    contentDescription = "$name logo",
-                                                    contentScale = ContentScale.Fit,
-                                                    onError = { logoFailed = true },
-                                                    modifier = Modifier.fillMaxWidth().height(38.dp).padding(horizontal = 8.dp)
-                                                )
-                                            }
-                                            // Keep every platform recognizable even when its remote logo cannot load.
-                                            Text(
-                                                name,
-                                                color = streamingBrandColor(name),
-                                                fontSize = if (name.length > 10) 8.sp else 9.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                letterSpacing = .25.sp,
-                                                maxLines = 1
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            HomeContentRow(
-                                title = "CHAÎNES EN DIRECT",
-                                subtitle = "Chaînes réellement présentes dans votre abonnement",
-                                section = "LIVE TV",
-                                onOpen = { selected = "LIVE TV" }
+                            Text(
+                                "CULTURE & CONNAISSANCES  ·  HISTOIRE, SCIENCES, PAYS",
+                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { selected = "CULTURE" }.padding(vertical = 5.dp)
                             )
-                            HomeContentRow(
-                                title = "FILMS DISPONIBLES",
-                                subtitle = "Films réellement présents dans votre abonnement",
-                                section = "FILMS",
-                                onOpen = { selected = "FILMS" }
-                            )
-                            HomeContentRow(
-                                title = "SÉRIES DISPONIBLES",
-                                subtitle = "Séries réellement présentes dans votre abonnement",
-                                section = "SERIES",
-                                onOpen = { selected = "SERIES" }
-                            )
-                            HomeContentRow(
-                                title = "SPORT EN DIRECT",
-                                subtitle = "Chaînes sportives détectées dans votre abonnement",
-                                section = "SPORT",
-                                onOpen = { selected = "SPORT" }
-                            )
-                            HomeContentRow(
-                                title = "ESPACE JEUNESSE",
-                                subtitle = "Chaînes jeunesse détectées dans votre abonnement",
-                                section = "KIDS",
-                                onOpen = { selected = "KIDS" }
+                            Text(
+                                "CINÉMA & SÉRIES  ·  DÉCOUVERTE ET CATALOGUES",
+                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { selected = "CINÉMA" }.padding(vertical = 5.dp)
                             )
                             Text(
                                 "DOCUMENTAIRES  ·  NATURE, HISTOIRE, SCIENCES, ESPACE",
                                 color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable { selected = "DOCUMENTAIRES" }.padding(vertical = 8.dp)
+                                modifier = Modifier.clickable { selected = "DOCS" }.padding(vertical = 5.dp)
                             )
                             Text(
-                                "DOCUMENTAIRES SPORT  ·  JOUEURS, CLUBS, COMPÉTITIONS",
+                                "LIVRES & BIBLIOTHÈQUE  ·  AUTEURS ET LECTURE",
                                 color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable { selected = "DOCUMENTAIRES SPORT" }.padding(vertical = 8.dp)
+                                modifier = Modifier.clickable { selected = "LIVRES" }.padding(vertical = 5.dp)
+                            )
+                            Text(
+                                "MUSIQUE & PODCASTS  ·  ARTISTES ET DÉCOUVERTE",
+                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { selected = "MUSIQUE" }.padding(vertical = 5.dp)
+                            )
+                            Text(
+                                "JEUX & QUIZ  ·  CULTURE GÉNÉRALE ET DÉFIS",
+                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { selected = "JEUX" }.padding(vertical = 5.dp)
+                            )
+                            Text(
+                                "FAMILLE & ENFANTS  ·  APPRENDRE EN S'AMUSANT",
+                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { selected = "FAMILLE" }.padding(vertical = 5.dp)
+                            )
+                            Text(
+                                "SPORT & ACTUALITÉS SPORTIVES",
+                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { selected = "SPORT" }.padding(vertical = 5.dp)
+                            )
+                            Text(
+                                "ESPACE CULTUREL ISLAMIQUE",
+                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { selected = "ISLAM" }.padding(vertical = 5.dp)
+                            )
+                            Text(
+                                "MES SOURCES PERSONNELLES",
+                                color = SoftWhite.copy(alpha = .9f),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.6.sp,
+                                modifier = Modifier.padding(top = 10.dp)
+                            )
+                            HomeContentRow(
+                                title = "TÉLÉVISION EN DIRECT",
+                                subtitle = "Vos chaînes personnelles et sources autorisées",
+                                section = "LIVE TV",
+                                onOpen = { selected = "LIVE TV" }
+                            )
+                            HomeContentRow(
+                                title = "MES FILMS",
+                                subtitle = "Films disponibles dans vos abonnements personnels",
+                                section = "FILMS",
+                                onOpen = { selected = "FILMS" }
+                            )
+                            HomeContentRow(
+                                title = "MES SÉRIES",
+                                subtitle = "Séries disponibles dans vos abonnements personnels",
+                                section = "SERIES",
+                                onOpen = { selected = "SERIES" }
+                            )
+                            Text(
+                                "GÉRER MES SOURCES ET ABONNEMENTS",
+                                color = BlueGlow, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { selected = "SETTINGS" }.padding(vertical = 8.dp)
                             )
                             Spacer(Modifier.height(24.dp))
                         }
