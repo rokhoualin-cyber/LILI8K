@@ -372,7 +372,7 @@ private fun LiliCinemaHome(
                     Text("TOUTES LES RUBRIQUES", color = SoftWhite, fontSize = 13.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     Spacer(Modifier.weight(1f))
-                    Text("✕", color = Silver, fontSize = 20.sp,
+                    Text("←", color = Silver, fontSize = 20.sp,
                         modifier = Modifier.tvRemoteFocus("HOME").clickable { showSections = false }.padding(5.dp))
                 }
                 sections.forEach { (key, label) ->
