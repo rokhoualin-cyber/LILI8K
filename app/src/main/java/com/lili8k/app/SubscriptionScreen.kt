@@ -206,7 +206,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var message by remember { mutableStateOf("") }
     var editingSubscriptionKey by remember { mutableStateOf<String?>(null) }
     var pendingDeleteSubscription by remember { mutableStateOf<SavedSubscription?>(null) }
-    var subscriptions by remember { mutableStateOf(loadSubscriptions(context)) }
+    var subscriptions by remember { mutableStateOf(runCatching { loadSubscriptions(context) }.getOrDefault(emptyList())) }
     var activeServer by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_server", "").orEmpty()) }
     var activeSubscriptionKey by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_subscription_key", "").orEmpty()) }
     var isImporting by remember { mutableStateOf(false) }
@@ -238,7 +238,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var showRestorePasswordDialog by remember { mutableStateOf(false) }
     var restorePassword by remember { mutableStateOf("") }
     var pendingEncryptedRestore by remember { mutableStateOf<String?>(null) }
-    var diagnosticsText by remember { mutableStateOf(readLiliDiagnostics(context)) }
+    var diagnosticsText by remember { mutableStateOf(runCatching { readLiliDiagnostics(context) }.getOrElse { "Diagnostic local indisponible." }) }
     var diagnosticsBusy by remember { mutableStateOf(false) }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var qrMessage by remember { mutableStateOf("Appuyez pour afficher le QR, puis scannez-le avec votre téléphone pour envoyer un abonnement.") }
