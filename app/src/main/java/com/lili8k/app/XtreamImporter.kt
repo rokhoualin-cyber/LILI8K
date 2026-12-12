@@ -109,34 +109,20 @@ object XtreamImporter {
         val base = account.server.trimEnd('/') + "/player_api.php"
         val url = base + "?username=${encode(account.username)}&password=${encode(account.password)}" +
             "&action=get_short_epg&stream_id=${encode(streamId)}&limit=6"
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 30000
-            readTimeout = 18000
-            requestMethod = "GET"
-            setRequestProperty("User-Agent", "LILI8K/0.4 Android")
-            // Xtream credentials are in the query string; never follow redirects.
-            instanceFollowRedirects = false
-        }
-        try {
-            val code = connection.responseCode
-            if (code !in 200..299) throw IllegalStateException("Guide TV Xtream : HTTP $code")
-            val root = org.json.JSONObject(connection.inputStream.use { readLimitedUtf8(it) })
-            val array = root.optJSONArray("epg_listings") ?: JSONArray()
-            fun decode(value: String): String = runCatching {
-                String(android.util.Base64.decode(value, android.util.Base64.DEFAULT), Charsets.UTF_8)
-            }.getOrDefault(value)
-            return (0 until array.length()).mapNotNull { index ->
-                val item = array.optJSONObject(index) ?: return@mapNotNull null
-                val title = decode(item.optString("title")).ifBlank { "Programme sans titre" }
-                EpgProgram(
-                    title = title,
-                    description = decode(item.optString("description")),
-                    start = item.optString("start").ifBlank { item.optString("start_timestamp") },
-                    end = item.optString("end").ifBlank { item.optString("stop_timestamp") }
-                )
-            }
-        } finally {
-            connection.disconnect()
+        val root = org.json.JSONObject(requestBody(url, "Guide TV Xtream", 18000))
+        val array = root.optJSONArray("epg_listings") ?: JSONArray()
+        fun decode(value: String): String = runCatching {
+            String(android.util.Base64.decode(value, android.util.Base64.DEFAULT), Charsets.UTF_8)
+        }.getOrDefault(value)
+        return (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            val title = decode(item.optString("title")).ifBlank { "Programme sans titre" }
+            EpgProgram(
+                title = title,
+                description = decode(item.optString("description")),
+                start = item.optString("start").ifBlank { item.optString("start_timestamp") },
+                end = item.optString("end").ifBlank { item.optString("stop_timestamp") }
+            )
         }
     }
 
@@ -147,40 +133,25 @@ object XtreamImporter {
         val base = account.server.trimEnd('/') + "/player_api.php"
         val url = base + "?username=${encode(account.username)}&password=${encode(account.password)}" +
             "&action=get_series_info&series_id=${encode(seriesId)}"
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 30000
-            readTimeout = 25000
-            requestMethod = "GET"
-            setRequestProperty("User-Agent", "LILI8K/0.3 Android")
-            // Xtream credentials are in the query string; never follow redirects.
-            instanceFollowRedirects = false
-        }
-        try {
-            val code = connection.responseCode
-            if (code !in 200..299) throw IllegalStateException("Serveur Xtream : HTTP $code")
-            val body = connection.inputStream.use { readLimitedUtf8(it) }
-            val root = org.json.JSONObject(body)
-            val episodes = root.optJSONObject("episodes")
-                ?: throw IllegalStateException("Aucun épisode retourné pour cette série.")
-            val result = mutableListOf<M3uChannel>()
-            val seasons = episodes.keys()
-            while (seasons.hasNext()) {
-                val seasonKey = seasons.next()
-                val seasonItems = episodes.optJSONArray(seasonKey) ?: JSONArray()
-                for (i in 0 until seasonItems.length()) {
-                    val item = seasonItems.optJSONObject(i) ?: continue
-                    val id = item.optString("id")
-                    if (id.isBlank()) continue
-                    val title = item.optString("title").ifBlank { item.optString("name").ifBlank { "Épisode ${i + 1}" } }
-                    val extension = item.optString("container_extension").ifBlank { "mp4" }
-                    val stream = "${account.server.trimEnd('/')}/series/${encode(account.username)}/${encode(account.password)}/$id.$extension"
-                    result += M3uChannel(title, stream, "Saison $seasonKey", "")
-                }
+        val root = org.json.JSONObject(requestBody(url, "Serveur Xtream", 25000))
+        val episodes = root.optJSONObject("episodes")
+            ?: throw IllegalStateException("Aucun épisode retourné pour cette série.")
+        val result = mutableListOf<M3uChannel>()
+        val seasons = episodes.keys()
+        while (seasons.hasNext()) {
+            val seasonKey = seasons.next()
+            val seasonItems = episodes.optJSONArray(seasonKey) ?: JSONArray()
+            for (i in 0 until seasonItems.length()) {
+                val item = seasonItems.optJSONObject(i) ?: continue
+                val id = item.optString("id")
+                if (id.isBlank()) continue
+                val title = item.optString("title").ifBlank { item.optString("name").ifBlank { "Épisode ${i + 1}" } }
+                val extension = item.optString("container_extension").ifBlank { "mp4" }
+                val stream = "${account.server.trimEnd('/')}/series/${encode(account.username)}/${encode(account.password)}/$id.$extension"
+                result += M3uChannel(title, stream, "Saison $seasonKey", "")
             }
-            return result
-        } finally {
-            connection.disconnect()
         }
+        return result
     }
 
     /**
@@ -216,29 +187,36 @@ object XtreamImporter {
         }
     }
 
+    private fun requestBody(url: String, serviceLabel: String, readTimeoutMillis: Int): String =
+        retryTransientNetworkRequest {
+            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 30000
+                readTimeout = readTimeoutMillis
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", "LILI8K/0.5 Android")
+                // Xtream credentials are in the query string; never follow redirects.
+                instanceFollowRedirects = false
+            }
+            try {
+                val code = connection.responseCode
+                if (code !in 200..299) {
+                    throw TransientHttpStatusException(code, "$serviceLabel : HTTP $code")
+                }
+                connection.inputStream.use { readLimitedUtf8(it) }
+            } finally {
+                connection.disconnect()
+            }
+        }
+
     private fun requestArray(account: XtreamAccount, action: String): List<org.json.JSONObject> {
         val base = account.server.trimEnd('/') + "/player_api.php"
         val url = base +
             "?username=${encode(account.username)}&password=${encode(account.password)}&action=$action"
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 30000
-            readTimeout = 25000
-            requestMethod = "GET"
-            setRequestProperty("User-Agent", "LILI8K/0.3 Android")
-            // Xtream credentials are in the query string; never follow redirects.
-            instanceFollowRedirects = false
+        val body = requestBody(url, "Serveur Xtream", 25000)
+        val array = try { JSONArray(body) } catch (_: Exception) {
+            throw IllegalStateException("Réponse Xtream invalide pour $action.")
         }
-        try {
-            val code = connection.responseCode
-            if (code !in 200..299) throw IllegalStateException("Serveur Xtream : HTTP $code")
-            val body = connection.inputStream.use { readLimitedUtf8(it) }
-            val array = try { JSONArray(body) } catch (_: Exception) {
-                throw IllegalStateException("Réponse Xtream invalide pour $action.")
-            }
-            return (0 until array.length()).map { array.getJSONObject(it) }
-        } finally {
-            connection.disconnect()
-        }
+        return (0 until array.length()).map { array.getJSONObject(it) }
     }
 
     private fun encode(value: String): String =
