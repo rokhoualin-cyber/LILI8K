@@ -184,8 +184,7 @@ fun SmartSearchScreen(onBack: () -> Unit) {
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(hits, key = { it.id }) { hit ->
                     var focused by remember { mutableStateOf(false) }
-                    Row(Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.tvRemoteFocus("SEARCH").focusable()
-                        .tvRemoteFocus("SEARCH").clickable {
+                    Row(Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.focusable().tvRemoteFocus("SEARCH").clickable {
                             if (hit.playable) {
                                 currentHit = hit
                                 player.setMediaItem(MediaItem.fromUri(hit.url))
