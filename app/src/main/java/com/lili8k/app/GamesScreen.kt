@@ -562,9 +562,9 @@ private fun MillionGame(onExit: () -> Unit) {
         if (!finished) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("السؤال ${questionIndex + 1} / 15", color = GameWhite, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text("الجائزة: $currentPrize $", color = GameGold, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                Text("الجائزة: $currentPrize \\$", color = GameGold, fontSize = 17.sp, fontWeight = FontWeight.Black)
             }
-            Text("المبلغ المضمون عند الخسارة: $safePrize $", color = GameWhite.copy(alpha = .78f), fontSize = 11.sp)
+            Text("المبلغ المضمون عند الخسارة: $safePrize \\$", color = GameWhite.copy(alpha = .78f), fontSize = 11.sp)
         }
         if (ttsReady && !ttsArabicAvailable) Text("الصوت العربي غير متوفر على هذا الجهاز. يلزم محرك نطق يدعم العربية.", color = GameGold, fontSize = 11.sp)
         Box(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF100D38), Color(0xFF263B78), Color(0xFF100D38))), RoundedCornerShape(14.dp))
@@ -578,7 +578,7 @@ private fun MillionGame(onExit: () -> Unit) {
         }
         if (finished) {
             Text(if (won) "مبروك! ربحت المليون دولار!" else if (walkedAway) "أحسنت! انسحبت بالمبلغ الذي جمعته." else "انتهت المسابقة", color = GameGold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-            Text("${if (won) "1,000,000" else if (walkedAway) prizeLadder[(questionIndex - 1).coerceAtLeast(0)] else guaranteedPrize} $", color = GameWhite, fontSize = 25.sp, fontWeight = FontWeight.Black)
+            Text("${if (won) "1,000,000" else if (walkedAway) if (questionIndex == 0) "0" else prizeLadder[questionIndex - 1] else guaranteedPrize} \\$", color = GameWhite, fontSize = 25.sp, fontWeight = FontWeight.Black)
             GameActionButton("العب من جديد") {
                 questionIndex = 0; gameQuestions = listOf(selectMillionQuestion(context, 0)); selected = -1
                 locked = false; finished = false; won = false; walkedAway = false
