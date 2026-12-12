@@ -27,9 +27,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.border
@@ -489,15 +492,28 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 Text("Choisissez une rubrique pour accéder directement à ses réglages.", color = SettingsWhite.copy(alpha = .62f), fontSize = 11.sp)
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFD7E2F1)).border(1.dp, SettingsGold.copy(alpha = .42f), RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     settingsTabs.forEach { (key, frenchLabel) ->
+                        var focused by remember(key) { mutableStateOf(false) }
                         Column(
-                            Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
-                                .background(if (settingsTab == key) Color(0xFFF8F5EC) else Color.Transparent)
+                            Modifier.weight(1f).clip(CircleShape)
+                                .background(
+                                    when {
+                                        focused -> Color(0x55B8860B)
+                                        settingsTab == key -> Color(0xFFF8F5EC)
+                                        else -> Color.Transparent
+                                    }
+                                )
+                                .border(
+                                    if (focused) 3.dp else 1.dp,
+                                    if (focused) SettingsGold else Color.Transparent,
+                                    CircleShape
+                                )
+                                .onFocusChanged { focused = it.isFocused }.focusable()
                                 .clickable { settingsTab = key }.padding(horizontal = 5.dp, vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Text(settingsCopy(language, frenchLabel),
-                                color = if (settingsTab == key) SettingsRoyalBlue else Color(0xFF65758A),
+                                color = if (focused) SettingsGold else if (settingsTab == key) SettingsRoyalBlue else Color(0xFF65758A),
                                 fontSize = 10.sp,
                                 fontWeight = if (settingsTab == key) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
                                 maxLines = 1)
