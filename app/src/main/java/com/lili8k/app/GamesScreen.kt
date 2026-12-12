@@ -232,25 +232,87 @@ private fun MillionGame(onExit: () -> Unit) {
 
 @Composable
 private fun WordPuzzleGame(title: String, prompt: String, choices: List<String>, correct: Int) {
+    val questions = remember(title, prompt, choices, correct) {
+        val extras = when (title) {
+            "الحساب والذكاء" -> listOf(
+                Triple("كم يساوي 15 + 7؟", listOf("20", "21", "22", "23"), 2),
+                Triple("كم يساوي 9 × 8؟", listOf("72", "81", "64", "78"), 0),
+                Triple("نصف العدد 46 هو؟", listOf("21", "22", "23", "24"), 2),
+                Triple("كم يساوي 100 ÷ 4؟", listOf("20", "25", "30", "40"), 1)
+            )
+            "ألعاب الأطفال" -> listOf(
+                Triple("ما لون العشب غالبًا؟", listOf("أزرق", "أخضر", "أحمر", "أسود"), 1),
+                Triple("كم عدد أرجل القطة؟", listOf("اثنتان", "ثلاث", "أربع", "خمس"), 2),
+                Triple("أي شكل له ثلاثة أضلاع؟", listOf("دائرة", "مربع", "مثلث", "مستطيل"), 2),
+                Triple("أي حرف تبدأ به كلمة أسد؟", listOf("أ", "ب", "ت", "م"), 0)
+            )
+            "ألغاز الذكاء" -> listOf(
+                Triple("ما الشيء الذي كلما أخذت منه كبر؟", listOf("الحفرة", "البحر", "الكتاب", "الظل"), 0),
+                Triple("له عين ولا يرى، ما هو؟", listOf("الإنسان", "الإبرة", "القط", "النسر"), 1),
+                Triple("ما الشيء الذي يكتب ولا يقرأ؟", listOf("القلم", "الكتاب", "الطالب", "المعلم"), 0),
+                Triple("ما الذي يمشي بلا قدمين؟", listOf("الوقت", "الحصان", "الطفل", "الطائر"), 0)
+            )
+            "ألعاب الكلمات" -> listOf(
+                Triple("رتّب الحروف: س ـ ر ـ د ـ م", listOf("مدرس", "مرسد", "سمدر", "درس"), 0),
+                Triple("ما ضد كلمة طويل؟", listOf("عريض", "قصير", "كبير", "بعيد"), 1),
+                Triple("اختر الكلمة الصحيحة: ك ـ ت ـ ا ـ ب", listOf("كتاب", "كاتب", "كباب", "كبت"), 0),
+                Triple("ما جمع كلمة كتاب؟", listOf("كاتب", "كتابة", "كتب", "مكتبة"), 2)
+            )
+            "الكلمات المتقاطعة" -> listOf(
+                Triple("أفقي: عاصمة الجزائر؟", listOf("الجزائر", "وهران", "عنابة", "تلمسان"), 0),
+                Triple("عمودي: كوكب نعيش عليه؟", listOf("المريخ", "الأرض", "زحل", "عطارد"), 1),
+                Triple("أفقي: عكس الليل؟", listOf("المساء", "الصباح", "النهار", "الغروب"), 2),
+                Triple("عمودي: حيوان يُلقّب بملك الغابة؟", listOf("النمر", "الفيل", "الأسد", "الذئب"), 2)
+            )
+            else -> listOf(
+                Triple("ما عاصمة تونس؟", listOf("صفاقس", "تونس", "سوسة", "قابس"), 1),
+                Triple("كم عدد حروف اللغة العربية؟", listOf("26", "27", "28", "29"), 2),
+                Triple("ما أكبر قارة في العالم؟", listOf("أفريقيا", "أوروبا", "آسيا", "أستراليا"), 2),
+                Triple("كم يساوي 6 × 6؟", listOf("30", "36", "42", "48"), 1)
+            )
+        }
+        listOf(Triple(prompt, choices, correct)) + extras
+    }
+    var questionIndex by remember(title, prompt) { mutableIntStateOf(0) }
     var selected by remember(title, prompt) { mutableIntStateOf(-1) }
+    var focusedIndex by remember(title, prompt) { mutableIntStateOf(-1) }
     var answered by remember(title, prompt) { mutableStateOf(false) }
+    var score by remember(title, prompt) { mutableIntStateOf(0) }
+    val question = questions[questionIndex]
     Column(Modifier.fillMaxSize().background(GamePanel, RoundedCornerShape(16.dp)).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, color = GameGold, fontSize = 22.sp, fontWeight = FontWeight.Black)
-        Text(prompt, color = GameWhite, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-        choices.forEachIndexed { index, value ->
-            val active = selected == index
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("السؤال ${questionIndex + 1} / ${questions.size}", color = GameWhite.copy(alpha = .75f), fontSize = 12.sp)
+            Text("النقاط: $score", color = GameGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        Text(question.first, color = GameWhite, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        question.second.forEachIndexed { index, value ->
+            val active = selected == index || focusedIndex == index
             Row(Modifier.fillMaxWidth().background(if (active) Color(0xFF315F9D) else GameBg, RoundedCornerShape(10.dp))
                 .border(if (active) 2.dp else 1.dp, if (active) GameGold else Color.White.copy(alpha = .1f), RoundedCornerShape(10.dp))
-                .clickable(enabled = !answered) { selected = index }.padding(13.dp),
-                verticalAlignment = Alignment.CenterVertically) {
+                .onFocusChanged { if (it.isFocused) { focusedIndex = index; if (!answered) selected = index } }
+                .focusable().clickable(enabled = !answered) { selected = index; focusedIndex = index }
+                .padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${index + 1}.  $value", color = GameWhite, fontSize = 16.sp)
             }
         }
-        GameActionButton(if (answered) "سؤال جديد" else "تأكيد الإجابة") {
-            if (answered) { selected = -1; answered = false } else if (selected >= 0) answered = true
+        GameActionButton(if (answered) "السؤال التالي" else "تأكيد الإجابة") {
+            if (answered) {
+                if (questionIndex == questions.lastIndex) {
+                    questionIndex = 0
+                    score = 0
+                } else questionIndex++
+                selected = -1
+                focusedIndex = -1
+                answered = false
+            } else if (selected >= 0) {
+                if (selected == question.third) score++
+                answered = true
+            }
         }
-        if (answered) Text(if (selected == correct) "إجابة صحيحة، أحسنت!" else "حاول مرة أخرى في السؤال القادم", color = GameGold, fontSize = 17.sp)
+        if (answered) Text(if (selected == question.third) "إجابة صحيحة، أحسنت!" else "الإجابة الصحيحة: ${question.second[question.third]}",
+            color = if (selected == question.third) Color(0xFF75E3A8) else GameGold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
 }
 
