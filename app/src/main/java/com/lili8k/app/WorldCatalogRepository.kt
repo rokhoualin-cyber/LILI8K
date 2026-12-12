@@ -129,9 +129,12 @@ internal fun loadWorldFreeVod(type: String): List<WorldEntry> {
         }
     }.getOrDefault(emptyList())
 
-    // Add a second, independent catalogue of openly licensed/public-domain video files.
-    // Every returned item has a direct media URL, so the native in-app Media3 player can play it.
-    val archiveEntries = runCatching { loadInternetArchiveVod(type) }.getOrDefault(emptyList())
+    // Internet Archive search also finds standalone television recordings and does not
+    // reliably identify season/episode relationships. Keep it in the movie catalogue only.
+    // Explicitly categorized, openly licensed series from Nexonic remain available above.
+    val archiveEntries = if (type == "movie") {
+        runCatching { loadInternetArchiveVod(type) }.getOrDefault(emptyList())
+    } else emptyList()
     return (playlistEntries + archiveEntries).distinctBy { it.actionUrl }
         .sortedBy { it.title.lowercase(Locale.ROOT) }.take(300)
 }
