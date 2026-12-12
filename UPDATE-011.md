@@ -124,3 +124,13 @@ Do not mark Update 011 complete, publish a release, or promise a final APK until
 - Contrôles encore ouverts avant clôture : tester l'ouverture de chaque onglet Culture/Livres/Musique/Actualités/Planète/Enfants sur réseau réel ; confirmer que les résultats ouvrent des sources pertinentes ; tester le quiz complet au tactile et à la télécommande.
 - Les autres points non validés restent ouverts : stabilité des paramètres sur appareil, navigation et logos des plateformes, lecture IPTV réelle, saisons/épisodes, contrôle parental sur tous les parcours, Sports, Centre islamique, sauvegarde/restauration et mise à jour intégrée.
 - Le commit de cette extension doit passer la CI complète avant d'être considéré comme livrable. Aucun test physique sur Android TV n'est revendiqué ici.
+
+
+## Corrections structurelles — 12 décembre 2026
+
+- La page d'accueil ne mélange plus les fonds d'écran avec les logos IPTV et les visuels d'épisodes : le carrousel d'arrière-plan utilise uniquement la liste dédiée des fonds d'écran.
+- Le grand panneau de remplacement « VOTRE CINÉMA » a été retiré lorsqu'aucun film n'est disponible.
+- Les rangées de la page d'accueil sont désormais déclarées indépendamment de la présence de résultats : Sélection de films, Football Live, Western, Animal, Hollywood, Trending, New Series, Bubble Cartoon, New Movie, Anime, Drama, Global Hit, Africa en séance, Action Movie et Kids.
+- Une rangée sans résultats affiche un message explicite au lieu de disparaître silencieusement. Cela restaure la structure, mais ne crée pas de films/séries dans un abonnement qui n'en fournit pas.
+- Le test du quiz attend maintenant 40 questions, conformément au contenu.
+- Limite connue : la bibliothèque de fonds d'écran contient encore seulement quatre URL cinématographiques. La demande de 70–100 images 4K locales/vérifiées, le choix de rotation 30/60 secondes et les bibliothèques séparées pour Réglages/Films/Séries restent à implémenter et vérifier. Aucune prétention de 4K ou de 100 images n'est faite.
