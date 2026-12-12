@@ -86,9 +86,13 @@ class MainActivity : ComponentActivity() {
     var lastUserInteractionMillis: Long = android.os.SystemClock.uptimeMillis()
         private set
 
+    fun markUserInteraction() {
+        lastUserInteractionMillis = android.os.SystemClock.uptimeMillis()
+    }
+
     override fun onUserInteraction() {
         super.onUserInteraction()
-        lastUserInteractionMillis = android.os.SystemClock.uptimeMillis()
+        markUserInteraction()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -213,7 +217,10 @@ private fun LiliHome() {
         if (intro) {
             IntroCinemaScreen()
         } else if (selectedPlatform != null) {
-            ChannelBrowserScreen(section = "FILMS", onBack = { selectedPlatform = null }, platformBrand = selectedPlatform, onPlaybackStateChanged = { playbackActive = it })
+            ChannelBrowserScreen(section = "FILMS", onBack = { selectedPlatform = null }, platformBrand = selectedPlatform, onPlaybackStateChanged = {
+                    playbackActive = it
+                    if (!it) hostActivity?.markUserInteraction()
+                })
         } else if (selected == "JEUX") {
             GamesScreen(onBack = goBack)
         } else if (selected == "SEARCH") {
@@ -247,14 +254,20 @@ private fun LiliHome() {
                 onOpenSportChannels = { navigateTo("SPORT LIVE") }
             )
         } else if (selected == "SPORT LIVE") {
-            ChannelBrowserScreen(section = "SPORT", onBack = goBack, onPlaybackStateChanged = { playbackActive = it })
+            ChannelBrowserScreen(section = "SPORT", onBack = goBack, onPlaybackStateChanged = {
+                    playbackActive = it
+                    if (!it) hostActivity?.markUserInteraction()
+                })
         } else if (selected == "DOCUMENTAIRES" || selected == "DOCUMENTAIRES SPORT") {
             DocumentaryScreen(
                 onBack = goBack,
                 sportOnly = selected == "DOCUMENTAIRES SPORT"
             )
         } else if (selected in listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "REPLAY")) {
-            ChannelBrowserScreen(section = selected, onBack = goBack, onPlaybackStateChanged = { playbackActive = it })
+            ChannelBrowserScreen(section = selected, onBack = goBack, onPlaybackStateChanged = {
+                    playbackActive = it
+                    if (!it) hostActivity?.markUserInteraction()
+                })
         } else {
             LiliCinemaHome(
                 currentTime = currentTime,
