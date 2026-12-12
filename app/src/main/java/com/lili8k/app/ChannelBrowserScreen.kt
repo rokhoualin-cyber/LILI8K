@@ -185,22 +185,17 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                     "SPORT" -> loadedChannels.filter { isSportContent(it) }
                     else -> loadedChannels
                 }
-                // A streaming shortcut only shows entries whose playlist metadata names that platform.
+                // A platform shortcut must never masquerade as a verified catalogue.
+                // Show only subscription entries whose own metadata identifies this platform.
                 if (platformBrand != null) {
-                    val platformMatches = channels.filter { isPlatformCatalogMatch(it, platformBrand) }
-                    if (platformMatches.isNotEmpty()) {
-                        channels = platformMatches
-                    } else if (channels.isNotEmpty()) {
-                        // Keep subscription titles distinct from verified platform availability.
-                        platformCatalogFallback = true
-                    }
+                    channels = channels.filter { isPlatformCatalogMatch(it, platformBrand) }
+                    platformCatalogFallback = false
                 }
                 val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
                     .getBoolean("adult_block", false)
                 channels = filterAdultContent(channels, blockAdult)
                 status = when {
-                    channels.isNotEmpty() && platformCatalogFallback -> "Catalogue de votre abonnement · disponibilité sur $platformBrand non confirmée."
-                    channels.isEmpty() && platformBrand != null -> "Aucun film disponible dans votre abonnement."
+                    channels.isEmpty() && platformBrand != null -> "Aucun contenu identifié pour $platformBrand dans votre abonnement."
                     channels.isEmpty() && section == "REPLAY" && source.type != "XTREAM" -> "Le Replay nécessite un abonnement Xtream compatible."
                     channels.isEmpty() && section == "REPLAY" -> "Aucune chaîne avec Replay activé sur ce serveur."
                     channels.isEmpty() -> "Aucun élément dans cette catégorie."
