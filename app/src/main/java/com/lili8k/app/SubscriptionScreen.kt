@@ -823,8 +823,24 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                             context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
                                                 .putString("active_server", activeServer)
                                                 .putString("active_subscription_key", activeSubscriptionKey).apply()
+                                            withContext(Dispatchers.IO) {
+                                                val ack = (java.net.URL("$endpoint/api/ack").openConnection() as java.net.HttpURLConnection).apply {
+                                                    requestMethod = "POST"
+                                                    connectTimeout = 8000
+                                                    readTimeout = 8000
+                                                    doOutput = true
+                                                    setRequestProperty("Content-Type", "application/json")
+                                                    setRequestProperty("Accept", "application/json")
+                                                }
+                                                try {
+                                                    ack.outputStream.use { it.write(JSONObject().put("phoneToken", phoneToken).put("tvSecret", tvSecret).toString().toByteArray(Charsets.UTF_8)) }
+                                                    val ackCode = ack.responseCode
+                                                    val ackBody = (if (ackCode in 200..299) ack.inputStream else ack.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+                                                    check(ackCode == 200) { "Abonnement enregistré, mais confirmation du relais impossible (HTTP $ackCode). $ackBody" }
+                                                } finally { ack.disconnect() }
+                                            }
                                             qrBitmap = null
-                                            qrMessage = "Abonnement reçu et enregistré : ${item.name}. Le QR a été consommé."
+                                            qrMessage = "Abonnement reçu et enregistré sur le téléviseur : ${item.name}."
                                             return@launch
                                         }
                                         410 -> error("La session QR a expiré. Générez un nouveau code.")
