@@ -178,6 +178,16 @@ https://example.com/second.m3u8"""
         ))
     }
     @Test
+    fun retriesRateLimitsAndTransientServerErrorsButNotPermanentClientErrors() {
+        listOf(408, 425, 429, 500, 502, 503, 504).forEach { status ->
+            assertTrue(isRetryablePlaylistHttpError("Le serveur a répondu HTTP $status"))
+        }
+        listOf(400, 401, 403, 404, 501).forEach { status ->
+            assertTrue(!isRetryablePlaylistHttpError("Le serveur a répondu HTTP $status"))
+        }
+    }
+
+    @Test
     fun rejectsNonHttpPlaylistUrlBeforeOpeningConnection() {
         try {
             M3uImporter.downloadAndParse("file:///tmp/playlist.m3u")
