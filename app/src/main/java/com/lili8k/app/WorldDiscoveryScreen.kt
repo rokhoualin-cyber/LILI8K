@@ -67,6 +67,21 @@ private val WorldAccent = Color(0xFF4B8DFF)
 private val WorldText = Color(0xFFF1F5FA)
 private val worldPrimaryTabs = listOf("CHAÎNES", "FILMS", "SÉRIES", "ÉPISODES", "FAVORIS", "SOURCES")
 
+/** Apply the same parental-content policy to global discovery results and saved items. */
+internal fun filterWorldAdultContent(entries: List<WorldEntry>, blockAdult: Boolean): List<WorldEntry> {
+    if (!blockAdult) return entries
+    return entries.filterNot { entry ->
+        isAdultContent(
+            M3uChannel(
+                name = entry.title,
+                streamUrl = entry.actionUrl,
+                group = entry.kind + " " + entry.details + " " + entry.summary,
+                logo = entry.imageUrl.orEmpty()
+            )
+        )
+    }
+}
+
 private fun worldPrimaryTab(tab: String): String = when (tab) {
     "ARABES", "FRANÇAIS", "MONDE" -> "CHAÎNES"
     "FILMS GRATUITS" -> "FILMS"
@@ -105,7 +120,8 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
     var worldPlaybackError by remember { mutableStateOf<String?>(null) }
     var worldPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
     var entries by remember { mutableStateOf<List<WorldEntry>>(emptyList()) }
-    var favorites by remember { mutableStateOf<List<WorldEntry>>(loadWorldFavorites(prefs)) }
+    val blockAdultWorld = remember { context.getSharedPreferences("lili8k_parental", android.content.Context.MODE_PRIVATE).getBoolean("adult_block", false) }
+    var favorites by remember { mutableStateOf<List<WorldEntry>>(filterWorldAdultContent(loadWorldFavorites(prefs), blockAdultWorld)) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Sources prêtes à être actualisées.") }
@@ -156,10 +172,11 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
         scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) { action() }
+                val visibleResult = filterWorldAdultContent(result, blockAdultWorld)
                 if (requestId == id) {
-                    entries = result
-                    status = result.size.toString() + " élément(s) récupéré(s)."
-                    if (result.isEmpty()) error = "Aucun résultat. Vérifiez le filtre ou la disponibilité de la source."
+                    entries = visibleResult
+                    status = visibleResult.size.toString() + " élément(s) récupéré(s)."
+                    if (visibleResult.isEmpty()) error = "Aucun élément disponible après application des filtres. Vérifiez la source ou les paramètres de contrôle parental."
                 }
             } catch (exception: Exception) {
                 if (requestId == id) {
@@ -195,8 +212,8 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
             "OÙ REGARDER" -> if (query.isNotBlank() && watchmodeKey.isNotBlank()) runLoad { searchWorldAvailability(query, watchmodeKey, country) }
                 else { entries = emptyList(); error = "Ajoutez une clé Watchmode dans SOURCES et saisissez un titre." }
             "FAVORIS" -> {
-                entries = favorites
-                error = if (favorites.isEmpty()) "أضف القنوات والأفلام والمسلسلات إلى المفضلة." else ""
+                entries = filterWorldAdultContent(favorites, blockAdultWorld)
+                error = if (entries.isEmpty()) "أضف القنوات والأفلام والمسلسلات إلى المفضلة." else ""
             }
             else -> {
                 entries = emptyList()
