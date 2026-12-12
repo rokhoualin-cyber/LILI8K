@@ -47,10 +47,13 @@ object XtreamImporter {
             "SERIES" -> "get_series_categories"
             else -> "get_live_categories"
         }
-        val categories = requestArray(account, categoryAction).associate { item ->
-            item.optString("category_id") to item.optString("category_name")
-        }
-        return requestArray(account, action).mapNotNull { item ->
+        // Category endpoints are optional on several reseller panels. Do not lose
+        // the complete VOD catalogue just because a category list is unavailable.
+        val categories = runCatching { requestArray(account, categoryAction) }
+            .getOrDefault(emptyList())
+            .associate { item -> item.optString("category_id") to item.optString("category_name") }
+        val streams = requestArray(account, action)
+        return streams.mapNotNull { item ->
             val id = item.optString(if (section == "SERIES") "series_id" else "stream_id")
             val name = item.optString("name").ifBlank { return@mapNotNull null }
             if (id.isBlank()) return@mapNotNull null
@@ -163,8 +166,8 @@ object XtreamImporter {
             "?username=" + encode(account.username) + "&password=" + encode(account.password)
         try {
             val connection = (URL(address).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 7000
-                readTimeout = 7000
+                connectTimeout = 3500
+                readTimeout = 3500
                 requestMethod = "GET"
                 instanceFollowRedirects = false
                 setRequestProperty("User-Agent", "LILI8K/0.4 Android")
@@ -190,8 +193,8 @@ object XtreamImporter {
     private fun requestBody(url: String, serviceLabel: String, readTimeoutMillis: Int): String =
         retryTransientNetworkRequest {
             val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 30000
-                readTimeout = readTimeoutMillis
+                connectTimeout = 12000
+                readTimeout = minOf(readTimeoutMillis, 15000)
                 requestMethod = "GET"
                 setRequestProperty("User-Agent", "LILI8K/0.5 Android")
                 // Xtream credentials are in the query string; never follow redirects.
