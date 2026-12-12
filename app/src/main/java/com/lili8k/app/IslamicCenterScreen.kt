@@ -446,7 +446,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     }
                     DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                         surahs.forEach { s ->
-                            DropdownMenuItem(text = { Text("${s.number}. ${s.name}") },
+                            DropdownMenuItem( modifier = Modifier.tvRemoteFocus(),text = { Text("${s.number}. ${s.name}") },
                                 onClick = { selectedSurah = s.number; menuExpanded = false })
                         }
                     }
@@ -525,7 +525,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                                     Text(p.time, color = IslamInk, fontWeight = FontWeight.Bold)
                                 }
                                 if (alarm != null) {
-                                    Switch(
+                                    Switch( modifier = Modifier.tvRemoteFocus(),
                                         checked = prayerAlarmEnabled[alarm.id] == true,
                                         onCheckedChange = { enabled ->
                                             prayerAlarmEnabled = prayerAlarmEnabled + (alarm.id to enabled)
