@@ -132,14 +132,6 @@ private fun LiliHome() {
             delay(500L)
         }
     }
-    LaunchedEffect(screensaverActive, backgroundImages) {
-        if (!screensaverActive || backgroundImages.isEmpty()) return@LaunchedEffect
-        screensaverBackgroundIndex = backgroundIndex.mod(backgroundImages.size)
-        while (true) {
-            delay(30_000L)
-            screensaverBackgroundIndex = (screensaverBackgroundIndex + 1) % backgroundImages.size
-        }
-    }
     LaunchedEffect(Unit) {
         while (true) {
             currentTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
@@ -155,6 +147,14 @@ private fun LiliHome() {
     var backgroundImages by remember { mutableStateOf<List<String>>(emptyList()) }
     var backgroundIndex by remember { mutableIntStateOf(0) }
     val backgrounds = remember { lili8kBackgroundPalettes() }
+    LaunchedEffect(screensaverActive, backgroundImages) {
+        if (!screensaverActive || backgroundImages.isEmpty()) return@LaunchedEffect
+        screensaverBackgroundIndex = backgroundIndex.mod(backgroundImages.size)
+        while (true) {
+            delay(30_000L)
+            screensaverBackgroundIndex = (screensaverBackgroundIndex + 1) % backgroundImages.size
+        }
+    }
     LaunchedEffect(Unit) {
         // Home wallpapers stay independent from IPTV logos and episode artwork.
         backgroundImages = withContext(Dispatchers.IO) { lili8kHomeBackgroundImages() }
