@@ -412,66 +412,103 @@ fun WorldDiscoveryScreen(onBack: () -> Unit) {
                             color = WorldText.copy(alpha = .65f), fontSize = 12.sp)
                     }
                 } else {
+                    val channelGrid = tab in setOf("CHAÎNES", "ARABES", "FRANÇAIS", "MONDE")
                     LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 190.dp),
+                        columns = GridCells.Adaptive(minSize = if (channelGrid) 112.dp else 190.dp),
                         modifier = Modifier.weight(1f).fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(if (channelGrid) 9.dp else 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (channelGrid) 9.dp else 10.dp)
                     ) {
                         items(entries, key = { it.id }) { entry ->
-                            Column(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                    .background(Color.White.copy(alpha = .055f))
-                                    .border(1.dp, Color.White.copy(alpha = .10f), RoundedCornerShape(14.dp))
-                                    .padding(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                if (entry.imageUrl != null) {
-                                    AsyncImage(entry.imageUrl, contentDescription = entry.title,
-                                        modifier = Modifier.fillMaxWidth().height(if (entry.kind == "CHANNEL") 104.dp else 150.dp)
-                                            .clip(RoundedCornerShape(9.dp)), contentScale = ContentScale.Crop)
-                                } else {
-                                    Box(Modifier.fillMaxWidth().height(104.dp).background(Color.White.copy(alpha = .08f),
-                                        RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
-                                        Text("LILI8K", color = WorldAccent, fontSize = 10.sp)
+                            if (entry.kind == "CHANNEL") {
+                                Column(
+                                    Modifier.fillMaxWidth().height(142.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(Color(0xFF101D31))
+                                        .border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(16.dp))
+                                        .clickable { worldPlaybackError = null; playingEntry = entry }
+                                        .padding(horizontal = 8.dp, vertical = 9.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Box(
+                                        Modifier.fillMaxWidth().weight(1f)
+                                            .clip(RoundedCornerShape(11.dp))
+                                            .background(Color.White.copy(alpha = .07f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (entry.imageUrl != null) {
+                                            AsyncImage(entry.imageUrl, contentDescription = entry.title,
+                                                modifier = Modifier.fillMaxSize().padding(7.dp),
+                                                contentScale = ContentScale.Fit)
+                                        } else {
+                                            Text("TV", color = WorldAccent, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                                        }
+                                    }
+                                    Text(entry.title, color = WorldText, fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Row(verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Text("▶ REGARDER", color = WorldAccent, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                        Text(if (favorites.any { it.id == entry.id }) "★" else "☆",
+                                            color = WorldAccent, fontSize = 13.sp,
+                                            modifier = Modifier.clickable { toggleFavorite(entry) }.padding(horizontal = 2.dp))
+                                    }
+                                    if (entry.guideUrl != null && entry.guideChannelId != null) {
+                                        Text("GUIDE TV", color = WorldText.copy(alpha = .62f), fontSize = 7.sp,
+                                            modifier = Modifier.clickable {
+                                                val channelId = entry.guideChannelId.orEmpty()
+                                                val guideUrl = entry.guideUrl.orEmpty()
+                                                guideTitle = entry.title
+                                                runLoad { loadWorldEpg(channelId, guideUrl) }
+                                            })
                                     }
                                 }
-                                Text(entry.title, color = WorldText, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                                if (entry.details.isNotBlank()) Text(entry.details, color = WorldAccent, fontSize = 9.sp, maxLines = 2)
-                                if (entry.summary.isNotBlank()) Text(entry.summary.take(150), color = WorldText.copy(alpha = .7f), fontSize = 10.sp, maxLines = 3)
-                                Text(
-                                    when (entry.kind) {
-                                        "CHANNEL" -> "LECTEUR GRATUIT ▶"
-                                        "FREE_MOVIE", "FREE_SERIES" -> "REGARDER GRATUITEMENT ▶"
-                                        "FILM" -> "FICHE DU FILM"
-                                        "AVAILABILITY" -> "OUVRIR LA PLATEFORME ↗"
-                                        "EPG" -> "SOURCE DU GUIDE ↗"
-                                        else -> "OUVRIR LA FICHE ↗"
-                                    },
-                                    color = WorldAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clickable {
-                                        when (entry.kind) {
-                                            "CHANNEL", "FREE_MOVIE", "FREE_SERIES" -> { worldPlaybackError = null; playingEntry = entry }
-                                            "FILM" -> selectedInfoEntry = entry
-                                            else -> launchWorldUrl(context, entry.actionUrl)
+                            } else {
+                                Column(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                        .background(Color.White.copy(alpha = .055f))
+                                        .border(1.dp, Color.White.copy(alpha = .10f), RoundedCornerShape(14.dp))
+                                        .padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    if (entry.imageUrl != null) {
+                                        AsyncImage(entry.imageUrl, contentDescription = entry.title,
+                                            modifier = Modifier.fillMaxWidth().height(150.dp)
+                                                .clip(RoundedCornerShape(9.dp)), contentScale = ContentScale.Crop)
+                                    } else {
+                                        Box(Modifier.fillMaxWidth().height(104.dp).background(Color.White.copy(alpha = .08f),
+                                            RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                                            Text("LILI8K", color = WorldAccent, fontSize = 10.sp)
                                         }
-                                    }.padding(vertical = 5.dp)
-                                )
-                                if (entry.kind in setOf("FREE_MOVIE", "FREE_SERIES") && entry.country.startsWith("http")) {
-                                    Text("SOURCE / LICENCE ↗", color = WorldText.copy(alpha = .72f), fontSize = 8.sp,
-                                        modifier = Modifier.clickable { launchWorldUrl(context, entry.country) }.padding(vertical = 3.dp))
-                                }
-                                if (entry.kind == "CHANNEL" && entry.guideUrl != null && entry.guideChannelId != null) {
-                                    Text("GUIDE TV", color = WorldAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                                    }
+                                    Text(entry.title, color = WorldText, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                                    if (entry.details.isNotBlank()) Text(entry.details, color = WorldAccent, fontSize = 9.sp, maxLines = 2)
+                                    if (entry.summary.isNotBlank()) Text(entry.summary.take(150), color = WorldText.copy(alpha = .7f), fontSize = 10.sp, maxLines = 3)
+                                    Text(
+                                        when (entry.kind) {
+                                            "FREE_MOVIE", "FREE_SERIES" -> "REGARDER GRATUITEMENT ▶"
+                                            "FILM" -> "FICHE DU FILM"
+                                            "AVAILABILITY" -> "OUVRIR LA PLATEFORME ↗"
+                                            "EPG" -> "SOURCE DU GUIDE ↗"
+                                            else -> "OUVRIR LA FICHE ↗"
+                                        },
+                                        color = WorldAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold,
                                         modifier = Modifier.clickable {
-                                            val channelId = entry.guideChannelId.orEmpty()
-                                            val guideUrl = entry.guideUrl.orEmpty()
-                                            guideTitle = entry.title
-                                            runLoad { loadWorldEpg(channelId, guideUrl) }
-                                        }.padding(vertical = 3.dp))
+                                            when (entry.kind) {
+                                                "FREE_MOVIE", "FREE_SERIES" -> { worldPlaybackError = null; playingEntry = entry }
+                                                "FILM" -> selectedInfoEntry = entry
+                                                else -> launchWorldUrl(context, entry.actionUrl)
+                                            }
+                                        }.padding(vertical = 5.dp)
+                                    )
+                                    if (entry.kind in setOf("FREE_MOVIE", "FREE_SERIES") && entry.country.startsWith("http")) {
+                                        Text("SOURCE / LICENCE ↗", color = WorldText.copy(alpha = .72f), fontSize = 8.sp,
+                                            modifier = Modifier.clickable { launchWorldUrl(context, entry.country) }.padding(vertical = 3.dp))
+                                    }
+                                    Text(if (favorites.any { it.id == entry.id }) "★" else "☆", color = WorldAccent,
+                                        fontSize = 20.sp, modifier = Modifier.align(Alignment.End).clickable { toggleFavorite(entry) }.padding(4.dp))
                                 }
-                                Text(if (favorites.any { it.id == entry.id }) "★" else "☆", color = WorldAccent,
-                                    fontSize = 20.sp, modifier = Modifier.align(Alignment.End).clickable { toggleFavorite(entry) }.padding(4.dp))
                             }
                         }
                     }
