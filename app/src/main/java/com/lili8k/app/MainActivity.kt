@@ -209,12 +209,13 @@ private fun LiliHome() {
             IntroCinemaScreen()
         } else if (selectedPlatform != null) {
             ChannelBrowserScreen(section = "FILMS", onBack = { selectedPlatform = null }, platformBrand = selectedPlatform)
-        } else if (selected in listOf("CULTURE", "LIVRES", "MUSIQUE", "ACTUS", "JEUX", "FAMILLE")) {
+        } else if (selected == "JEUX") {
+            GamesScreen(onBack = { selected = "HOME" })
+        } else if (selected in listOf("CULTURE", "LIVRES", "MUSIQUE", "ACTUS", "FAMILLE")) {
             val hubTab = when (selected) {
                 "LIVRES" -> "LIVRES"
                 "MUSIQUE" -> "MUSIQUE"
                 "ACTUS" -> "ACTUALITÉS"
-                "JEUX" -> "QUIZ"
                 "FAMILLE" -> "ENFANTS"
                 else -> "CULTURE"
             }
