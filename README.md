@@ -1,6 +1,22 @@
 # LILI8K
 
-Application IPTV Android et Android TV, interface utilisateur en français.
+Application Android et Android TV de culture, de découverte et de divertissement familial, avec interface utilisateur en français. Les sources personnelles de télévision restent une fonction secondaire facultative.
+
+## Nouvelle orientation — LILI8K Culture & Loisirs (0.5.0)
+
+L'accueil est désormais organisé autour de la découverte culturelle et du divertissement général plutôt qu'autour de la télévision.
+
+- **Culture et connaissances** : recherche d'articles dans Wikipédia en français.
+- **Livres** : recherche de notices, auteurs, couvertures et liens de consultation dans Open Library.
+- **Musique** : recherche de titres, artistes et albums dans le catalogue iTunes ; l'ouverture et l'écoute passent par le service officiel.
+- **Actualités** : recherche d'articles via le flux RSS de Google Actualités en français ; les articles s'ouvrent chez leur éditeur.
+- **Espace jeunesse** : recherche d'articles éducatifs sur Vikidia.
+- **Quiz familial** : quiz de culture générale utilisable hors ligne, avec validation des réponses, explications et score.
+- **Cinéma et documentaires** : les espaces de découverte et les fiches documentaires existants restent accessibles.
+- **Sport et espace culturel islamique** : conservés comme espaces complémentaires.
+- **Sources personnelles** : les abonnements M3U/M3U8, Xtream et Stalker restent disponibles en second plan dans les réglages et les rubriques « Mes sources personnelles ».
+
+Les catalogues externes fournissent des fiches et des liens, pas des droits de lecture ou de téléchargement. La disponibilité, les langues et les résultats dépendent des services tiers et de la connexion. Aucun contenu protégé n'est fourni ni débloqué par l'application.
 
 ## État du transfert QR
 
