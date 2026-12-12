@@ -246,7 +246,9 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var qrUrl by remember { mutableStateOf("") }
     var qrServer by remember { mutableStateOf<QrTransferServer?>(null) }
     var qrMessage by remember { mutableStateOf("Configurez l'adresse HTTPS du relais Cloudflare pour recevoir un abonnement depuis n'importe quel réseau.") }
-    var qrEndpoint by remember { mutableStateOf(context.getSharedPreferences("lili8k_qr", Context.MODE_PRIVATE).getString("endpoint", "").orEmpty()) }
+    private const val DEFAULT_QR_RELAY_ENDPOINT = "https://lili8k-subscription-relay.rokhoualin.workers.dev"
+
+var qrEndpoint by remember { mutableStateOf(context.getSharedPreferences("lili8k_qr", Context.MODE_PRIVATE).getString("endpoint", DEFAULT_QR_RELAY_ENDPOINT).orEmpty().ifBlank { DEFAULT_QR_RELAY_ENDPOINT }) }
     var qrPollJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
     DisposableEffect(qrServer, qrPollJob) { onDispose { qrPollJob?.cancel(); qrServer?.stop() } }
@@ -1170,7 +1172,7 @@ private suspend fun runLiliDiagnostics(
     }
     if (subscriptions.size > 12) report.append("\nAutres abonnements non testés dans cette session : ${subscriptions.size - 12}.")
     report.append("\nExpiration : inconnue si le fournisseur ne fournit pas de date vérifiable.")
-    report.append("\nQR : transfert local Wi-Fi uniquement ; testez le scan depuis un second appareil.")
+    report.append("\nQR Internet : relais Cloudflare configuré ; le transfert réel téléphone-TV reste à tester.")
     report.toString()
 }
 
