@@ -223,4 +223,4 @@ object M3uImporter {
 }
 
 internal fun isRetryablePlaylistHttpError(message: String): Boolean =
-    Regex("HTTP (408|425|429|500|502|503|504)\\\\b").containsMatchIn(message)
+    Regex("HTTP (408|425|429|500|502|503|504)( |$)").containsMatchIn(message)
