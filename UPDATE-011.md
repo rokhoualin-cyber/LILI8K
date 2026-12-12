@@ -157,3 +157,22 @@ Do not mark Update 011 complete, publish a release, or promise a final APK until
 - La bibliothèque demandée de 70–100 fonds 4K locaux/vérifiés, le choix 30/60 secondes et les bibliothèques séparées pour Accueil/Réglages/Films/Séries ne sont pas réalisés.
 - Les contenus « Nouveau », « Trending » et genres sont limités aux libellés réellement fournis par les playlists ; sans métadonnées fiables, les rangées restent vides avec un message explicite.
 - Les contrôles de compilation, tests, APK signé, installation et lecture réelle sur appareil doivent réussir sur le dernier commit avant livraison. Aucun test physique Android TV n'est revendiqué.
+
+
+## Palette et états de télécommande — harmonisation transversale
+
+### Palette partagée
+- Violet clair : `#DCCBFF`
+- Jaune clair : `#FFF0B8`
+- Rose clair : `#FFD1E5`
+- Vert clair : `#CFF5D6`
+- Or : `#FFD36A`
+
+### États interactifs
+- Repos : les couleurs pastel et la couleur propre à la rubrique restent visibles.
+- Focus avant OK : le contrôle réellement atteint par le D-pad reçoit un voile vert clair et un contour or de 3 dp ; le focus est observable avant activation.
+- Appui OK/Centre : le contrôle focalisé passe momentanément au jaune-or clair ; l'événement n'est pas consommé, donc le bouton conserve son activation normale.
+- Après activation : les états actifs/sélectionnés existants des onglets, filtres, catégories et écrans restent responsables de la couleur persistante. Les actions ponctuelles ne sont pas artificiellement marquées comme sélection permanente.
+
+### Couverture de code
+Le modificateur partagé `tvRemoteFocus` a été appliqué aux cibles cliquables et aux boutons Material des écrans Accueil, navigation IPTV, Réglages, Cinéma IA, Documentaires, Culture/Quiz, Jeux, Centre islamique, Recherche, Sport et Découverte. Les formes circulaires existantes gardent leur forme lorsque leur cible utilise déjà un cercle.
