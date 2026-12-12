@@ -156,6 +156,98 @@ export class PairingStore {
   async alarm() { await this.state.storage.deleteAll(); }
 }
 
+
+const WATCH_ROOM_TTL_MS = 3 * 60 * 60 * 1000;
+const WATCH_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function randomRoomCode() {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, value => WATCH_CODE_ALPHABET[value % WATCH_CODE_ALPHABET.length]).join("");
+}
+
+export class WatchPartyRoom {
+  constructor(state, env) { this.state = state; this.env = env; }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    const body = request.method === "POST" ? await request.json().catch(() => null) : null;
+    if (url.pathname === "/__init" && request.method === "POST") {
+      if (await this.state.storage.get("expiresAt")) return json({ error: "Room already exists" }, 409);
+      if (!body || typeof body.hostToken !== "string" || typeof body.title !== "string" ||
+          typeof body.mediaKey !== "string") return json({ error: "Invalid room" }, 400);
+      const expiresAt = Date.now() + WATCH_ROOM_TTL_MS;
+      await this.state.storage.put({
+        hostTokenHash: await sha256(body.hostToken),
+        title: body.title.slice(0, 180),
+        mediaKey: body.mediaKey.slice(0, 256),
+        positionMs: 0,
+        isPlaying: false,
+        updatedAt: Date.now(),
+        guestTokenHashes: [],
+        expiresAt
+      });
+      await this.state.storage.setAlarm(expiresAt);
+      return json({ ok: true, expiresAt });
+    }
+
+    const current = Object.fromEntries(await this.state.storage.get([
+      "hostTokenHash", "title", "mediaKey", "positionMs", "isPlaying",
+      "updatedAt", "guestTokenHashes", "expiresAt"
+    ]));
+    if (!current.expiresAt || Date.now() >= current.expiresAt) return json({ error: "Room expired" }, 410);
+
+    if (url.pathname === "/__join" && request.method === "POST") {
+      if (!body || typeof body.guestToken !== "string") return json({ error: "Invalid guest" }, 400);
+      const hashes = current.guestTokenHashes || [];
+      if (hashes.length >= 12) return json({ error: "Room is full" }, 409);
+      hashes.push({ hash: await sha256(body.guestToken), name: String(body.displayName || "ضيف").slice(0, 40) });
+      await this.state.storage.put("guestTokenHashes", hashes);
+      return json({ ok: true, title: current.title, mediaKey: current.mediaKey });
+    }
+
+    if (url.pathname === "/__poll" && request.method === "POST") {
+      if (!body || typeof body.token !== "string") return json({ error: "Invalid token" }, 403);
+      const tokenHash = await sha256(body.token);
+      const isHost = safeEqual(tokenHash, current.hostTokenHash);
+      const isGuest = (current.guestTokenHashes || []).some(item => safeEqual(tokenHash, item.hash));
+      if (!isHost && !isGuest) return json({ error: "Invalid token" }, 403);
+      return json({
+        title: current.title, mediaKey: current.mediaKey, positionMs: current.positionMs,
+        isPlaying: current.isPlaying, updatedAt: current.updatedAt,
+        expiresAt: current.expiresAt, role: isHost ? "host" : "guest"
+      });
+    }
+
+    if (url.pathname === "/__update" && request.method === "POST") {
+      if (!body || typeof body.token !== "string" ||
+          !safeEqual(await sha256(body.token), current.hostTokenHash)) return json({ error: "Host only" }, 403);
+      const positionMs = Number(body.positionMs);
+      if (!Number.isFinite(positionMs) || positionMs < 0 || positionMs > 7 * 24 * 60 * 60 * 1000 ||
+          typeof body.isPlaying !== "boolean") return json({ error: "Invalid playback state" }, 400);
+      await this.state.storage.put({
+        positionMs: Math.floor(positionMs), isPlaying: body.isPlaying,
+        updatedAt: Date.now()
+      });
+      return json({ ok: true });
+    }
+
+    if (url.pathname === "/__leave" && request.method === "POST") {
+      if (!body || typeof body.token !== "string") return json({ error: "Invalid token" }, 403);
+      const tokenHash = await sha256(body.token);
+      if (safeEqual(tokenHash, current.hostTokenHash)) {
+        await this.state.storage.deleteAll();
+        return json({ ok: true, closed: true });
+      }
+      const guests = (current.guestTokenHashes || []).filter(item => !safeEqual(tokenHash, item.hash));
+      await this.state.storage.put("guestTokenHashes", guests);
+      return json({ ok: true, closed: false });
+    }
+    return json({ error: "Not found" }, 404);
+  }
+
+  async alarm() { await this.state.storage.deleteAll(); }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -223,6 +315,52 @@ export default {
       if (!result.ok)
         return html("<h2>QR expiré ou déjà utilisé.</h2><p>Générez un nouveau QR depuis LILI8K.</p>", result.status);
       return html("<h2>Abonnement envoyé à LILI8K.</h2><p>Le QR a été utilisé. Vous pouvez fermer cette page.</p>");
+    }
+
+
+    if (url.pathname === "/api/watch/create" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      if (!body || typeof body.title !== "string" || typeof body.mediaKey !== "string" ||
+          !body.title.trim() || !body.mediaKey.trim()) return json({ error: "Invalid watch party" }, 400);
+      const roomCode = randomRoomCode();
+      const hostToken = randomToken();
+      const id = env.WATCH_PARTY.idFromName(roomCode);
+      const initialized = await env.WATCH_PARTY.get(id).fetch("https://watch.internal/__init", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hostToken, title: body.title, mediaKey: body.mediaKey })
+      });
+      if (!initialized.ok) return json({ error: "Could not create watch party" }, 500);
+      return json({ roomCode, token: hostToken, expiresIn: WATCH_ROOM_TTL_MS / 1000 }, 201);
+    }
+
+    if (url.pathname === "/api/watch/join" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      const roomCode = String(body?.roomCode || "").toUpperCase().trim();
+      if (!/^[A-HJ-NP-Z2-9]{8}$/.test(roomCode)) return json({ error: "Invalid room code" }, 400);
+      const guestToken = randomToken();
+      const id = env.WATCH_PARTY.idFromName(roomCode);
+      const joined = await env.WATCH_PARTY.get(id).fetch("https://watch.internal/__join", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ guestToken, displayName: body.displayName || "ضيف" })
+      });
+      if (!joined.ok) return joined;
+      const room = await joined.json();
+      return json({ roomCode, token: guestToken, title: room.title, mediaKey: room.mediaKey }, 201);
+    }
+
+    if (url.pathname.startsWith("/api/watch/") &&
+        ["POST"].includes(request.method) &&
+        ["/api/watch/poll", "/api/watch/update", "/api/watch/leave"].includes(url.pathname)) {
+      const body = await request.json().catch(() => null);
+      const roomCode = String(body?.roomCode || "").toUpperCase().trim();
+      if (!/^[A-HJ-NP-Z2-9]{8}$/.test(roomCode) || typeof body?.token !== "string")
+        return json({ error: "Invalid watch request" }, 400);
+      const action = url.pathname.endsWith("/poll") ? "__poll" :
+        url.pathname.endsWith("/update") ? "__update" : "__leave";
+      const id = env.WATCH_PARTY.idFromName(roomCode);
+      return env.WATCH_PARTY.get(id).fetch("https://watch.internal/" + action, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+      });
     }
 
     if (url.pathname === "/api/take" && request.method === "POST") {
