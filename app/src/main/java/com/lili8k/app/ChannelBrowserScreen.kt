@@ -1048,7 +1048,7 @@ internal fun filterHomeSection(
     }
 }
 
-private fun isFilm(channel: M3uChannel): Boolean {
+internal fun isFilm(channel: M3uChannel): Boolean {
     val type = normalizeIptvLabel(channel.contentType.trim())
     if (type in listOf("movie", "movies", "film", "films", "vod", "video", "vod movie", "vod_movie")) return true
     if (type in listOf("series", "serie", "tv", "show", "episode", "series vod")) return false
