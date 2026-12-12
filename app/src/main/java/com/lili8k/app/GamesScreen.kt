@@ -463,30 +463,35 @@ private fun GameActionButton(label: String, onClick: () -> Unit) {
 }
 
 
-private fun selectMillionRun(context: android.content.Context): List<MillionQuestion> {
+private fun selectMillionQuestion(context: android.content.Context, stage: Int): MillionQuestion {
+    val questions = millionQuestionStages[stage]
     val prefs = context.getSharedPreferences("millionaire_question_history", android.content.Context.MODE_PRIVATE)
-    return millionQuestionStages.mapIndexed { stage, questions ->
-        val queueKey = "stage_${stage}_queue"
-        val cursorKey = "stage_${stage}_cursor"
-        var queue = prefs.getString(queueKey, null)?.split(",")?.mapNotNull { it.toIntOrNull() }
-            ?.takeIf { it.size == questions.size && it.distinct().size == questions.size && it.all { n -> n in questions.indices } }
-        var cursor = prefs.getInt(cursorKey, 0)
-        if (queue == null || cursor >= questions.size || cursor < 0) {
-            queue = questions.indices.shuffled()
-            cursor = 0
+    val queueKey = "stage_${stage}_queue"
+    val cursorKey = "stage_${stage}_cursor"
+    val lastKey = "stage_${stage}_last"
+    var queue = prefs.getString(queueKey, null)?.split(",")?.mapNotNull { it.toIntOrNull() }
+        ?.takeIf { it.size == questions.size && it.distinct().size == questions.size && it.all { n -> n in questions.indices } }
+    var cursor = prefs.getInt(cursorKey, 0)
+    if (queue == null || cursor >= questions.size || cursor < 0) {
+        val last = prefs.getInt(lastKey, -1)
+        queue = questions.indices.shuffled().let { shuffled ->
+            if (shuffled.size > 1 && shuffled.first() == last) shuffled.drop(1) + shuffled.first() else shuffled
         }
-        val chosen = questions[queue[cursor]]
-        prefs.edit().putString(queueKey, queue.joinToString(",")).putInt(cursorKey, cursor + 1).apply()
-        val order = chosen.answers.indices.shuffled()
-        MillionQuestion(chosen.question, order.map { chosen.answers[it] }, order.indexOf(chosen.correct), chosen.note)
+        cursor = 0
     }
+    val chosenIndex = queue[cursor]
+    val chosen = questions[chosenIndex]
+    prefs.edit().putString(queueKey, queue.joinToString(",")).putInt(cursorKey, cursor + 1)
+        .putInt(lastKey, chosenIndex).apply()
+    val order = chosen.answers.indices.shuffled()
+    return MillionQuestion(chosen.question, order.map { chosen.answers[it] }, order.indexOf(chosen.correct), chosen.note)
 }
 
 @Composable
 private fun MillionGame(onExit: () -> Unit) {
     val context = LocalContext.current
     var questionIndex by remember { mutableIntStateOf(0) }
-    var gameQuestions by remember { mutableStateOf(selectMillionRun(context)) }
+    var gameQuestions by remember { mutableStateOf(listOf(selectMillionQuestion(context, 0))) }
     var selected by remember { mutableIntStateOf(-1) }
     var locked by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
@@ -549,7 +554,7 @@ private fun MillionGame(onExit: () -> Unit) {
             Text(if (won) "10,000,000" else "الجائزة المضمونة: $guaranteedPrize",
                 color = GameWhite, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             GameActionButton("العب من جديد", {
-                questionIndex = 0; gameQuestions = selectMillionRun(context); selected = -1; locked = false; finished = false; won = false
+                questionIndex = 0; gameQuestions = listOf(selectMillionQuestion(context, 0)); selected = -1; locked = false; finished = false; won = false
                 lifelines = setOf("50:50", "الجمهور", "صديق")
                 hiddenAnswers = emptySet(); lifelineMessage = ""
             })
@@ -609,7 +614,7 @@ private fun MillionGame(onExit: () -> Unit) {
                         if (selected != question.correct) finished = true
                         else if (questionIndex == gameQuestions.lastIndex) { finished = true; won = true }
                         else {
-                            questionIndex++; selected = -1; locked = false
+                            gameQuestions = gameQuestions + selectMillionQuestion(context, questionIndex + 1); questionIndex++; selected = -1; locked = false
                             hiddenAnswers = emptySet(); lifelineMessage = ""
                         }
                     }
