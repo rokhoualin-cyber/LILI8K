@@ -79,16 +79,19 @@ fun AiCinemaScreen(onBack: () -> Unit) {
                     val favArray = JSONArray(context.getSharedPreferences("lili8k_favorites", android.content.Context.MODE_PRIVATE)
                         .getString("urls", "[]") ?: "[]")
                     val favoriteKeys = (0 until favArray.length()).map { favArray.optString(it) }.toSet()
+                    val historyPrefs = context.getSharedPreferences("lili8k_playback_history", android.content.Context.MODE_PRIVATE)
                     val terms = cinemaMoods[mood].orEmpty()
                     safeCatalog.mapNotNull { channel ->
                         val searchable = (channel.name + " " + channel.group).lowercase()
                         val moodScore = terms.count { searchable.contains(it.lowercase()) } * 5
                         val queryScore = if (query.isBlank()) 0 else if (searchable.contains(query.trim().lowercase())) 12 else 0
                         val favoriteScore = if (favoriteKey(channel.streamUrl) in favoriteKeys) 8 else 0
-                        val score = moodScore + queryScore + favoriteScore
+                        val watchedScore = if (historyPrefs.getLong(playbackPositionStorageKey(channel.streamUrl), -1L) >= 0L) 4 else 0
+                        val score = moodScore + queryScore + favoriteScore + watchedScore
                         if (score > 0 || (query.isBlank() && terms.isEmpty())) {
                             CinemaPick(channel, score, when {
                                 favoriteScore > 0 -> "من مفضلاتك"
+                                watchedScore > 0 -> "تابعت محتوى مشابهًا سابقًا"
                                 queryScore > 0 -> "يطابق بحثك"
                                 moodScore > 0 -> "يناسب مزاجك: $mood"
                                 else -> "من مكتبتك"
