@@ -174,7 +174,7 @@ https://example.com/second.m3u8"""
     @Test
     fun parsesRelativePlaylistEntriesUsingTheirPlaylistUrl() {
         val result = M3uImporter.parse(java.io.BufferedReader(java.io.StringReader(
-            """#EXTM3MU
+            """#EXTM3U
 #EXTINF:-1,Channel
 ../live/channel.ts"""
         )), "https://origin.example.net/lists/main.m3u")
