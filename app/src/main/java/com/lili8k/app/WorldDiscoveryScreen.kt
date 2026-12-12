@@ -253,7 +253,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("‹  RETOUR", color = WorldAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.tvRemoteFocus().clickable { onBack() }.padding(vertical = 8.dp))
+                    modifier = Modifier.tvRemoteFocus("WORLD").clickable { onBack() }.padding(vertical = 8.dp))
                 Spacer(Modifier.width(18.dp))
                 Text("LILI8K WORLD", color = WorldText, fontSize = 21.sp,
                     fontWeight = FontWeight.Black, letterSpacing = 2.sp)
@@ -270,7 +270,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                             Modifier.clip(RoundedCornerShape(11.dp))
                                 .background(if (selected) WorldAccent else Color.White.copy(alpha = .055f))
                                 .border(1.dp, if (selected) WorldAccent else Color.White.copy(alpha = .13f), RoundedCornerShape(11.dp))
-                                .tvRemoteFocus().clickable { tab = when (item) {
+                                .tvRemoteFocus("WORLD").clickable { tab = when (item) {
                                     "CHAÎNES" -> "CHAÎNES"
                                     "FILMS" -> "FILMS GRATUITS"
                                     "SÉRIES" -> "SÉRIES GRATUITES"
@@ -293,7 +293,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                                 Modifier.clip(RoundedCornerShape(18.dp))
                                     .background(if (selected) WorldAccent.copy(alpha = .18f) else Color.Transparent)
                                     .border(1.dp, if (selected) WorldAccent.copy(alpha = .75f) else Color.White.copy(alpha = .12f), RoundedCornerShape(18.dp))
-                                    .tvRemoteFocus().clickable { tab = key }
+                                    .tvRemoteFocus("WORLD").clickable { tab = key }
                                     .padding(horizontal = 11.dp, vertical = 7.dp)
                             ) {
                                 Text(label, color = if (selected) WorldAccent else WorldText.copy(alpha = .74f),
@@ -318,7 +318,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                             label = { Text("Clé API TMDB (facultative)", color = WorldText.copy(alpha = .7f)) },
                             colors = worldFieldColors()
                         )
-                        Button( modifier = Modifier.tvRemoteFocus(),onClick = {
+                        Button( modifier = Modifier.tvRemoteFocus("WORLD"),onClick = {
                             prefs.edit().putString("tmdb_key", tmdbKey.trim()).apply()
                             status = if (tmdbKey.isBlank()) "Clé TMDB supprimée." else "Clé TMDB enregistrée sur cet appareil."
                         }, colors = ButtonDefaults.buttonColors(containerColor = WorldAccent, contentColor = WorldBackground)) {
@@ -330,7 +330,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                             modifier = Modifier.fillMaxWidth(), singleLine = true,
                             label = { Text("Clé API Watchmode (facultative)", color = WorldText.copy(alpha = .7f)) },
                             colors = worldFieldColors())
-                        Button( modifier = Modifier.tvRemoteFocus(),onClick = {
+                        Button( modifier = Modifier.tvRemoteFocus("WORLD"),onClick = {
                             prefs.edit().putString("watchmode_key", watchmodeKey.trim()).apply()
                             status = if (watchmodeKey.isBlank()) "Clé Watchmode supprimée." else "Clé Watchmode enregistrée sur cet appareil."
                         }, colors = ButtonDefaults.buttonColors(containerColor = WorldAccent, contentColor = WorldBackground)) {
@@ -369,7 +369,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                                 color = WorldText.copy(alpha = .7f), fontSize = 11.sp,
                                 modifier = Modifier.weight(1f))
                         }
-                        Button( modifier = Modifier.tvRemoteFocus(),onClick = { refreshCurrent() },
+                        Button( modifier = Modifier.tvRemoteFocus("WORLD"),onClick = { refreshCurrent() },
                             colors = ButtonDefaults.buttonColors(containerColor = WorldAccent, contentColor = WorldBackground)) {
                             Text("ACTUALISER", fontSize = 9.sp)
                         }
@@ -382,7 +382,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                             label = { Text(when (tab) { "FILMS" -> "Titre du film"; "SÉRIES" -> "Titre de la série"; else -> "Film ou série à localiser" }, color = WorldText.copy(alpha = .7f)) },
                             colors = worldFieldColors()
                         )
-                        Button( modifier = Modifier.tvRemoteFocus(),onClick = { refreshCurrent() },
+                        Button( modifier = Modifier.tvRemoteFocus("WORLD"),onClick = { refreshCurrent() },
                             colors = ButtonDefaults.buttonColors(containerColor = WorldAccent, contentColor = WorldBackground)) {
                             Text(if (tab == "OÙ REGARDER") "TROUVER" else "RECHERCHER", fontSize = 9.sp)
                         }
@@ -399,7 +399,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                         Text("VOS ÉLÉMENTS ENREGISTRÉS", color = WorldAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
                         Text("EFFACER TOUT", color = WorldText.copy(alpha = .65f), fontSize = 9.sp,
-                            modifier = Modifier.tvRemoteFocus().clickable {
+                            modifier = Modifier.tvRemoteFocus("WORLD").clickable {
                                 favorites = emptyList()
                                 entries = emptyList()
                                 prefs.edit().remove("favorites").apply()
@@ -412,7 +412,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                         Text("GUIDE TV : " + guideTitle, color = WorldAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
                         Text("RETOUR AUX CHAÎNES", color = WorldText, fontSize = 9.sp,
-                            modifier = Modifier.tvRemoteFocus().clickable { guideTitle = ""; refreshCurrent() }.padding(6.dp))
+                            modifier = Modifier.tvRemoteFocus("WORLD").clickable { guideTitle = ""; refreshCurrent() }.padding(6.dp))
                     }
                 }
                 if (loading) {
@@ -443,7 +443,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                                         .clip(RoundedCornerShape(16.dp))
                                         .background(Color(0xFF101D31))
                                         .border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(16.dp))
-                                        .tvRemoteFocus().clickable { worldPlaybackError = null; playingEntry = entry }
+                                        .tvRemoteFocus("WORLD").clickable { worldPlaybackError = null; playingEntry = entry }
                                         .padding(horizontal = 8.dp, vertical = 9.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(5.dp)
@@ -469,11 +469,11 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                                         Text("▶ REGARDER", color = WorldAccent, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                                         Text(if (favorites.any { it.id == entry.id }) "★" else "☆",
                                             color = WorldAccent, fontSize = 13.sp,
-                                            modifier = Modifier.tvRemoteFocus().clickable { toggleFavorite(entry) }.padding(horizontal = 2.dp))
+                                            modifier = Modifier.tvRemoteFocus("WORLD").clickable { toggleFavorite(entry) }.padding(horizontal = 2.dp))
                                     }
                                     if (entry.guideUrl != null && entry.guideChannelId != null) {
                                         Text("GUIDE TV", color = WorldText.copy(alpha = .62f), fontSize = 7.sp,
-                                            modifier = Modifier.tvRemoteFocus().clickable {
+                                            modifier = Modifier.tvRemoteFocus("WORLD").clickable {
                                                 val channelId = entry.guideChannelId.orEmpty()
                                                 val guideUrl = entry.guideUrl.orEmpty()
                                                 guideTitle = entry.title
@@ -511,7 +511,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                                             else -> "OUVRIR LA FICHE ↗"
                                         },
                                         color = WorldAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.tvRemoteFocus().clickable {
+                                        modifier = Modifier.tvRemoteFocus("WORLD").clickable {
                                             when (entry.kind) {
                                                 "FREE_MOVIE", "FREE_SERIES" -> { worldPlaybackError = null; playingEntry = entry }
                                                 "FILM" -> selectedInfoEntry = entry
@@ -521,10 +521,10 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                                     )
                                     if (entry.kind in setOf("FREE_MOVIE", "FREE_SERIES") && entry.country.startsWith("http")) {
                                         Text("SOURCE / LICENCE ↗", color = WorldText.copy(alpha = .72f), fontSize = 8.sp,
-                                            modifier = Modifier.tvRemoteFocus().clickable { launchWorldUrl(context, entry.country) }.padding(vertical = 3.dp))
+                                            modifier = Modifier.tvRemoteFocus("WORLD").clickable { launchWorldUrl(context, entry.country) }.padding(vertical = 3.dp))
                                     }
                                     Text(if (favorites.any { it.id == entry.id }) "★" else "☆", color = WorldAccent,
-                                        fontSize = 20.sp, modifier = Modifier.align(Alignment.End).tvRemoteFocus().clickable { toggleFavorite(entry) }.padding(4.dp))
+                                        fontSize = 20.sp, modifier = Modifier.align(Alignment.End).tvRemoteFocus("WORLD").clickable { toggleFavorite(entry) }.padding(4.dp))
                                 }
                             }
                         }
@@ -541,7 +541,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
             onDismissRequest = { selectedInfoEntry = null },
             title = { Text(info.title) },
             text = { Text(info.details + "\n\n" + info.summary + "\n\nCe catalogue fournit des informations sur le film, pas un flux vidéo. Pour regarder dans l’application, choisissez un titre dans FILMS GRATUITS lorsque son lien vidéo direct est disponible.") },
-            confirmButton = { TextButton( modifier = Modifier.tvRemoteFocus(),onClick = { selectedInfoEntry = null }) { Text("FERMER") } }
+            confirmButton = { TextButton( modifier = Modifier.tvRemoteFocus("WORLD"),onClick = { selectedInfoEntry = null }) { Text("FERMER") } }
         )
     }
 
@@ -562,7 +562,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
             Column(Modifier.align(Alignment.TopStart).padding(14.dp)) {
                 Text("‹  FERMER LE LECTEUR", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = .55f))
-                        .tvRemoteFocus().clickable { playingEntry = null }.padding(12.dp))
+                        .tvRemoteFocus("WORLD").clickable { playingEntry = null }.padding(12.dp))
                 Text(playingEntry?.title.orEmpty(), color = Color.White, fontSize = 11.sp,
                     modifier = Modifier.padding(start = 8.dp, top = 6.dp))
                 worldPlaybackError?.let { message ->
@@ -586,7 +586,7 @@ private fun WorldSourceRow(name: String, description: String, url: String) {
     val context = LocalContext.current
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-            .background(Color.White.copy(alpha = .05f)).tvRemoteFocus().clickable { launchWorldUrl(context, url) }
+            .background(Color.White.copy(alpha = .05f)).tvRemoteFocus("WORLD").clickable { launchWorldUrl(context, url) }
             .padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(name, color = WorldText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
