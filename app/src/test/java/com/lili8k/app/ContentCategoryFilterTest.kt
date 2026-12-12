@@ -76,4 +76,12 @@ class ContentCategoryFilterTest {
         )
     }
 
+    @Test
+    fun detectsMoviesFromXtreamStyleUrlsAndTurkishLabels() {
+        assertTrue(isFilm(M3uChannel("Film 2026", "https://iptv.example/movie/user/pass/77.mp4", "", "")))
+        assertTrue(isFilm(M3uChannel("Film 2026", "https://iptv.example/vod/77.mkv", "", "")))
+        assertTrue(isFilm(M3uChannel("Bir Dizi", "https://example.com/live/77.ts", "Filmler", "")))
+        assertFalse(isFilm(M3uChannel("News", "https://example.com/live/77.ts", "Actualités", "")))
+    }
+
 }
