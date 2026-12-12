@@ -1046,7 +1046,7 @@ private fun readLiliDiagnostics(context: Context): String {
         .getString("active_subscription_key", "").orEmpty()
     val activeState = if (activeKey.isBlank()) "Aucun abonnement sélectionné" else "Abonnement sélectionné : oui (état fournisseur à vérifier)"
     val expiryState = if (subscriptionCount == 0) "Expiration : aucun abonnement" else "Expiration : inconnue tant que le fournisseur ne communique pas sa date"
-    return "Connexion : $connection\\nAbonnements enregistrés : $subscriptionCount\\n$activeState\\n$expiryState\\nFavoris : $favoriteCount\\nReprises de lecture : $historyCount\\nDonnées locales de l’application : $appMb Mo"
+    return "Connexion : $connection\nAbonnements enregistrés : $subscriptionCount\n$activeState\n$expiryState\nFavoris : $favoriteCount\nReprises de lecture : $historyCount\nDonnées locales de l’application : $appMb Mo"
 }
 
 private suspend fun runLiliDiagnostics(
