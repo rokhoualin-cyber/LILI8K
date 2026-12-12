@@ -157,7 +157,7 @@ https://example.com/second.m3u8"""
     @Test
     fun resolvesRelativePlaylistEntriesAgainstTheFinalPlaylistUrl() {
         assertEquals("https://cdn.example.net/live/channel.ts", M3uImporter.resolvePlaylistEntryUrl(
-            "https://origin.example.net/lists/main.m3u", "../live/channel.ts"
+            "https://cdn.example.net/lists/main.m3u", "../live/channel.ts"
         ))
         assertEquals("https://origin.example.net/live/channel.ts", M3uImporter.resolvePlaylistEntryUrl(
             "https://origin.example.net/lists/main.m3u", "/live/channel.ts"
