@@ -155,6 +155,11 @@ private fun MillionGame(onExit: () -> Unit) {
     var lifelineMessage by remember { mutableStateOf("") }
     val question = millionQuestions[questionIndex]
     val prizeLadder = listOf("1,000", "2,000", "5,000", "10,000", "20,000", "40,000", "80,000", "160,000", "320,000", "640,000", "1,250,000", "2,500,000", "5,000,000", "7,500,000", "10,000,000")
+    val guaranteedPrize = when {
+        questionIndex >= 10 -> prizeLadder[9]
+        questionIndex >= 5 -> prizeLadder[4]
+        else -> "0"
+    }
     var ttsReady by remember { mutableStateOf(false) }
     val tts = remember(context) { TextToSpeech(context) { status -> ttsReady = status == TextToSpeech.SUCCESS } }
     DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
@@ -177,7 +182,7 @@ private fun MillionGame(onExit: () -> Unit) {
         if (finished) {
             Text(if (won) "مبروك! ربحت الجائزة الكبرى" else "انتهت المسابقة",
                 color = GameGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text(if (won) "10,000,000" else "الجائزة المضمونة: " + if (questionIndex >= 5) prizeLadder[4] else if (questionIndex >= 0) prizeLadder[0] else "0",
+            Text(if (won) "10,000,000" else "الجائزة المضمونة: $guaranteedPrize",
                 color = GameWhite, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             GameActionButton("العب من جديد", {
                 questionIndex = 0; selected = -1; locked = false; finished = false; won = false
