@@ -155,29 +155,28 @@ https://example.com/second.m3u8"""
     }
 
     @Test
-    fun allowsOnlySameOriginHttpPlaylistRedirects() {
-        assertTrue(M3uImporter.isSameHttpOrigin(
+    fun allowsSafeCrossHostPlaylistRedirectsWithoutHttpsDowngrade() {
+        assertTrue(M3uImporter.isSafePlaylistRedirect(
             "https://example.com/list.m3u?token=secret",
-            "https://example.com/new-list.m3u?token=secret"
+            "https://cdn.example.net/list.m3u?sig=temporary"
         ))
-        assertTrue(M3uImporter.isSameHttpOrigin(
+        assertTrue(M3uImporter.isSafePlaylistRedirect(
             "https://example.com/list.m3u",
             "https://example.com:443/redirected.m3u"
         ))
-        assertTrue(!M3uImporter.isSameHttpOrigin(
-            "https://example.com/list.m3u?token=secret",
-            "https://cdn.example.net/list.m3u"
-        ))
-        assertTrue(!M3uImporter.isSameHttpOrigin(
+        assertTrue(!M3uImporter.isSafePlaylistRedirect(
             "https://example.com/list.m3u",
-            "http://example.com/list.m3u"
+            "http://cdn.example.net/list.m3u"
         ))
-        assertTrue(!M3uImporter.isSameHttpOrigin(
+        assertTrue(!M3uImporter.isSafePlaylistRedirect(
             "https://example.com/list.m3u",
-            "https://example.com:8443/list.m3u"
+            "ftp://cdn.example.net/list.m3u"
+        ))
+        assertTrue(!M3uImporter.isSafePlaylistRedirect(
+            "https://example.com/list.m3u",
+            "https://user:pass@cdn.example.net/list.m3u"
         ))
     }
-
     @Test
     fun rejectsNonHttpPlaylistUrlBeforeOpeningConnection() {
         try {
