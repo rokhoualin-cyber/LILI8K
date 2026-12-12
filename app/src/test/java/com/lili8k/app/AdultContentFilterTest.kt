@@ -20,6 +20,18 @@ class AdultContentFilterTest {
     }
 
     @Test
+    fun parentalSettingAlsoFiltersGlobalDiscoveryMoviesAndFavorites() {
+        val entries = listOf(
+            WorldEntry("safe", "Family film", "2026 · Film", "A family adventure", null,
+                "https://example.com/safe.mp4", "FREE_MOVIE"),
+            WorldEntry("adult", "XXX Adult Film", "2026 · Film", "Explicit content", null,
+                "https://example.com/adult.mp4", "FREE_MOVIE")
+        )
+        assertTrue(filterWorldAdultContent(entries, true).map { it.id } == listOf("safe"))
+        assertTrue(filterWorldAdultContent(entries, false) == entries)
+    }
+
+    @Test
     fun parentalSettingFiltersAdultEntriesFromAnyCatalogIncludingEpisodes() {
         val entries = listOf(
             M3uChannel("Épisode 1", "https://example.com/episode", "Série", ""),
