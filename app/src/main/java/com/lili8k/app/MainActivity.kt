@@ -220,209 +220,127 @@ private fun LiliHome() {
         } else if (selected in listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "REPLAY")) {
             ChannelBrowserScreen(section = selected, onBack = { selected = "HOME" })
         } else {
-            Box(Modifier.fillMaxSize()) {
-                AsyncImage(
-                    model = lili8kHomeBackgroundImages()[backgroundIndex % lili8kHomeBackgroundImages().size],
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().alpha(0.94f)
-                )
-                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-                    0f to Color(0xF007101F), 0.42f to Color(0x9907101F),
-                    0.72f to Color(0x3307101F), 1f to Color(0xB007101F)
-                )))
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                    0f to Color(0x6607101F), 0.42f to Color.Transparent, 1f to Color(0xE607101F)
-                )))
-                Column(Modifier.fillMaxSize().padding(horizontal = 38.dp, vertical = 28.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(id = R.drawable.lili8k_logo_mark),
-                            contentDescription = "LILI8K",
-                            modifier = Modifier.size(44.dp)
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            "LILI8K",
-                            color = SoftWhite,
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 4.sp
-                        )
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            if (networkConnected) "●" else "○",
-                            color = if (networkConnected) BlueGlow else SoftWhite.copy(alpha = .55f),
-                            fontSize = 10.sp
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            currentTime,
-                            color = SoftWhite,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 1.2.sp
-                        )
-                        Spacer(Modifier.width(16.dp))
-                        Box(
-                            Modifier.size(42.dp)
-                                .background(Color.Black.copy(alpha = .28f), CircleShape)
-                                .border(1.dp, SoftWhite.copy(alpha = .3f), CircleShape)
-                                .clickable { selected = "SETTINGS" },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Filled.Settings, contentDescription = "Réglages", tint = SoftWhite, modifier = Modifier.size(20.dp))
-                        }
-                    }
-
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp)
-                            .background(Color(0xAA07101F), RoundedCornerShape(16.dp))
-                            .border(1.dp, Silver.copy(alpha = .22f), RoundedCornerShape(16.dp))
-                            .padding(horizontal = 8.dp, vertical = 5.dp),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        listOf("CULTURE", "CINÉMA", "DOCS", "LIVRES", "MUSIQUE", "ACTUS", "JEUX", "FAMILLE").forEach { item ->
-                            val active = selected == item
-                            val icon = when (item) {
-                                "CULTURE" -> Icons.Filled.MovieFilter
-                                "CINÉMA" -> Icons.Filled.Movie
-                                "DOCS" -> Icons.Filled.MenuBook
-                                "LIVRES" -> Icons.Filled.MenuBook
-                                "MUSIQUE" -> Icons.Filled.Tv
-                                "ACTUS" -> Icons.Filled.MovieFilter
-                                "JEUX" -> Icons.Filled.SportsSoccer
-                                "FAMILLE" -> Icons.Filled.ChildCare
-                                else -> Icons.Filled.SportsSoccer
-                            }
-                            Column(
-                                Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(11.dp))
-                                    .clickable { selected = item }.padding(vertical = 2.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(icon, contentDescription = item,
-                                    tint = if (active) BlueGlow else Silver.copy(alpha = .86f),
-                                    modifier = Modifier.size(17.dp))
-                                Text(
-                                    when (item) { "CINÉMA" -> "CINÉMA"; "FAMILLE" -> "FAMILLE"; else -> item },
-                                    color = if (active) BlueGlow else Silver.copy(alpha = .82f),
-                                    fontSize = 8.sp,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-                    Column(
-                        Modifier.fillMaxWidth().weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Column(
-                            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(22.dp)
-                        ) {
-                            Spacer(Modifier.height(24.dp))
-                            Text("VOTRE UNIVERS CULTUREL & DIVERTISSEMENT", color = SoftWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                            Text("Découvrez, apprenez, lisez, écoutez et jouez depuis un seul espace.", color = SoftWhite.copy(alpha = .78f), fontSize = 13.sp)
-                            Text(
-                                "EXPLORER VOTRE UNIVERS",
-                                color = SoftWhite.copy(alpha = .9f),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.6.sp
-                            )
-                            Text(
-                                "CULTURE & CONNAISSANCES  ·  HISTOIRE, SCIENCES, PAYS",
-                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable { selected = "CULTURE" }.padding(vertical = 5.dp)
-                            )
-                            Text(
-                                "CINÉMA & SÉRIES  ·  DÉCOUVERTE ET CATALOGUES",
-                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable { selected = "CINÉMA" }.padding(vertical = 5.dp)
-                            )
-                            Text(
-                                "DOCUMENTAIRES  ·  NATURE, HISTOIRE, SCIENCES, ESPACE",
-                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable { selected = "DOCS" }.padding(vertical = 5.dp)
-                            )
-                            Text(
-                                "LIVRES & BIBLIOTHÈQUE  ·  AUTEURS ET LECTURE",
-                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable { selected = "LIVRES" }.padding(vertical = 5.dp)
-                            )
-                            Text(
-                                "MUSIQUE & PODCASTS  ·  ARTISTES ET DÉCOUVERTE",
-                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable { selected = "MUSIQUE" }.padding(vertical = 5.dp)
-                            )
-                            Text(
-                                "JEUX & QUIZ  ·  CULTURE GÉNÉRALE ET DÉFIS",
-                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable { selected = "JEUX" }.padding(vertical = 5.dp)
-                            )
-                            Text(
-                                "FAMILLE & ENFANTS  ·  APPRENDRE EN S'AMUSANT",
-                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable { selected = "FAMILLE" }.padding(vertical = 5.dp)
-                            )
-                            Text(
-                                "ACTUALITÉS & DÉCOUVERTE DU MONDE",
-                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable { selected = "ACTUS" }.padding(vertical = 5.dp)
-                            )
-                            Text(
-                                "SPORT & ACTIVITÉS SPORTIVES",
-                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable { selected = "SPORT" }.padding(vertical = 5.dp)
-                            )
-                            Text(
-                                "ESPACE CULTUREL ISLAMIQUE",
-                                color = BlueGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable { selected = "ISLAM" }.padding(vertical = 5.dp)
-                            )
-                            Text(
-                                "MES SOURCES PERSONNELLES",
-                                color = SoftWhite.copy(alpha = .9f),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.6.sp,
-                                modifier = Modifier.padding(top = 10.dp)
-                            )
-                            HomeContentRow(
-                                title = "TÉLÉVISION EN DIRECT",
-                                subtitle = "Vos chaînes personnelles et sources autorisées",
-                                section = "LIVE TV",
-                                onOpen = { selected = "LIVE TV" }
-                            )
-                            HomeContentRow(
-                                title = "MES FILMS",
-                                subtitle = "Films disponibles dans vos abonnements personnels",
-                                section = "FILMS",
-                                onOpen = { selected = "FILMS" }
-                            )
-                            HomeContentRow(
-                                title = "MES SÉRIES",
-                                subtitle = "Séries disponibles dans vos abonnements personnels",
-                                section = "SERIES",
-                                onOpen = { selected = "SERIES" }
-                            )
-                            Text(
-                                "GÉRER MES SOURCES ET ABONNEMENTS",
-                                color = BlueGlow, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable { selected = "SETTINGS" }.padding(vertical = 8.dp)
-                            )
-                            Spacer(Modifier.height(24.dp))
-                        }
-
-                }
-            }
+            LiliCinemaHome(
+                currentTime = currentTime,
+                networkConnected = networkConnected,
+                onSelectSection = { selected = it },
+                onSelectPlatform = { selectedPlatform = it }
+            )
         }
     }
 }
 
+@Composable
+private fun LiliCinemaHome(
+    currentTime: String,
+    networkConnected: Boolean,
+    onSelectSection: (String) -> Unit,
+    onSelectPlatform: (String) -> Unit
+) {
+    var showSections by remember { mutableStateOf(false) }
+    val platforms = listOf("NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV", "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE", "OSN+", "CANAL+")
+    val sections = listOf(
+        "LIVE TV" to "Télévision en direct", "FILMS" to "Films", "SERIES" to "Séries",
+        "SPORT" to "Sport", "REPLAY" to "Replay", "KIDS" to "Enfants & famille",
+        "CINÉMA" to "Découverte du cinéma", "DOCS" to "Documentaires",
+        "CULTURE" to "Culture & connaissances", "LIVRES" to "Livres & bibliothèque",
+        "MUSIQUE" to "Musique & podcasts", "ACTUS" to "Actualités",
+        "JEUX" to "Jeux & quiz", "FAMILLE" to "Espace famille",
+        "ISLAM" to "Espace islamique", "SETTINGS" to "Réglages & abonnements"
+    )
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
+            0f to Color(0xB807101F), 0.48f to Color(0x3307101F), 1f to Color(0xA807101F)
+        )))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+            0f to Color(0x6607101F), 0.48f to Color.Transparent, 1f to Color(0xD907101F)
+        )))
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 34.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Image(painter = painterResource(id = R.drawable.lili8k_logo_mark),
+                    contentDescription = "LILI8K", modifier = Modifier.size(42.dp))
+                Spacer(Modifier.width(10.dp))
+                Text("LILI8K", color = SoftWhite, fontSize = 19.sp,
+                    fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                Spacer(Modifier.weight(1f))
+                Text(if (networkConnected) "●" else "○",
+                    color = if (networkConnected) Color(0xFF63D6A2) else Silver.copy(alpha = .65f), fontSize = 11.sp)
+                Spacer(Modifier.width(13.dp))
+                Text(currentTime, color = SoftWhite, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.width(14.dp))
+                Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0x66202D45))
+                    .border(1.dp, SoftWhite.copy(alpha = .25f), CircleShape)
+                    .clickable { showSections = !showSections }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Menu, contentDescription = "Toutes les rubriques",
+                        tint = SoftWhite, modifier = Modifier.size(20.dp))
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0x66202D45))
+                    .border(1.dp, SoftWhite.copy(alpha = .25f), CircleShape)
+                    .clickable { onSelectSection("SETTINGS") }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Settings, contentDescription = "Réglages",
+                        tint = SoftWhite, modifier = Modifier.size(19.dp))
+                }
+            }
+            Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(17.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("VOS PLATEFORMES", color = SoftWhite.copy(alpha = .9f), fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(platforms) { platform ->
+                            Column(Modifier.width(104.dp).height(78.dp).clip(RoundedCornerShape(12.dp))
+                                .background(Color(0x77202A3D))
+                                .border(1.dp, SoftWhite.copy(alpha = .17f), RoundedCornerShape(12.dp))
+                                .clickable { onSelectPlatform(platform) }.padding(9.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center) {
+                                AsyncImage(model = streamingLogoUrl(platform), contentDescription = platform,
+                                    contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(34.dp))
+                                Spacer(Modifier.height(4.dp))
+                                Text(platform, color = SoftWhite, fontSize = 8.sp,
+                                    fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+                HomeContentRow(title = "DERNIERS FILMS", subtitle = "", section = "FILMS",
+                    onOpen = { onSelectSection("FILMS") })
+                HomeContentRow(title = "DERNIÈRES SÉRIES", subtitle = "", section = "SERIES",
+                    onOpen = { onSelectSection("SERIES") })
+            }
+        }
+        if (showSections) {
+            Box(Modifier.fillMaxSize().background(Color(0xAA050B16)).clickable { showSections = false })
+            Column(Modifier.align(Alignment.TopEnd).fillMaxHeight().widthIn(min = 270.dp, max = 390.dp)
+                .background(Color(0xF20C1729), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
+                .border(1.dp, Color(0x664B8DFF), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
+                .padding(20.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("TOUTES LES RUBRIQUES", color = SoftWhite, fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Spacer(Modifier.weight(1f))
+                    Text("✕", color = Silver, fontSize = 20.sp,
+                        modifier = Modifier.clickable { showSections = false }.padding(5.dp))
+                }
+                sections.forEach { (key, label) ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                        .background(Color(0x442D4568)).clickable {
+                            showSections = false
+                            onSelectSection(key)
+                        }.padding(horizontal = 13.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, color = SoftWhite, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Spacer(Modifier.weight(1f))
+                        Text("›", color = BlueGlow, fontSize = 20.sp)
+                    }
+                }
+            }
+        }
+    }
 }
 
 private fun streamingLogoUrl(name: String): String {
@@ -573,7 +491,7 @@ private fun HomeContentRow(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, color = SoftWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Text(subtitle, color = SoftWhite.copy(alpha = .62f), fontSize = 10.sp)
+                if (subtitle.isNotBlank()) Text(subtitle, color = SoftWhite.copy(alpha = .62f), fontSize = 10.sp)
             }
             Text("VOIR TOUT  ›", color = BlueGlow, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
