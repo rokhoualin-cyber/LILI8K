@@ -869,11 +869,11 @@ internal data class BrowserSubscription(
     val key: String get() = listOf(type.uppercase(), server.trim().trimEnd('/').lowercase(), username.trim(), mac.trim().uppercase()).joinToString("|")
 }
 
-private fun BrowserSubscription.tag(channels: List<M3uChannel>): List<M3uChannel> = channels.map { channel ->
+internal fun BrowserSubscription.tag(channels: List<M3uChannel>): List<M3uChannel> = channels.map { channel ->
     channel.copy(sourceType = type, sourceServer = server, sourceUsername = username, sourcePassword = password, sourceMac = mac)
 }
 
-private fun M3uChannel.browserSource(): BrowserSubscription? =
+internal fun M3uChannel.browserSource(): BrowserSubscription? =
     if (sourceType.isBlank() || sourceServer.isBlank()) null else BrowserSubscription(sourceType, sourceServer, sourceUsername, sourcePassword, sourceMac)
 
 internal fun browserChannelIdentity(channel: M3uChannel): String = listOf(
