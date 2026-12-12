@@ -950,7 +950,12 @@ internal fun lili8kScreensaverBackgroundImages(): List<String> = listOf(
     "https://images.unsplash.com/photo-1676744625189-48f9f6ad077f?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000",
     "https://images.unsplash.com/photo-1743653537429-a94889a6fd47?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000",
     "https://images.unsplash.com/photo-1716915548261-6ed1899806b9?auto=format&fit=crop&fm=jpg&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&ixlib=rb-4.1.0&q=60&w=3000",
-    "https://images.unsplash.com/photo-1789539382502-b49e96773a43?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000"
+    "https://images.unsplash.com/photo-1789539382502-b49e96773a43?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000",
+    // Additional free-to-use Unsplash photos; request up to 3000px wide, not native-4K claims.
+    "https://images.unsplash.com/photo-1775240192702-cde977efa383?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000",
+    "https://images.unsplash.com/photo-1778400064085-09aa306f55eb?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000",
+    "https://images.unsplash.com/photo-1718147155878-e2baab858e74?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000",
+    "https://images.unsplash.com/photo-1502800535574-504b47810f39?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000"
 )
 
 /** Color palettes follow the wallpaper catalogue so every saved index remains safe. */
