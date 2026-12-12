@@ -128,8 +128,9 @@ private fun LiliHome() {
     LaunchedEffect(Unit) {
         backgroundImages = withContext(Dispatchers.IO) {
             val subscribedArtwork = runCatching {
-                (loadHomeCatalog(context, "FILMS") + loadHomeCatalog(context, "SERIES"))
-                    .mapNotNull { channel -> channel.logo.takeIf { it.startsWith("http", ignoreCase = true) } }
+                lili8kHomeBackgroundImages() +
+                    (loadHomeCatalog(context, "FILMS") + loadHomeCatalog(context, "SERIES"))
+                        .mapNotNull { channel -> channel.logo.takeIf { it.startsWith("http", ignoreCase = true) } }
             }.getOrDefault(emptyList())
             val seriesArtwork = runCatching {
                 loadWorldEpisodes().mapNotNull { it.imageUrl }
@@ -203,7 +204,7 @@ private fun LiliHome() {
                 model = artworkUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().alpha(0.62f)
+                modifier = Modifier.fillMaxSize().alpha(0.78f)
             )
         }
         if (intro) {
@@ -255,6 +256,7 @@ private fun LiliHome() {
             LiliCinemaHome(
                 currentTime = currentTime,
                 networkConnected = networkConnected,
+                brandImageLoader = brandImageLoader,
                 onSelectSection = { selected = it },
                 onSelectPlatform = { selectedPlatform = it }
             )
@@ -273,13 +275,13 @@ private fun LiliTopNavItem(
         modifier = Modifier
             .clip(RoundedCornerShape(9.dp))
             .clickable { onSelectSection(section) }
-            .padding(horizontal = 5.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Icon(icon, contentDescription = label, tint = SoftWhite.copy(alpha = .92f),
-            modifier = Modifier.size(19.dp))
-        Text(label, color = SoftWhite, fontSize = 8.sp, fontWeight = FontWeight.Bold,
+        Icon(icon, contentDescription = label, tint = SoftWhite.copy(alpha = .96f),
+            modifier = Modifier.size(25.dp))
+        Text(label, color = SoftWhite, fontSize = 12.sp, fontWeight = FontWeight.Bold,
             maxLines = 1)
     }
 }
@@ -288,6 +290,7 @@ private fun LiliTopNavItem(
 private fun LiliCinemaHome(
     currentTime: String,
     networkConnected: Boolean,
+    brandImageLoader: ImageLoader,
     onSelectSection: (String) -> Unit,
     onSelectPlatform: (String) -> Unit
 ) {
@@ -326,9 +329,7 @@ private fun LiliCinemaHome(
                 }
                 Spacer(Modifier.weight(1f))
                 HomeCircleShortcut("⌕", "RECHERCHE") { onSelectSection("SEARCH") }
-                Spacer(Modifier.width(8.dp))
-                HomeCircleShortcut("◷", "REPRISE") { onSelectSection("FILMS") }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.weight(1f))
                 Icon(Icons.Filled.Wifi, contentDescription = "Wi-Fi",
                     tint = if (networkConnected) Color(0xFF63D6A2) else Silver.copy(alpha = .65f),
                     modifier = Modifier.size(18.dp))
@@ -343,16 +344,14 @@ private fun LiliCinemaHome(
                 Row(
                     Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(13.dp)
+                    horizontalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
-                    LiliTopNavItem(Icons.Filled.LiveTv, "LIVE", "LIVE TV", onSelectSection)
+                    LiliTopNavItem(Icons.Filled.LiveTv, "LIVE TV", "LIVE TV", onSelectSection)
                     LiliTopNavItem(Icons.Filled.Movie, "FILMS", "FILMS", onSelectSection)
                     LiliTopNavItem(Icons.Filled.Tv, "SÉRIES", "SERIES", onSelectSection)
                     LiliTopNavItem(Icons.Filled.ChildCare, "KIDS", "KIDS", onSelectSection)
                     LiliTopNavItem(Icons.Filled.SportsSoccer, "SPORT", "SPORT", onSelectSection)
-                    LiliTopNavItem(Icons.Filled.Replay, "REPLAY", "REPLAY", onSelectSection)
-                    LiliTopNavItem(Icons.Filled.MovieFilter, "CINÉMA", "CINÉMA", onSelectSection)
-                    LiliTopNavItem(Icons.Filled.MenuBook, "ISLAM", "ISLAM", onSelectSection)
+                    LiliTopNavItem(Icons.Filled.MenuBook, "ESPACE ISLAMIQUE", "ISLAM", onSelectSection)
                 }
                 Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0x66202D45))
                     .border(1.dp, SoftWhite.copy(alpha = .25f), CircleShape)
@@ -367,8 +366,8 @@ private fun LiliCinemaHome(
                         tint = SoftWhite, modifier = Modifier.size(18.dp))
                 }
             }
-            HomeMovieFeed(platforms = platforms, onSelectPlatform = onSelectPlatform,
-                onSelectSection = onSelectSection)
+            HomeMovieFeed(platforms = platforms, brandImageLoader = brandImageLoader,
+                onSelectPlatform = onSelectPlatform, onSelectSection = onSelectSection)
         }
         if (showSections) {
             Box(Modifier.fillMaxSize().background(Color(0xAA050B16)).clickable { showSections = false })
@@ -556,6 +555,7 @@ private fun HomeCircleShortcut(symbol: String, description: String, onClick: () 
 @Composable
 private fun HomeMovieFeed(
     platforms: List<String>,
+    brandImageLoader: ImageLoader,
     onSelectPlatform: (String) -> Unit,
     onSelectSection: (String) -> Unit
 ) {
@@ -645,6 +645,7 @@ private fun HomeMovieFeed(
                                 contentDescription = platform,
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier.fillMaxWidth().height(43.dp),
+                                imageLoader = brandImageLoader,
                                 onError = { logoFailed = true }
                             )
                         } else {
@@ -858,8 +859,13 @@ internal fun isSupportedNetworkConnected(
 ): Boolean = hasWifi || hasEthernet || hasMobileData || hasVpn
 
 
-/** Home backgrounds are loaded from real series artwork returned by the TV schedule feed. */
-internal fun lili8kHomeBackgroundImages(): List<String> = emptyList()
+/** Curated cinematic wallpapers are independent of IPTV subscriptions, so Home is never left as a flat gradient. */
+internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
+    "https://images.unsplash.com/photo-1604975701397-6365ccbd028a?auto=format&fit=crop&w=2400&q=85",
+    "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=2400&q=85",
+    "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=2400&q=85",
+    "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=2400&q=85"
+)
 
 /** Color palettes follow the wallpaper catalogue so every saved index remains safe. */
 internal fun lili8kBackgroundPalettes(): List<List<Color>> {
