@@ -361,8 +361,8 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                         .background(if (backFocused) Color(0x66B8860B) else Color(0x553A5360))
                         .border(if (backFocused) 3.dp else 1.dp,
                             if (backFocused) Color(0xFFFFD36A) else Color(0x6688BFB0), CircleShape)
-                        .onFocusChanged { backFocused = it.isFocused }.tvRemoteFocus("LIVE TV").focusable()
-                        .tvRemoteFocus("LIVE TV").clickable { onBack() },
+                        .onFocusChanged { backFocused = it.isFocused }.tvRemoteFocus(section).focusable()
+                        .tvRemoteFocus(section).clickable { onBack() },
                     contentAlignment = androidx.compose.ui.Alignment.Center
                 ) { Text("←", color = if (backFocused) Color(0xFFFFD36A) else BrowserText, fontSize = 30.sp) }
                 Spacer(Modifier.width(12.dp))
@@ -378,7 +378,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
         }
         parentChannels?.let { previous ->
             Text("← RETOUR AUX SÉRIES", color = BrowserAccent,
-                modifier = Modifier.tvRemoteFocus("LIVE TV").clickable {
+                modifier = Modifier.tvRemoteFocus(section).clickable {
                     channels = previous
                     parentChannels = null
                     selectedIndex = -1
@@ -404,7 +404,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 onClick = { showFullScreenPlayer = true },
                 modifier = Modifier.size(42.dp).background(Color(0x553A5360), CircleShape)
                     .border(1.dp, Color(0x6688BFB0), CircleShape)
-            .tvRemoteFocus("LIVE TV")) { Text("⛶", color = BrowserAccent, fontSize = 22.sp) }
+            .tvRemoteFocus(section)) { Text("⛶", color = BrowserAccent, fontSize = 22.sp) }
             if (showFullScreenPlayer) {
                 Dialog(
                     onDismissRequest = { showFullScreenPlayer = false },
@@ -427,7 +427,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                 modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(12.dp)
                                     .size(44.dp).background(Color(0xAA17202A), CircleShape)
                                     .border(1.dp, BrowserAccent.copy(alpha = .75f), CircleShape)
-                            .tvRemoteFocus("LIVE TV")) { Text("×", color = BrowserAccent, fontSize = 25.sp) }
+                            .tvRemoteFocus(section)) { Text("×", color = BrowserAccent, fontSize = 25.sp) }
                             Row(
                             modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
                                 .padding(bottom = 22.dp)
@@ -437,15 +437,15 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                 horizontalArrangement = Arrangement.spacedBy(18.dp),
                                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                             ) {
-                                IconButton( modifier = Modifier.tvRemoteFocus("LIVE TV"),
+                                IconButton( modifier = Modifier.tvRemoteFocus(section),
                                     onClick = { if (selectedIndex > 0) playChannelAt(selectedIndex - 1) },
                                 enabled = selectedIndex > 0
                                 ) { Text("‹ PRÉCÉDENT", color = if (selectedIndex > 0) BrowserText else BrowserText.copy(alpha = .35f), fontSize = 12.sp) }
-                                IconButton( modifier = Modifier.tvRemoteFocus("LIVE TV"),
+                                IconButton( modifier = Modifier.tvRemoteFocus(section),
                                     onClick = { if (selectedIndex < channels.lastIndex) playChannelAt(selectedIndex + 1) },
                                     enabled = selectedIndex < channels.lastIndex
                                 ) { Text("SUIVANT ›", color = if (selectedIndex < channels.lastIndex) BrowserAccent else BrowserText.copy(alpha = .35f), fontSize = 12.sp) }
-                                IconButton( modifier = Modifier.tvRemoteFocus("LIVE TV"),onClick = { showWatchPartyDialog = true }) {
+                                IconButton( modifier = Modifier.tvRemoteFocus(section),onClick = { showWatchPartyDialog = true }) {
                                     Text("👥", color = BrowserAccent, fontSize = 18.sp)
                                 }
                             }
@@ -457,13 +457,13 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             if (playbackError.isNotBlank()) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Text(playbackError, color = Color(0xFFFFC4C4), fontSize = 12.sp)
-                    TextButton( modifier = Modifier.tvRemoteFocus("LIVE TV"),onClick = {
+                    TextButton( modifier = Modifier.tvRemoteFocus(section),onClick = {
                         if (lastStreamUrl.isNotBlank()) playSelectedStream(lastStreamUrl, lastHistoryKey)
                     }) { Text("RÉESSAYER LA LECTURE", color = BrowserAccent) }
                 }
             }
             if (section in listOf("FILMS", "SERIES")) {
-                TextButton( modifier = Modifier.tvRemoteFocus("LIVE TV"),onClick = {
+                TextButton( modifier = Modifier.tvRemoteFocus(section),onClick = {
                     channels.getOrNull(selectedIndex)?.let { item ->
                         clearPlaybackPosition(context, item.streamUrl)
                         player.seekTo(0)
@@ -477,21 +477,21 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                     enabled = selectedIndex > 0,
                     modifier = Modifier.size(44.dp).background(Color(0x553A5360), CircleShape)
                         .border(1.dp, Color(0x6688BFB0), CircleShape)
-                .tvRemoteFocus("LIVE TV")) { Text("‹", color = BrowserText, fontSize = 28.sp) }
+                .tvRemoteFocus(section)) { Text("‹", color = BrowserText, fontSize = 28.sp) }
                 IconButton(
                     onClick = { if (selectedIndex < channels.lastIndex) playChannelAt(selectedIndex + 1) },
                     enabled = selectedIndex < channels.lastIndex,
                     modifier = Modifier.size(44.dp).background(Color(0x553A5360), CircleShape)
                         .border(1.dp, Color(0x6688BFB0), CircleShape)
-                .tvRemoteFocus("LIVE TV")) { Text("›", color = BrowserText, fontSize = 28.sp) }
+                .tvRemoteFocus(section)) { Text("›", color = BrowserText, fontSize = 28.sp) }
                 IconButton(
                     onClick = { player.pause(); selectedIndex = -1; epgPrograms = emptyList() },
                     modifier = Modifier.size(44.dp).background(Color(0x553A5360), CircleShape)
                         .border(1.dp, BrowserAccent.copy(alpha = .75f), CircleShape)
-                .tvRemoteFocus("LIVE TV")) { Text("×", color = BrowserAccent, fontSize = 24.sp) }
+                .tvRemoteFocus(section)) { Text("×", color = BrowserAccent, fontSize = 24.sp) }
             }
             if (section in listOf("LIVE TV", "LIVE")) {
-                TextButton( modifier = Modifier.tvRemoteFocus("LIVE TV"),onClick = {
+                TextButton( modifier = Modifier.tvRemoteFocus(section),onClick = {
                     val current = channels.getOrNull(selectedIndex)
                     val source = current?.browserSource() ?: latestBrowserSubscription(context)
                     if (source?.type != "XTREAM" || current == null) {
@@ -598,7 +598,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                     color = BrowserText,
                     fontSize = 14.sp
                 )
-                TextButton( modifier = Modifier.tvRemoteFocus("LIVE TV"),onClick = {
+                TextButton( modifier = Modifier.tvRemoteFocus(section),onClick = {
                     query = ""
                     selectedGroup = null
                     showFavorites = false
@@ -624,7 +624,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                 RoundedCornerShape(16.dp)
                             )
                             .onFocusChanged { rowFocused = it.isFocused }
-                            .tvRemoteFocus("LIVE TV").clickable {
+                            .tvRemoteFocus(section).clickable {
                                 val index = channels.indexOf(channel)
                                 if (channel.streamUrl.startsWith("xtream-replay://")) {
                                     val source = channel.browserSource() ?: latestBrowserSubscription(context)
@@ -799,7 +799,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                             Text(
                                 if (favorites.contains(key)) "★" else "☆",
                                 color = BrowserAccent,
-                                modifier = Modifier.tvRemoteFocus("LIVE TV").clickable {
+                                modifier = Modifier.tvRemoteFocus(section).clickable {
                                     favorites = if (favorites.contains(key)) favorites - key
                                     else favorites + key
                                     saveFavoriteUrls(context, favorites)
@@ -832,7 +832,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             },
             confirmButton = {
                 if (watchPartyCode.isNotBlank()) {
-                    TextButton( modifier = Modifier.tvRemoteFocus("LIVE TV"),onClick = {
+                    TextButton( modifier = Modifier.tvRemoteFocus(section),onClick = {
                         val share = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, "انضم إلى جلسة المشاهدة الجماعية في LILI8K. رمز الجلسة: $watchPartyCode")
@@ -841,7 +841,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                     }) { Text("مشاركة الرمز") }
                 } else {
                     Row {
-                        TextButton( modifier = Modifier.tvRemoteFocus("LIVE TV"),onClick = {
+                        TextButton( modifier = Modifier.tvRemoteFocus(section),onClick = {
                             val current = channels.getOrNull(selectedIndex)
                             if (current == null) {
                                 watchPartyStatus = "شغّل قناة أو فيلمًا أولًا ثم أنشئ الجلسة."
@@ -856,7 +856,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                     .onFailure { watchPartyStatus = it.message ?: "تعذّر إنشاء الجلسة." }
                             }
                         }) { Text("إنشاء جلسة") }
-                        TextButton( modifier = Modifier.tvRemoteFocus("LIVE TV"),onClick = {
+                        TextButton( modifier = Modifier.tvRemoteFocus(section),onClick = {
                             if (watchPartyInput.length != 8) watchPartyStatus = "أدخل رمزًا من 8 أحرف."
                             else scope.launch {
                                 runCatching { WatchPartyClient.join(watchPartyInput) }
@@ -874,12 +874,12 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             },
             dismissButton = {
                 Row {
-                    if (watchPartyCode.isNotBlank()) TextButton( modifier = Modifier.tvRemoteFocus("LIVE TV"),onClick = {
+                    if (watchPartyCode.isNotBlank()) TextButton( modifier = Modifier.tvRemoteFocus(section),onClick = {
                         scope.launch { runCatching { WatchPartyClient.leave(WatchPartyCredentials(watchPartyCode, watchPartyToken)) } }
                         watchPartyCode = ""; watchPartyToken = ""; watchPartyHost = false; watchPartyLastUpdate = 0L
                         watchPartyStatus = "تم مغادرة الجلسة."
                     }) { Text("مغادرة") }
-                    TextButton( modifier = Modifier.tvRemoteFocus("LIVE TV"),onClick = { showWatchPartyDialog = false }) { Text("إغلاق") }
+                    TextButton( modifier = Modifier.tvRemoteFocus(section),onClick = { showWatchPartyDialog = false }) { Text("إغلاق") }
                 }
             },
             containerColor = Color(0xFF101D30)
