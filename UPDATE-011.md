@@ -115,3 +115,12 @@ Do not mark Update 011 complete, publish a release, or promise a final APK until
 - اختبار الضغط على الإعدادات على الجهاز نفسه؛ لا يمكن الجزم بأن الانهيار انتهى دون تشغيل التطبيق على جهاز المستخدم أو الحصول على سجل الانهيار.
 - التحقق بصرياً من تحميل خلفيات Unsplash وشعارات SVG (ومنها Disney+) على Android TV، ومن وضوح الخطوط والساعة من مسافة المشاهدة.
 - لا تزال الألعاب والأقسام التعليمية ومحتوى Series وغيرها بحاجة إلى اختبار وظيفي ومحتوى حقيقي؛ لا تعتبر مكتملة بهذه التعديلات الشكلية.
+
+
+## Continuation — 12 décembre 2026
+
+- Le quiz de l'espace Culture & Loisirs passe de 10 à 40 questions de culture générale, avec quatre choix et une explication après validation.
+- Cette amélioration ne signifie pas que l'ensemble des modules Enfants/Éducation ou les autres jeux sont terminés.
+- Contrôles encore ouverts avant clôture : tester l'ouverture de chaque onglet Culture/Livres/Musique/Actualités/Planète/Enfants sur réseau réel ; confirmer que les résultats ouvrent des sources pertinentes ; tester le quiz complet au tactile et à la télécommande.
+- Les autres points non validés restent ouverts : stabilité des paramètres sur appareil, navigation et logos des plateformes, lecture IPTV réelle, saisons/épisodes, contrôle parental sur tous les parcours, Sports, Centre islamique, sauvegarde/restauration et mise à jour intégrée.
+- Le commit de cette extension doit passer la CI complète avant d'être considéré comme livrable. Aucun test physique sur Android TV n'est revendiqué ici.
