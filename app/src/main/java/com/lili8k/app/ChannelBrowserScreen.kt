@@ -31,6 +31,7 @@ import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -93,6 +94,11 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
     var loading by remember { mutableStateOf(true) }
     var platformCatalogFallback by remember { mutableStateOf(false) }
     var playbackError by remember { mutableStateOf("") }
+    var showAdultPinDialog by remember { mutableStateOf(false) }
+    var adultPinInput by remember { mutableStateOf("") }
+    var adultPinMessage by remember { mutableStateOf("") }
+    var adultPinPendingIndex by remember { mutableIntStateOf(-1) }
+    var adultPinUnlockedIndex by remember { mutableIntStateOf(-1) }
     var showFullScreenPlayer by remember { mutableStateOf(false) }
     var fullScreenControlsVisible by remember { mutableStateOf(true) }
     var lastStreamUrl by remember { mutableStateOf("") }
@@ -175,9 +181,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                     channels = channels.filter { isPlatformCatalogMatch(it, platformBrand) }
                     platformCatalogFallback = false
                 }
-                val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
-                    .getBoolean("adult_block", false)
-                channels = filterAdultContent(channels, blockAdult)
+                // Adult entries remain visible. PIN is checked only when playback is requested.
                 val failedSources = results.count { it.second.isFailure }
                 status = when {
                     channels.isEmpty() && platformBrand != null -> "Aucun contenu identifié pour $platformBrand dans votre abonnement."
@@ -232,6 +236,14 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
 
 
     fun playSelectedStream(streamUrl: String, historyKey: String = streamUrl) {
+        val currentAdultIndex = selectedIndex
+        if (currentAdultIndex in channels.indices && isAdultContent(channels[currentAdultIndex]) && adultPinUnlockedIndex != currentAdultIndex) {
+            adultPinPendingIndex = currentAdultIndex
+            adultPinInput = ""
+            adultPinMessage = ""
+            showAdultPinDialog = true
+            return
+        }
         playbackError = ""
         lastStreamUrl = streamUrl
         lastHistoryKey = historyKey
@@ -246,6 +258,13 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
 
     fun playChannelAt(index: Int) {
         val item = channels.getOrNull(index) ?: return
+        if (isAdultContent(item) && adultPinUnlockedIndex != index) {
+            adultPinPendingIndex = index
+            adultPinInput = ""
+            adultPinMessage = ""
+            showAdultPinDialog = true
+            return
+        }
         selectedIndex = index
         epgPrograms = emptyList()
         val source = item.browserSource() ?: latestBrowserSubscription(context)
@@ -671,9 +690,8 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                                     )
                                                 }
                                                 parentChannels = channels
-                                                val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
-                                                    .getBoolean("adult_block", false)
-                                                channels = filterAdultContent(source.tag(episodes), blockAdult)
+                                                // Keep every episode in the catalogue; playback itself enforces the PIN.
+                                                channels = source.tag(episodes)
                                                 selectedIndex = -1
                                                 query = ""
                                                 selectedGroup = null
@@ -816,6 +834,398 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 }
             }
         }
+    if (showAdultPinDialog) {
+        AlertDialog(
+            onDismissRequest = { showAdultPinDialog = false; adultPinInput = ""; adultPinPendingIndex = -1 },
+            title = { Text("Code PIN requis") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Saisissez le code PIN pour ouvrir ce contenu.")
+                    OutlinedTextField(
+                        value = adultPinInput,
+                        onValueChange = { adultPinInput = it.filter(Char::isDigit).take(8) },
+                        label = { Text("Code PIN") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true
+                    )
+                    if (adultPinMessage.isNotBlank()) Text(adultPinMessage, color = Color(0xFFFF8A8A))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val prefs = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
+                    val savedHash = prefs.getString("pin_hash", "").orEmpty()
+                    if (savedHash.isBlank()) {
+                        adultPinMessage = "Aucun PIN configuré. Définissez-le dans Paramètres > Sécurité."
+                    } else if (!verifyParentalPin(adultPinInput, savedHash)) {
+                        adultPinMessage = "Code PIN incorrect."
+                    } else {
+                        if (!savedHash.startsWith("pbkdf2-sha1" + '
+        AlertDialog(
+            onDismissRequest = { showWatchPartyDialog = false },
+            title = { Text("مشاهدة جماعية", color = BrowserText, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (watchPartyCode.isNotBlank()) {
+                        Text("رمز الدعوة", color = BrowserAccent, fontSize = 12.sp)
+                        Text(watchPartyCode, color = BrowserText, fontSize = 27.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black)
+                        Text(if (watchPartyHost) "أنت المضيف. سيُزامَن التشغيل والتوقف وتقديم المقطع مع الضيوف." else "أنت متصل كضيف. يجب أن يتوفر المحتوى نفسه في اشتراكك للمزامنة.",
+                            color = BrowserText.copy(alpha = .75f), fontSize = 11.sp)
+                    } else {
+                        Text("أنشئ جلسة للقناة الحالية أو أدخل رمز المضيف للانضمام.", color = BrowserText, fontSize = 12.sp)
+                        OutlinedTextField(value = watchPartyInput, onValueChange = { watchPartyInput = it.uppercase().take(8) },
+                            label = { Text("رمز الجلسة") }, singleLine = true)
+                    }
+                    if (watchPartyStatus.isNotBlank()) Text(watchPartyStatus, color = Color(0xFFFFD08A), fontSize = 11.sp)
+                }
+            },
+            confirmButton = {
+                if (watchPartyCode.isNotBlank()) {
+                    TextButton( modifier = Modifier.tvRemoteFocus(section),onClick = {
+                        val share = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, "انضم إلى جلسة المشاهدة الجماعية في LILI8K. رمز الجلسة: $watchPartyCode")
+                        }
+                        runCatching { context.startActivity(Intent.createChooser(share, "مشاركة الدعوة")) }
+                    }) { Text("مشاركة الرمز") }
+                } else {
+                    Row {
+                        TextButton( modifier = Modifier.tvRemoteFocus(section),onClick = {
+                            val current = channels.getOrNull(selectedIndex)
+                            if (current == null) {
+                                watchPartyStatus = "شغّل قناة أو فيلمًا أولًا ثم أنشئ الجلسة."
+                            } else scope.launch {
+                                runCatching { WatchPartyClient.create(current.name, current.name.trim().lowercase()) }
+                                    .onSuccess {
+                                        watchPartyCode = it.roomCode
+                                        watchPartyToken = it.token
+                                        watchPartyHost = true
+                                        watchPartyStatus = "تم إنشاء الجلسة. شارك الرمز مع أصدقائك."
+                                    }
+                                    .onFailure { watchPartyStatus = it.message ?: "تعذّر إنشاء الجلسة." }
+                            }
+                        }) { Text("إنشاء جلسة") }
+                        TextButton( modifier = Modifier.tvRemoteFocus(section),onClick = {
+                            if (watchPartyInput.length != 8) watchPartyStatus = "أدخل رمزًا من 8 أحرف."
+                            else scope.launch {
+                                runCatching { WatchPartyClient.join(watchPartyInput) }
+                                    .onSuccess {
+                                        watchPartyCode = it.roomCode
+                                        watchPartyToken = it.token
+                                        watchPartyHost = false
+                                        watchPartyStatus = "تم الانضمام. جارٍ انتظار مزامنة المضيف."
+                                    }
+                                    .onFailure { watchPartyStatus = it.message ?: "تعذّر الانضمام." }
+                            }
+                        }) { Text("انضمام") }
+                    }
+                }
+            },
+            dismissButton = {
+                Row {
+                    if (watchPartyCode.isNotBlank()) TextButton( modifier = Modifier.tvRemoteFocus(section),onClick = {
+                        scope.launch { runCatching { WatchPartyClient.leave(WatchPartyCredentials(watchPartyCode, watchPartyToken)) } }
+                        watchPartyCode = ""; watchPartyToken = ""; watchPartyHost = false; watchPartyLastUpdate = 0L
+                        watchPartyStatus = "تم مغادرة الجلسة."
+                    }) { Text("مغادرة") }
+                    TextButton( modifier = Modifier.tvRemoteFocus(section),onClick = { showWatchPartyDialog = false }) { Text("إغلاق") }
+                }
+            },
+            containerColor = Color(0xFF101D30)
+        )
+    }
+
+    }
+}
+
+internal fun isPlatformCatalogMatch(channel: M3uChannel, platformBrand: String): Boolean {
+    val metadata = (channel.name + " " + channel.group).lowercase()
+    val aliases = when (platformBrand.uppercase()) {
+        "NETFLIX" -> listOf("netflix")
+        "PRIME VIDEO" -> listOf("prime video", "primevideo", "amazon prime")
+        "DISNEY+" -> listOf("disney", "disney+")
+        "MAX" -> listOf("max", "hbo max", "hbomax")
+        "APPLE TV" -> listOf("apple tv", "appletv")
+        "PARAMOUNT+" -> listOf("paramount")
+        "HULU" -> listOf("hulu")
+        "PEACOCK" -> listOf("peacock")
+        "CRUNCHYROLL" -> listOf("crunchyroll")
+        "YOUTUBE" -> listOf("youtube")
+        "TUBI" -> listOf("tubi")
+        "PLUTO TV" -> listOf("pluto tv", "plutotv", "pluto")
+        "PLEX" -> listOf("plex")
+        "RAKUTEN TV" -> listOf("rakuten tv", "rakutentv")
+        "STREMIO" -> listOf("stremio")
+        "ROKU" -> listOf("roku channel", "roku")
+        "OSN+" -> listOf("osn+", "osn plus", "osnplus")
+        "CANAL+" -> listOf("canal+", "canal plus", "canalplus")
+        else -> listOf(platformBrand.lowercase())
+    }
+    return aliases.any { alias -> metadata.contains(alias) }
+}
+
+internal fun favoriteKey(streamUrl: String): String =
+    MessageDigest.getInstance("SHA-256")
+        .digest(streamUrl.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
+
+private fun loadFavoriteUrls(context: Context): Set<String> {
+    val prefs = context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE)
+    val raw = prefs.getString("urls", "[]") ?: "[]"
+    return try {
+        val array = JSONArray(raw)
+        val stored = (0 until array.length())
+            .map { array.optString(it) }
+            .filter { it.isNotBlank() }
+        // Older versions stored full stream URLs, which can contain provider credentials.
+        // Convert them to SHA-256 fingerprints and immediately remove the plaintext URLs.
+        val fingerprints = stored.map { value ->
+            if (value.matches(Regex("[0-9a-fA-F]{64}"))) value.lowercase()
+            else favoriteKey(value)
+        }.toSet()
+        if (fingerprints != stored.toSet()) {
+            val migrated = JSONArray()
+            fingerprints.forEach { migrated.put(it) }
+            prefs.edit().putString("urls", migrated.toString()).apply()
+        }
+        fingerprints
+    } catch (_: Exception) { emptySet() }
+}
+
+private fun saveFavoriteUrls(context: Context, fingerprints: Set<String>) {
+    val array = JSONArray()
+    fingerprints.forEach { array.put(it) }
+    context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE)
+        .edit().putString("urls", array.toString()).apply()
+}
+
+internal data class BrowserSubscription(
+    val type: String, val server: String, val username: String, val password: String, val mac: String,
+    val name: String = ""
+) {
+    val key: String get() = listOf(type.uppercase(), server.trim().trimEnd('/').lowercase(), username.trim(), mac.trim().uppercase()).joinToString("|")
+}
+
+internal fun BrowserSubscription.tag(channels: List<M3uChannel>): List<M3uChannel> = channels.map { channel ->
+    channel.copy(sourceType = type, sourceServer = server, sourceUsername = username, sourcePassword = password, sourceMac = mac)
+}
+
+internal fun M3uChannel.browserSource(): BrowserSubscription? =
+    if (sourceType.isBlank() || sourceServer.isBlank()) null else BrowserSubscription(sourceType, sourceServer, sourceUsername, sourcePassword, sourceMac)
+
+internal fun browserChannelIdentity(channel: M3uChannel): String = listOf(
+    channel.sourceType.uppercase(), channel.sourceServer.trim().trimEnd('/').lowercase(),
+    channel.sourceUsername.trim(), channel.sourceMac.trim().uppercase(), channel.streamUrl
+).joinToString("|")
+
+internal fun allBrowserSubscriptions(context: Context): List<BrowserSubscription> {
+    val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+    val encrypted = prefs.getString("items_secure", null)
+    val raw = if (encrypted != null) runCatching { SubscriptionVault.decrypt(context, encrypted) }.getOrElse { return emptyList() }
+        else prefs.getString("items", "[]") ?: "[]"
+    return runCatching {
+        val array = JSONArray(raw)
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            val type = item.optString("type").uppercase()
+            val server = item.optString("server").trim()
+            if (type !in listOf("M3U", "M3U8", "XTREAM", "STALKER") || server.isBlank()) null
+            else BrowserSubscription(type, server, item.optString("username"), item.optString("password"), item.optString("mac"), item.optString("name"))
+        }
+    }.getOrDefault(emptyList())
+}
+
+internal fun latestBrowserSubscription(context: Context): BrowserSubscription? {
+    val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+    val sources = allBrowserSubscriptions(context)
+    val activeKey = prefs.getString("active_subscription_key", "").orEmpty()
+    val activeServer = prefs.getString("active_server", "").orEmpty()
+    return sources.lastOrNull { activeKey.isNotBlank() && it.key == activeKey }
+        ?: sources.lastOrNull { it.server == activeServer } ?: sources.lastOrNull()
+}
+
+internal fun loadChannelsForSource(source: BrowserSubscription, section: String): List<M3uChannel> {
+    val loaded = when (source.type.uppercase()) {
+        "M3U", "M3U8" -> {
+            val parsed = M3uImporter.downloadAndParse(source.server)
+            when (section.uppercase()) {
+                "REPLAY" -> emptyList()
+                "FILMS" -> parsed.channels.filter { isFilm(it) }
+                "SERIES" -> parsed.channels.filter { isSeries(it) }
+                else -> parsed.channels.filterNot { isFilm(it) || isSeries(it) }
+            }
+        }
+        "XTREAM" -> if (section.uppercase() == "REPLAY") XtreamImporter.loadReplayChannels(XtreamAccount(source.server, source.username, source.password))
+            else XtreamImporter.load(XtreamAccount(source.server, source.username, source.password), section.uppercase())
+        "STALKER" -> when (section.uppercase()) {
+            "LIVE TV", "LIVE", "KIDS", "SPORT" -> StalkerImporter.loadChannels(StalkerAccount(source.server, source.mac))
+            "FILMS" -> StalkerImporter.loadVodMovies(StalkerAccount(source.server, source.mac))
+            "SERIES" -> StalkerImporter.loadSeries(StalkerAccount(source.server, source.mac))
+            else -> emptyList()
+        }
+        else -> emptyList()
+    }
+    val filtered = when (section.uppercase()) {
+        "KIDS" -> loaded.filter { isKidsContent(it) }
+        "SPORT" -> loaded.filter { isSportContent(it) }
+        else -> loaded
+    }
+    return source.tag(filtered)
+}
+
+internal suspend fun loadHomeCatalog(context: Context, section: String): List<M3uChannel> = withContext(Dispatchers.IO) {
+    val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).getBoolean("adult_block", false)
+    allBrowserSubscriptions(context).flatMap { source -> runCatching { loadChannelsForSource(source, section) }.getOrDefault(emptyList()) }
+        .distinctBy { browserChannelIdentity(it) }
+        .let { filterHomeSection(it, section, blockAdult) }
+}
+internal fun filterHomeSection(
+    channels: List<M3uChannel>,
+    section: String,
+    blockAdult: Boolean
+): List<M3uChannel> {
+    val safeCatalog = filterAdultContent(channels, blockAdult)
+    return when (section.uppercase()) {
+        "SPORT" -> safeCatalog.filter { isSportContent(it) }
+        "KIDS" -> safeCatalog.filter { isKidsContent(it) }
+        else -> safeCatalog
+    }
+}
+
+internal fun isFilm(channel: M3uChannel): Boolean {
+    val type = normalizeIptvLabel(channel.contentType.trim())
+    if (type in listOf("movie", "movies", "film", "films", "vod", "video", "vod movie", "vod_movie")) return true
+    if (type in listOf("series", "serie", "tv", "show", "episode", "series vod")) return false
+    val label = normalizeIptvLabel(channel.group + " " + channel.name)
+    if (listOf("movie", "movies", "film", "filmler", "sinema", "vod", "cinema", "أفلام", "افلام", "فيلم")
+        .any { label.contains(normalizeIptvLabel(it)) }) return true
+    val url = channel.streamUrl.lowercase()
+    val extension = url.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "")
+    return url.contains("/movie/") || url.contains("/vod/") ||
+        extension in setOf("mp4", "mkv", "avi", "mov", "m4v", "wmv")
+}
+
+private fun isSeries(channel: M3uChannel): Boolean {
+    val type = channel.contentType.trim().lowercase()
+    if (type in listOf("series", "serie", "tv show", "shows", "episode")) return true
+    if (type in listOf("movie", "movies", "film", "films", "vod", "video")) return false
+    val label = normalizeIptvLabel(channel.group + " " + channel.name)
+    return listOf("series", "serie", "tv show", "saison", "season", "episode", "dizi", "diziler", "bolum", "sezon", "مسلسل", "مسلسلات", "موسم", "حلقة")
+        .any { label.contains(normalizeIptvLabel(it)) }
+}
+
+internal fun filterAdultContent(channels: List<M3uChannel>, blockAdult: Boolean): List<M3uChannel> =
+    // Compatibility wrapper: never remove adult entries from a playlist. The PIN gate protects playback.
+    channels
+
+internal fun isAdultContent(channel: M3uChannel): Boolean {
+    // Filtrage basé sur les libellés fournis par la playlist uniquement.
+    val label = (channel.name + " " + channel.group).lowercase()
+        .replace('_', ' ')
+        .replace('-', ' ')
+    val markers = listOf(
+        "adult", "adults", "adult channel", "adult only", "18+", "18 plus",
+        "18 ans", "18 years", "xxx", "porn", "porno", "pornographic",
+        "erotic", "erotique", "erotica", "hentai", "playboy", "blue movie",
+        "uncensored", "mature content", "explicit content",
+        "contenu adulte", "pour adultes", "réservé aux adultes",
+        "interdit aux moins de 18", "déconseillé aux moins de 18",
+        "للكبار", "للبالغين", "للكبار فقط", "للبالغين فقط",
+        "ممنوع للاطفال", "ممنوع للأطفال", "افلام للكبار",
+        "أفلام للكبار", "اباحي", "إباحي", "جنس", "سكس"
+    )
+    if (markers.any { marker -> label.contains(marker) }) return true
+    return Regex("""(^|\s)(x{2,}|18\s*\+|xxx)(\s|$)""", RegexOption.IGNORE_CASE)
+        .containsMatchIn(label)
+}
+
+ 
+internal fun isKidsContent(channel: M3uChannel): Boolean {
+    val label = (channel.name + " " + channel.group).lowercase()
+        .replace('_', ' ')
+        .replace('-', ' ')
+    return listOf(
+        "kids", "kid", "children", "cartoon", "animation", "jeunesse", "enfant",
+        "dessin animé", "dessins animés", "child", "junior", "disney junior",
+        "أطفال", "اطفال", "للأطفال", "للاطفال", "طفل", "كرتون", "رسوم متحركة",
+        "براعم", "طيور الجنة", "ماجد", "cocuk", "cocuklar", "cizgi film"
+    ).any { label.contains(it) }
+}
+
+internal fun isSportContent(channel: M3uChannel): Boolean {
+    val label = (channel.name + " " + channel.group).lowercase()
+        .replace('_', ' ')
+        .replace('-', ' ')
+    return listOf(
+        "sport", "sports", "football", "soccer", "tennis", "basket", "basketball",
+        "rugby", "formula 1", "formula1", "f1", "motorsport", "cricket", "volleyball",
+        "رياضة", "رياضية", "رياضي", "كرة القدم", "كرة السلة", "كرة اليد", "spor", "futbol", "basketbol",
+        "كرة الطائرة", "تنس", "مصارعة", "سباق", "فورمولا"
+    ).any { label.contains(it) }
+}
+
+
+internal fun playbackPositionStorageKey(streamKey: String): String =
+    "position_v2_" + MessageDigest.getInstance("SHA-256")
+        .digest(streamKey.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
+
+private fun legacyPlaybackPositionStorageKey(streamKey: String): String =
+    "position_${streamKey.hashCode()}"
+
+private fun loadPlaybackPosition(context: Context, streamKey: String): Long {
+    val prefs = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
+    val key = playbackPositionStorageKey(streamKey)
+    val saved = prefs.getLong(key, -1L)
+    if (saved >= 0L) return saved
+    val legacyKey = legacyPlaybackPositionStorageKey(streamKey)
+    val legacyPosition = prefs.getLong(legacyKey, 0L)
+    if (legacyPosition > 0L) {
+        prefs.edit().putLong(key, legacyPosition).remove(legacyKey).apply()
+    }
+    return legacyPosition
+}
+
+private fun savePlaybackPosition(context: Context, streamKey: String, position: Long, duration: Long) {
+    val prefs = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
+    val key = playbackPositionStorageKey(streamKey)
+    val legacyKey = legacyPlaybackPositionStorageKey(streamKey)
+    val editor = prefs.edit().remove(legacyKey)
+    if (duration > 0 && position >= duration - 10_000) {
+        editor.remove(key).apply()
+    } else {
+        editor.putLong(key, position).apply()
+    }
+}
+
+private fun clearPlaybackPosition(context: Context, streamKey: String) {
+    val prefs = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
+    prefs.edit()
+        .remove(playbackPositionStorageKey(streamKey))
+        .remove(legacyPlaybackPositionStorageKey(streamKey))
+        .apply()
+}
+
+
+internal fun moveBrowserSelection(currentIndex: Int, delta: Int, itemCount: Int): Int {
+    if (itemCount <= 0) return -1
+    if (currentIndex !in 0 until itemCount) return if (delta < 0) itemCount - 1 else 0
+    return (currentIndex + delta).coerceIn(0, itemCount - 1)
+}
+)) prefs.edit().putString("pin_hash", hashParentalPin(adultPinInput)).apply()
+                        val allowedIndex = adultPinPendingIndex
+                        adultPinUnlockedIndex = allowedIndex
+                        showAdultPinDialog = false
+                        adultPinInput = ""
+                        adultPinPendingIndex = -1
+                        if (allowedIndex >= 0) playChannelAt(allowedIndex)
+                    }
+                }) { Text("Valider") }
+            },
+            dismissButton = { TextButton(onClick = { showAdultPinDialog = false; adultPinInput = ""; adultPinPendingIndex = -1 }) { Text("Annuler") } }
+        )
+    }
+
     if (showWatchPartyDialog) {
         AlertDialog(
             onDismissRequest = { showWatchPartyDialog = false },
@@ -1071,7 +1481,8 @@ private fun isSeries(channel: M3uChannel): Boolean {
 }
 
 internal fun filterAdultContent(channels: List<M3uChannel>, blockAdult: Boolean): List<M3uChannel> =
-    if (blockAdult) channels.filterNot { isAdultContent(it) } else channels
+    // Compatibility wrapper: never remove adult entries from a playlist. The PIN gate protects playback.
+    channels
 
 internal fun isAdultContent(channel: M3uChannel): Boolean {
     // Filtrage basé sur les libellés fournis par la playlist uniquement.
