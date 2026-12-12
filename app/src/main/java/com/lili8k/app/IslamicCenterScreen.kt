@@ -26,7 +26,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -81,7 +84,12 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
     )
 
     val player = remember {
-        ExoPlayer.Builder(context).build()
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setUserAgent("Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 LILI8K")
+            .setAllowCrossProtocolRedirects(true)
+            .setDefaultRequestProperties(mapOf("Accept" to "audio/mpeg,audio/*;q=0.9,*/*;q=0.8"))
+        val mediaSourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(context, httpFactory))
+        ExoPlayer.Builder(context).setMediaSourceFactory(mediaSourceFactory).build()
     }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
