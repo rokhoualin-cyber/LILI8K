@@ -115,9 +115,11 @@ fun ChannelBrowserScreen(
             fullScreenControlsVisible = false
         }
     }
-    LaunchedEffect(showFullScreenPlayer, player.isPlaying) {
-        // Keep the saver disabled while the player surface is open, including paused playback.
-        onPlaybackStateChanged(showFullScreenPlayer || player.isPlaying)
+    val latestPlaybackStateCallback by rememberUpdatedState(onPlaybackStateChanged)
+    val latestFullScreenPlayerState by rememberUpdatedState(showFullScreenPlayer)
+    LaunchedEffect(showFullScreenPlayer) {
+        // The full-screen surface also counts as active viewing while paused.
+        latestPlaybackStateCallback(showFullScreenPlayer || player.isPlaying)
     }
     LaunchedEffect(player) {
         val preferences = context.getSharedPreferences("lili8k_player", Context.MODE_PRIVATE)
@@ -210,20 +212,18 @@ fun ChannelBrowserScreen(
     }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                // Observe the real Media3 state; Compose recomposition is not a playback signal.
+                latestPlaybackStateCallback(latestFullScreenPlayerState || isPlaying)
+            }
+
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                playbackError = when (error.errorCode) {
-                    androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ->
-                        "Connexion réseau interrompue. Vérifiez Internet ; si le fournisseur bloque ce flux dans votre région, vérifiez si un VPN est nécessaire."
-                    androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
-                    androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ->
-                        "Flux multimédia invalide ou format non pris en charge."
-                    else -> "Lecture impossible (" + error.errorCodeName + "). Vérifiez le lien ou contactez le fournisseur."
-                }
+                playbackError = liliPlaybackErrorMessage(error)
             }
         }
         player.addListener(listener)
         onDispose {
-            onPlaybackStateChanged(false)
+            latestPlaybackStateCallback(false)
             player.removeListener(listener)
             player.release()
         }
