@@ -176,3 +176,26 @@ Do not mark Update 011 complete, publish a release, or promise a final APK until
 
 ### Couverture de code
 Le modificateur partagé `tvRemoteFocus` a été appliqué aux cibles cliquables et aux boutons Material des écrans Accueil, navigation IPTV, Réglages, Cinéma IA, Documentaires, Culture/Quiz, Jeux, Centre islamique, Recherche, Sport et Découverte. Les formes circulaires existantes gardent leur forme lorsque leur cible utilise déjà un cercle.
+
+
+## Navigation, section palettes et bouton Retour — harmonisation générale
+
+### Couleurs par rubrique
+Le modificateur commun `tvRemoteFocus(section)` applique trois tons coordonnés par rubrique :
+- Accent discret visible au repos sur les contrôles.
+- Fond pastel propre à la rubrique dès que le focus D-pad arrive, avant toute validation.
+- Ton de confirmation distinct qui reste visible après OK tant que le focus reste sur le contrôle.
+- Le contour de focus reste doré et commun à toute l'application.
+
+Les palettes sont différenciées pour Accueil, Live TV, Films, Séries, Kids, Sport, Replay, Réglages, Islam, Culture, Planète, Livres, Musique, Actualités, Jeux, Recherche, AI Cinema, Documentaires et World. Les écrans IPTV et Culture suivent aussi la sous-rubrique actuellement sélectionnée.
+
+### Bouton Retour et pile de navigation
+- Les libellés de retour utilisent une flèche `←`, pas une croix X.
+- Le bouton et la touche Retour ramènent à l'écran immédiatement précédent.
+- Les sous-écrans Sport (chaînes et documentaires) reviennent au Centre Sportif, puis à l'écran précédent.
+- Dans le navigateur IPTV, Retour ferme d'abord le lecteur plein écran ou remonte du bouquet à la liste parente ; ensuite il revient à l'écran précédent.
+- Si aucune page précédente n'existe, la navigation reste/revient à HOME.
+- Le Retour ordinaire ne ferme plus l'application et ne déclenche plus de dialogue de sortie.
+
+### Tests ajoutés
+`AppNavigationTest` vérifie l'empilement des écrans, l'absence de doublon de destination, le retour à l'écran parent et le fallback HOME.
