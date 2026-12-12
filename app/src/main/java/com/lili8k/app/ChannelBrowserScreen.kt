@@ -117,6 +117,8 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             .build()
     }
     val browserFocusRequester = remember { FocusRequester() }
+    val savedBrowserSources = remember(context) { allBrowserSubscriptions(context) }
+    var selectedSubscriptionKey by remember { mutableStateOf("ALL") }
 
     BackHandler {
         when {
