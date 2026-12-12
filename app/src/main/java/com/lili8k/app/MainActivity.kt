@@ -167,9 +167,7 @@ private fun LiliHome() {
             confirmButton = {
                 TextButton( modifier = Modifier.tvRemoteFocus("HOME"),onClick = {
                     updateInfo = null
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.downloadUrl)))
-                    }
+                    downloadLiliUpdate(context, update.downloadUrl, update.version)
                 }) { Text("TÉLÉCHARGER") }
             },
             dismissButton = { TextButton( modifier = Modifier.tvRemoteFocus("HOME"),onClick = { updateInfo = null }) { Text("PLUS TARD") } }

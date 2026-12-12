@@ -38,8 +38,8 @@ android {
         applicationId = "com.lili8k.app"
         minSdk = 23
         targetSdk = 35
-        versionCode = 25
-        versionName = "0.11.0"
+        versionCode = 26
+        versionName = "0.11.1"
     }
 
     signingConfigs {
@@ -78,6 +78,7 @@ android {
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.10.0")
+    implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.ui:ui-tooling-preview")
