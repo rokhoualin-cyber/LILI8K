@@ -11,6 +11,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
@@ -33,10 +38,25 @@ internal fun Modifier.tvRemoteFocus(
     shape: Shape = RoundedCornerShape(14.dp)
 ): Modifier = composed {
     var hasRemoteFocus by remember { mutableStateOf(false) }
+    var isConfirmPressed by remember { mutableStateOf(false) }
     this
-        .onFocusChanged { hasRemoteFocus = it.isFocused }
+        .onFocusChanged {
+            hasRemoteFocus = it.isFocused
+            if (!it.isFocused) isConfirmPressed = false
+        }
+        // Observe OK/center without consuming the event; the Button/clickable still activates normally.
+        .onPreviewKeyEvent { event ->
+            if (event.key == Key.Enter || event.key == Key.DirectionCenter) {
+                isConfirmPressed = event.type == KeyEventType.KeyDown
+            }
+            false
+        }
         .background(
-            color = if (hasRemoteFocus) LiliRemotePalette.focusGreen.copy(alpha = 0.72f) else Color.Transparent,
+            color = when {
+                isConfirmPressed && hasRemoteFocus -> LiliRemotePalette.activatedGold.copy(alpha = 0.9f)
+                hasRemoteFocus -> LiliRemotePalette.focusGreen.copy(alpha = 0.72f)
+                else -> Color.Transparent
+            },
             shape = shape
         )
         .border(
