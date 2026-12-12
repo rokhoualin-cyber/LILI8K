@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
+import kotlin.math.abs
 
 private val GameBg = Color(0xFF081326)
 private val GamePanel = Color(0xFF142744)
@@ -493,6 +494,7 @@ private fun WordTreasureGame() {
     var crosswordDown by remember { mutableStateOf("") }
     var secretGuess by remember { mutableStateOf("") }
     var secretFeedback by remember { mutableStateOf("") }
+    var selectedGridCells by remember { mutableStateOf(listOf<Int>()) }
     val crossingWord = if (french) listOf("SABLE", "LIVRE", "MONT", "DANSE", "LUNE", "ROUGE")[level]
         else listOf("شجر", "قلم", "بيت", "جبل", "كلب", "وطن")[level]
     val crossingClue = if (french) listOf(
@@ -533,7 +535,7 @@ private fun WordTreasureGame() {
                     level = prefs.getInt(if (targetFrench) "level_fr" else "level_ar", 0).coerceIn(0, treasurePuzzles.lastIndex)
                     points = prefs.getInt(if (targetFrench) "points_fr" else "points_ar", 0)
                     picked = ""; found = false; hintShown = false
-                    crosswordAcross = ""; crosswordDown = ""; secretGuess = ""; secretFeedback = ""
+                    crosswordAcross = ""; crosswordDown = ""; secretGuess = ""; secretFeedback = ""; selectedGridCells = emptyList()
                 }
                 Text("✦  $points", color = Color(0xFFFFD98A), fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
@@ -558,7 +560,7 @@ private fun WordTreasureGame() {
             modes.forEachIndexed { index, label ->
                 Box(Modifier.weight(1f).focusable().clickable {
                     mode = index; picked = ""; found = false; hintShown = false
-                    crosswordAcross = ""; crosswordDown = ""; secretGuess = ""; secretFeedback = ""
+                    crosswordAcross = ""; crosswordDown = ""; secretGuess = ""; secretFeedback = ""; selectedGridCells = emptyList()
                 }.background(
                     if (mode == index) Brush.linearGradient(listOf(Color(0xFF8063D9), Color(0xFF493D91)))
                     else Brush.linearGradient(listOf(Color(0xFF222747), Color(0xFF18233D))),
@@ -652,23 +654,30 @@ private fun WordTreasureGame() {
                     Text(if (french) "Sélectionne les lettres voisines dans l'ordre." else "اختر حروف الكلمة المتجاورة بالترتيب.",
                         color = GameWhite.copy(alpha = .8f), fontSize = 11.sp)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        searchGrid.chunked(10).forEach { line ->
+                        searchGrid.chunked(10).forEachIndexed { rowIndex, line ->
                             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                                 line.forEachIndexed { col, letter ->
-                                    val index = searchGrid.indexOfFirst { it == letter }
-                                    val active = index < picked.length
+                                    val cellIndex = rowIndex * 10 + col
+                                    val active = cellIndex in selectedGridCells
                                     Box(Modifier.size(27.dp).background(if (active) Color(0xFF176B43) else GameBg, RoundedCornerShape(5.dp))
                                         .border(1.dp, if (active) Color(0xFF75E3A8) else GameBlue, RoundedCornerShape(5.dp))
                                         .focusable().clickable {
-                                            if (!found) {
-                                                val expectedIndex = picked.length
-                                                val tappedIndex = (line === searchGrid.chunked(10).firstOrNull())
-                                                val next = picked + letter
-                                                if (answer.startsWith(next)) {
-                                                    picked = next
-                                                    if (next == answer) { found = true; points += 10 }
-                                                } else {
-                                                    picked = if (letter == answer.first()) letter.toString() else ""
+                                            if (!found && cellIndex !in selectedGridCells) {
+                                                val previous = selectedGridCells.lastOrNull()
+                                                val adjacent = previous == null ||
+                                                    (abs(previous / 10 - cellIndex / 10) <= 1 &&
+                                                     abs(previous % 10 - cellIndex % 10) <= 1)
+                                                if (adjacent) {
+                                                    val candidateCells = selectedGridCells + cellIndex
+                                                    val candidate = candidateCells.joinToString("") { searchGrid[it].toString() }
+                                                    if (answer.startsWith(candidate)) {
+                                                        selectedGridCells = candidateCells
+                                                        picked = candidate
+                                                        if (candidate == answer) { found = true; points += 10 }
+                                                    } else {
+                                                        selectedGridCells = if (letter == answer.first()) listOf(cellIndex) else emptyList()
+                                                        picked = if (letter == answer.first()) letter.toString() else ""
+                                                    }
                                                 }
                                             }
                                         }, contentAlignment = Alignment.Center) {
@@ -714,12 +723,12 @@ private fun WordTreasureGame() {
                 color = Color(0xFF79E7B0), fontSize = 17.sp, fontWeight = FontWeight.Black)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 GameActionButton(if (french) "INDICE" else "تلميح") { hintShown = true }
-                GameActionButton(if (french) "EFFACER" else "مسح") { picked = ""; found = false }
+                GameActionButton(if (french) "EFFACER" else "مسح") { picked = ""; found = false; selectedGridCells = emptyList(); crosswordAcross = ""; crosswordDown = ""; secretGuess = ""; secretFeedback = "" }
                 GameActionButton(if (french) "SUIVANT" else "التالي") {
                     if (found) {
                         level = (level + 1) % treasurePuzzles.size
                         picked = ""; found = false; hintShown = false
-                        crosswordAcross = ""; crosswordDown = ""; secretGuess = ""; secretFeedback = ""
+                        crosswordAcross = ""; crosswordDown = ""; secretGuess = ""; secretFeedback = ""; selectedGridCells = emptyList()
                     }
                 }
             }
