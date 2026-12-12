@@ -40,15 +40,15 @@ object M3uImporter {
         return normalized
     }
 
-    internal fun isSameHttpOrigin(fromUrl: String, toUrl: String): Boolean {
+    internal fun isSafePlaylistRedirect(fromUrl: String, toUrl: String): Boolean {
         return try {
             val from = URL(fromUrl)
             val to = URL(toUrl)
-            from.protocol.equals(to.protocol, ignoreCase = true) &&
-                (from.protocol.equals("http", true) || from.protocol.equals("https", true)) &&
-                from.host.equals(to.host, ignoreCase = true) &&
-                (if (from.port == -1) from.defaultPort else from.port) ==
-                (if (to.port == -1) to.defaultPort else to.port)
+            val fromHttp = from.protocol.equals("http", true) || from.protocol.equals("https", true)
+            val toHttp = to.protocol.equals("http", true) || to.protocol.equals("https", true)
+            fromHttp && toHttp &&
+                to.host.isNotBlank() && to.userInfo == null &&
+                !(from.protocol.equals("https", true) && to.protocol.equals("http", true))
         } catch (_: Exception) {
             false
         }
@@ -100,8 +100,8 @@ object M3uImporter {
                         ?: throw IllegalStateException("Redirection M3U invalide : adresse absente.")
                     if (redirects >= 5) throw IllegalStateException("Trop de redirections pour cette playlist.")
                     val target = URL(URL(currentUrl), location).toExternalForm()
-                    if (!isSameHttpOrigin(currentUrl, target)) {
-                        throw IllegalStateException("Redirection vers un autre serveur refusée pour protéger l'adresse et le jeton de la playlist.")
+                    if (!isSafePlaylistRedirect(currentUrl, target)) {
+                        throw IllegalStateException("Redirection M3U non sécurisée : seule une destination HTTP/HTTPS sans rétrogradation HTTPS est autorisée.")
                     }
                     currentUrl = target
                     redirects++
