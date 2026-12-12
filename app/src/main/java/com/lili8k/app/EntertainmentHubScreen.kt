@@ -86,11 +86,11 @@ internal fun isEntertainmentQuizAnswerCorrect(questionIndex: Int, answerIndex: I
     entertainmentQuizQuestions.getOrNull(questionIndex)?.correctAnswer == answerIndex
 
 @Composable
-fun EntertainmentHubScreen(onBack: () -> Unit) {
+fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val tabs = listOf("CULTURE", "LIVRES", "MUSIQUE", "ENFANTS", "QUIZ")
-    var tab by remember { mutableStateOf("CULTURE") }
+    var tab by remember(initialTab) { mutableStateOf(initialTab) }
     var query by remember { mutableStateOf("") }
     var entries by remember { mutableStateOf<List<EntertainmentEntry>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
