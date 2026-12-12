@@ -51,13 +51,16 @@ private val BrowserText = Color(0xFFF1F5FA)
 private val BrowserAccent = Color(0xFF4B8DFF)
 
 private fun sectionPhoto(section: String): String = when (section.uppercase()) {
-    "LIVE TV", "LIVE" -> "https://images.unsplash.com/photo-1769755031467-1553dd467c9e?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
-    "FILMS" -> "https://images.unsplash.com/photo-1761502479994-3a5e07ec243e?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
-    "SERIES" -> "https://images.unsplash.com/photo-1761344580244-767bc4e2e8c8?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
-    "KIDS" -> "https://images.unsplash.com/photo-1751256088683-f97151341fe9?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
-    "SPORT" -> "https://images.unsplash.com/photo-1786892898954-190756624b5c?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
-    "REPLAY" -> "https://images.unsplash.com/photo-1755445477650-a362f70cc718?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
-    else -> "https://images.unsplash.com/photo-1761344580244-767bc4e2e8c8?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=60&w=2400"
+    "LIVE TV", "TV LIVE", "LIVE" ->
+        "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&fm=jpg&q=90&w=3840"
+    "FILMS", "FILM" ->
+        "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&fm=jpg&q=90&w=3840"
+    "SERIES", "SERIE" ->
+        "https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?auto=format&fit=crop&fm=jpg&q=90&w=3840"
+    "KIDS" -> "https://images.unsplash.com/photo-1751256088683-f97151341fe9?auto=format&fit=crop&fm=jpg&q=90&w=3840"
+    "SPORT" -> "https://images.unsplash.com/photo-1786892898954-190756624b5c?auto=format&fit=crop&fm=jpg&q=90&w=3840"
+    "REPLAY" -> "https://images.unsplash.com/photo-1755445477650-a362f70cc718?auto=format&fit=crop&fm=jpg&q=90&w=3840"
+    else -> "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&fm=jpg&q=90&w=3840"
 }
 
 private fun sectionBackground(section: String): List<Color> = when (section.uppercase()) {
