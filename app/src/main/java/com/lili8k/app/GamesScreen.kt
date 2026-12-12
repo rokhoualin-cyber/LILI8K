@@ -59,7 +59,14 @@ private val millionQuestions = listOf(
     MillionQuestion("كم يساوي 9 × 7؟", listOf("56", "63", "72", "69"), 1, "تسعة في سبعة تساوي ثلاثة وستين."),
     MillionQuestion("ما أكبر محيط على الأرض؟", listOf("الأطلسي", "الهندي", "المتجمد", "الهادئ"), 3, "المحيط الهادئ هو الأكبر مساحة."),
     MillionQuestion("ما اللغة الرسمية في البرازيل؟", listOf("الإسبانية", "البرتغالية", "الفرنسية", "الإنجليزية"), 1, "اللغة البرتغالية هي اللغة الرسمية في البرازيل."),
-    MillionQuestion("كم عدد أضلاع المثلث؟", listOf("ثلاثة", "أربعة", "خمسة", "ستة"), 0, "للمثلث ثلاثة أضلاع.")
+    MillionQuestion("كم عدد أضلاع المثلث؟", listOf("ثلاثة", "أربعة", "خمسة", "ستة"), 0, "للمثلث ثلاثة أضلاع."),
+    MillionQuestion("ما عاصمة اليابان؟", listOf("بكين", "طوكيو", "سيول", "بانكوك"), 1, "طوكيو هي عاصمة اليابان."),
+    MillionQuestion("ما الغاز الذي تمتصه النباتات؟", listOf("الأكسجين", "النيتروجين", "ثاني أكسيد الكربون", "الهيدروجين"), 2, "تمتص النباتات ثاني أكسيد الكربون في عملية البناء الضوئي."),
+    MillionQuestion("كم عدد قارات العالم؟", listOf("خمس", "ست", "سبع", "ثمان"), 2, "التقسيم الشائع للعالم يتضمن سبع قارات."),
+    MillionQuestion("من رسم لوحة الموناليزا؟", listOf("بيكاسو", "ليوناردو دافنشي", "فان غوخ", "مونيه"), 1, "رسم ليوناردو دافنشي لوحة الموناليزا."),
+    MillionQuestion("ما العنصر الكيميائي الذي رمزه O؟", listOf("الذهب", "الحديد", "الأكسجين", "الفضة"), 2, "الرمز O يشير إلى عنصر الأكسجين."),
+    MillionQuestion("في أي قارة تقع الجزائر؟", listOf("آسيا", "أفريقيا", "أوروبا", "أمريكا الجنوبية"), 1, "تقع الجزائر في شمال أفريقيا."),
+    MillionQuestion("كم دقيقة في ساعتين؟", listOf("60", "90", "120", "180"), 2, "الساعتان تساويان 120 دقيقة.")
 )
 
 @Composable
@@ -142,10 +149,12 @@ private fun MillionGame(onExit: () -> Unit) {
     var selected by remember { mutableIntStateOf(-1) }
     var locked by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
+    var won by remember { mutableStateOf(false) }
     var lifelines by remember { mutableStateOf(setOf("50:50", "الجمهور", "صديق")) }
     var hiddenAnswers by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var lifelineMessage by remember { mutableStateOf("") }
     val question = millionQuestions[questionIndex]
+    val prizeLadder = listOf("1,000", "2,000", "5,000", "10,000", "20,000", "40,000", "80,000", "160,000", "320,000", "640,000", "1,250,000", "2,500,000", "5,000,000", "7,500,000", "10,000,000")
     var ttsReady by remember { mutableStateOf(false) }
     val tts = remember(context) { TextToSpeech(context) { status -> ttsReady = status == TextToSpeech.SUCCESS } }
     DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
@@ -164,11 +173,14 @@ private fun MillionGame(onExit: () -> Unit) {
             Text("من سيربح المليون؟", color = GameGold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
             GameActionButton("خروج", onExit)
         }
-        Text(if (finished) "انتهت المسابقة" else "السؤال ${questionIndex + 1} من ${millionQuestions.size}", color = GameWhite, fontSize = 13.sp)
+        Text(if (finished) "انتهت المسابقة" else "السؤال ${questionIndex + 1} من ${millionQuestions.size} · الجائزة: ${prizeLadder[questionIndex]}", color = GameWhite, fontSize = 13.sp)
         if (finished) {
-            Text("أحسنت! أكملت المسابقة", color = GameGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(if (won) "مبروك! ربحت الجائزة الكبرى" else "انتهت المسابقة",
+                color = GameGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(if (won) "10,000,000" else "الجائزة المضمونة: " + if (questionIndex >= 5) prizeLadder[4] else if (questionIndex >= 0) prizeLadder[0] else "0",
+                color = GameWhite, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             GameActionButton("العب من جديد", {
-                questionIndex = 0; selected = -1; locked = false; finished = false
+                questionIndex = 0; selected = -1; locked = false; finished = false; won = false
                 lifelines = setOf("50:50", "الجمهور", "صديق")
                 hiddenAnswers = emptySet(); lifelineMessage = ""
             })
@@ -225,7 +237,8 @@ private fun MillionGame(onExit: () -> Unit) {
                         if (ttsReady) tts.speak(if (correct) "إجابة صحيحة! أحسنت. ${question.note}" else "للأسف، الإجابة الصحيحة هي ${question.answers[question.correct]}. ${question.note}",
                             TextToSpeech.QUEUE_FLUSH, null, "million-result")
                     } else if (locked) {
-                        if (selected != question.correct || questionIndex == millionQuestions.lastIndex) finished = true
+                        if (selected != question.correct) finished = true
+                        else if (questionIndex == millionQuestions.lastIndex) { finished = true; won = true }
                         else {
                             questionIndex++; selected = -1; locked = false
                             hiddenAnswers = emptySet(); lifelineMessage = ""
