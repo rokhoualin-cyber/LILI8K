@@ -1,4 +1,4 @@
-# LILI8K — Update 005 (0.4.3)
+# LILI8K — Update 005 (0.5.1)
 
 ## Consolidated scope
 
@@ -21,8 +21,8 @@
 - Added a test-adhan button and links to Android exact-alarm and notification settings.
 
 ### Version
-- 0.5.0 / versionCode 23.
-- The GitHub Actions release workflow publishes tag `v0.5.0` from `main` after the final update is merged.
+- 0.5.1 / versionCode 24.
+- The GitHub Actions release workflow publishes tag `v0.5.1` from `main` after the final update is merged.
 
 ## Verification and known limitations
 - GitHub Actions must run the complete unit-test suite and assemble the debug APK for this exact commit before the update is considered build-verified.
