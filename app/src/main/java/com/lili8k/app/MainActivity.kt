@@ -653,16 +653,20 @@ private fun HomeMovieFeed(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        AsyncImage(
-                            model = streamingLogoUrl(platform),
-                            imageLoader = brandImageLoader,
-                            contentDescription = platform,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxWidth().height(34.dp)
-                        )
+                        Box(Modifier.fillMaxWidth().height(34.dp), contentAlignment = Alignment.Center) {
+                            Text(streamingLogoFallbackMark(platform), color = brandColor,
+                                fontSize = 23.sp, fontWeight = FontWeight.Black)
+                            AsyncImage(
+                                model = streamingLogoUrl(platform),
+                                imageLoader = brandImageLoader,
+                                contentDescription = platform,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxWidth().height(34.dp)
+                            )
+                        }
                         Spacer(Modifier.height(4.dp))
                         Text(platform, color = if (focused) Color(0xFFFFD36A) else SoftWhite,
-                            fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
             }
