@@ -30,7 +30,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -185,6 +184,9 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
 
     // Load useful starter content as soon as a section opens; users should not land on an empty page.
     LaunchedEffect(tab) {
+        previewPlayer.pause()
+        previewPlayer.seekTo(0)
+        activePreview = ""
         if (tab != "QUIZ") {
             query = when (tab) {
                 "PLANÈTE" -> "planète Terre environnement système solaire"
