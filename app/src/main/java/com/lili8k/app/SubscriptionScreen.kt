@@ -803,7 +803,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                                 .putString("active_server", activeServer)
                                                 .putString("active_subscription_key", activeSubscriptionKey).apply()
                                             qrBitmap = null
-                                                                qrMessage = "Abonnement reçu et enregistré : ${item.name}. Le QR a été consommé."
+                                            qrMessage = "Abonnement reçu et enregistré : ${item.name}. Le QR a été consommé."
                                             return@launch
                                         }
                                         410 -> error("La session QR a expiré. Générez un nouveau code.")

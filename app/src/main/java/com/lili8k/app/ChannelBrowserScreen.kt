@@ -192,7 +192,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 playbackError = when (error.errorCode) {
                     androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ->
-                        "Connexion réseau interrompue. Vérifiez Internet puis réessayez."
+                        "Connexion réseau interrompue. Vérifiez Internet ; si le fournisseur bloque ce flux dans votre région, vérifiez si un VPN est nécessaire."
                     androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
                     androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ->
                         "Flux multimédia invalide ou format non pris en charge."

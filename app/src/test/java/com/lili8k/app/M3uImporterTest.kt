@@ -155,6 +155,31 @@ https://example.com/second.m3u8"""
     }
 
     @Test
+    fun resolvesRelativePlaylistEntriesAgainstTheFinalPlaylistUrl() {
+        assertEquals("https://cdn.example.net/live/channel.ts", M3uImporter.resolvePlaylistEntryUrl(
+            "https://origin.example.net/lists/main.m3u", "../live/channel.ts"
+        ))
+        assertEquals("https://origin.example.net/live/channel.ts", M3uImporter.resolvePlaylistEntryUrl(
+            "https://origin.example.net/lists/main.m3u", "/live/channel.ts"
+        ))
+    }
+
+    @Test
+    fun rejectsUnsafeOrUnresolvablePlaylistEntries() {
+        assertEquals(null, M3uImporter.resolvePlaylistEntryUrl("https://origin.example.net/list.m3u", "http://insecure.example.net/channel.ts"))
+        assertEquals(null, M3uImporter.resolvePlaylistEntryUrl(null, "relative/channel.ts"))
+        assertEquals(null, M3uImporter.resolvePlaylistEntryUrl("https://origin.example.net/list.m3u", "ftp://origin.example.net/channel.ts"))
+    }
+
+    @Test
+    fun parsesRelativePlaylistEntriesUsingTheirPlaylistUrl() {
+        val result = M3uImporter.parse(java.io.BufferedReader(java.io.StringReader(
+            "#EXTM3U\\n#EXTINF:-1,Channel\\n../live/channel.ts"
+        )), "https://origin.example.net/lists/main.m3u")
+        assertEquals("https://origin.example.net/live/channel.ts", result.channels.single().streamUrl)
+    }
+
+    @Test
     fun allowsSafeCrossHostPlaylistRedirectsWithoutHttpsDowngrade() {
         assertTrue(M3uImporter.isSafePlaylistRedirect(
             "https://example.com/list.m3u?token=secret",

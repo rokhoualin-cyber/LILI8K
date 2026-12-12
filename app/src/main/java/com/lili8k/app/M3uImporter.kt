@@ -127,7 +127,7 @@ object M3uImporter {
                 return connection.inputStream.use { input ->
                     val limited = PlaylistLimitInputStream(input, MAX_PLAYLIST_BYTES)
                     BufferedReader(InputStreamReader(limited, Charsets.UTF_8)).use { reader ->
-                        parse(reader)
+                        parse(reader, currentUrl)
                     }
                 }
             } finally {
@@ -139,7 +139,9 @@ object M3uImporter {
     fun parse(content: String): M3uImportResult =
         parse(BufferedReader(StringReader(content)))
 
-    internal fun parse(reader: BufferedReader): M3uImportResult {
+    internal fun parse(reader: BufferedReader): M3uImportResult = parse(reader, null)
+
+    internal fun parse(reader: BufferedReader, playlistBaseUrl: String?): M3uImportResult {
         val channels = mutableListOf<M3uChannel>()
         var name = ""
         var group = ""
@@ -158,9 +160,14 @@ object M3uImporter {
                     contentType = listOf("tvg-type", "content-type", "type", "vod").asSequence()
                         .map { attribute(line, it) }.firstOrNull { it.isNotBlank() }.orEmpty()
                 }
-                line.isNotEmpty() && !line.startsWith("#") &&
-                    (line.startsWith("http://", true) || line.startsWith("https://", true)) -> {
-                    channels += M3uChannel(name.ifBlank { line.substringAfterLast('/').substringBefore('?') }, line, group, logo, contentType = contentType)
+                line.isNotEmpty() && !line.startsWith("#") -> {
+                    val streamUrl = resolvePlaylistEntryUrl(playlistBaseUrl, line)
+                    if (streamUrl != null) {
+                        channels += M3uChannel(
+                            name.ifBlank { streamUrl.substringAfterLast('/').substringBefore('?') },
+                            streamUrl, group, logo, contentType = contentType
+                        )
+                    }
                     name = ""; group = ""; logo = ""; contentType = ""
                 }
             }
@@ -180,6 +187,22 @@ object M3uImporter {
             .filter { explicitTypeMatches(it, movieTerms) || matches(it, movieTerms) }
         val liveCount = (channels.size - seriesItems.size - movieItems.size).coerceAtLeast(0)
         return M3uImportResult(channels, liveCount, movieItems.size, seriesItems.size)
+    }
+
+    internal fun resolvePlaylistEntryUrl(baseUrl: String?, entry: String): String? {
+        val candidate = entry.trim()
+        if (candidate.isBlank()) return null
+        val direct = runCatching { URL(candidate) }.getOrNull()
+        val resolved = direct ?: run {
+            val base = baseUrl?.let { runCatching { URL(it) }.getOrNull() } ?: return null
+            runCatching { URL(base, candidate) }.getOrNull() ?: return null
+        }
+        val scheme = resolved.protocol.lowercase()
+        if (scheme != "http" && scheme != "https") return null
+        if (resolved.host.isBlank() || resolved.userInfo != null) return null
+        val baseScheme = baseUrl?.let { runCatching { URL(it).protocol.lowercase() }.getOrNull() }
+        if (baseScheme == "https" && scheme != "https") return null
+        return resolved.toExternalForm()
     }
 
     internal const val MAX_PLAYLIST_BYTES = 128L * 1024L * 1024L

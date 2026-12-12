@@ -630,7 +630,8 @@ internal fun isNetworkConnected(context: android.content.Context): Boolean {
         isValidated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
         hasWifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
         hasEthernet = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
-        hasMobileData = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+        hasMobileData = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR),
+        hasVpn = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
     )
 }
 
@@ -640,16 +641,18 @@ internal fun isUsableInternetConnection(
     isValidated: Boolean,
     hasWifi: Boolean,
     hasEthernet: Boolean,
-    hasMobileData: Boolean = false
+    hasMobileData: Boolean = false,
+    hasVpn: Boolean = false
 ): Boolean = hasInternetCapability && isValidated &&
-    isSupportedNetworkConnected(hasWifi, hasEthernet, hasMobileData)
+    isSupportedNetworkConnected(hasWifi, hasEthernet, hasMobileData, hasVpn)
 
 
 internal fun isSupportedNetworkConnected(
     hasWifi: Boolean,
     hasEthernet: Boolean,
-    hasMobileData: Boolean = false
-): Boolean = hasWifi || hasEthernet || hasMobileData
+    hasMobileData: Boolean = false,
+    hasVpn: Boolean = false
+): Boolean = hasWifi || hasEthernet || hasMobileData || hasVpn
 
 
 /** Home backgrounds are loaded from real series artwork returned by the TV schedule feed. */
