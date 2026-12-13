@@ -38,8 +38,8 @@ android {
         applicationId = "com.lili8k.app"
         minSdk = 23
         targetSdk = 35
-        versionCode = 26
-        versionName = "0.11.1"
+        versionCode = 27
+        versionName = "0.11.2"
     }
 
     signingConfigs {
