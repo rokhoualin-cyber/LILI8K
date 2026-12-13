@@ -217,7 +217,7 @@ private fun LiliHome() {
                 model = artworkUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().alpha(0.78f)
+                modifier = Modifier.fillMaxSize().alpha(0.94f)
             )
         }
         if (intro) {
@@ -390,14 +390,18 @@ private fun LiliCinemaHome(
             verticalArrangement = Arrangement.spacedBy(15.dp)
         ) {
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Color(0x55202B3E))
+                    .border(1.dp, Color(0x33E8C779), RoundedCornerShape(22.dp))
+                    .padding(horizontal = 15.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Image(painter = painterResource(id = R.drawable.lili8k_logo_mark),
-                    contentDescription = "LILI8K", modifier = Modifier.size(38.dp))
+                    contentDescription = "LILI8K", modifier = Modifier.size(46.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    Text("LILI 8K", color = Color(0xFFF0D08A), fontSize = 17.sp,
+                    Text("LILI 8K", color = Color(0xFFF0D08A), fontSize = 19.sp,
                         fontWeight = FontWeight.Black, letterSpacing = 1.8.sp, maxLines = 1)
                     Text("C I N E M A", color = Color(0xFFD6B36A), fontSize = 6.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, maxLines = 1)
@@ -660,7 +664,7 @@ private fun HomeMovieFeed(
         val featured = films.firstOrNull { it.logo.startsWith("http", true) }
         if (featured != null) {
             Box(
-                Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(16.dp))
+                Modifier.fillMaxWidth().height(270.dp).clip(RoundedCornerShape(24.dp))
                     .background(Color(0xFF111C30))
             ) {
                 AsyncImage(
@@ -669,7 +673,7 @@ private fun HomeMovieFeed(
                     modifier = Modifier.fillMaxSize()
                 )
                 Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-                    listOf(Color(0xE607101F), Color(0x5507101F), Color(0x1107101F))
+                    listOf(Color(0xF007101F), Color(0x6607101F), Color(0x0807101F))
                 )))
                 Column(
                     Modifier.align(Alignment.CenterStart).fillMaxWidth(.62f).padding(22.dp),
