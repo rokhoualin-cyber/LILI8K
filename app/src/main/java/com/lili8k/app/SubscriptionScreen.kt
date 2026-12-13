@@ -245,6 +245,11 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var diagnosticsBusy by remember { mutableStateOf(false) }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var qrMessage by remember { mutableStateOf("Appuyez pour afficher le QR, puis scannez-le avec votre téléphone pour envoyer un abonnement.") }
+    var pendingQrSubscription by remember { mutableStateOf<SavedSubscription?>(null) }
+    var pendingQrPhoneToken by remember { mutableStateOf("") }
+    var pendingQrTvSecret by remember { mutableStateOf("") }
+    var qrConfirmBusy by remember { mutableStateOf(false) }
+    var qrConfirmError by remember { mutableStateOf("") }
     val qrEndpoint = LILI8K_QR_RELAY_URL
     var qrPollJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
@@ -294,6 +299,82 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 "Ancienne sauvegarde non chiffrée restaurée. Créez désormais des sauvegardes protégées par mot de passe."
             }
         }.getOrElse { "Échec de la restauration : ${it.message ?: "fichier invalide"}" }
+    }
+
+    if (pendingQrSubscription != null) {
+        val incoming = pendingQrSubscription!!
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text("Nouvel abonnement reçu") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Le téléphone a envoyé un abonnement. Confirmez son enregistrement sur ce téléviseur.")
+                    Text("Nom : ${incoming.name}")
+                    Text("Type : ${incoming.type}")
+                    if (qrConfirmError.isNotBlank()) {
+                        Text(qrConfirmError, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !qrConfirmBusy,
+                    modifier = Modifier.tvRemoteFocus("SETTINGS"),
+                    onClick = {
+                        scope.launch {
+                            qrConfirmBusy = true
+                            qrConfirmError = ""
+                            try {
+                                val item = pendingQrSubscription ?: error("Aucun abonnement en attente.")
+                                val nextSubscriptions = subscriptions.filterNot {
+                                    subscriptionKey(it) == subscriptionKey(item)
+                                } + item
+                                withContext(Dispatchers.IO) { saveSubscriptions(context, nextSubscriptions) }
+                                subscriptions = nextSubscriptions
+                                activeServer = item.server
+                                activeSubscriptionKey = subscriptionKey(item)
+                                context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
+                                    .putString("active_server", activeServer)
+                                    .putString("active_subscription_key", activeSubscriptionKey).apply()
+                                withContext(Dispatchers.IO) {
+                                    val ack = (java.net.URL("$qrEndpoint/api/ack").openConnection() as java.net.HttpURLConnection).apply {
+                                        requestMethod = "POST"
+                                        connectTimeout = 8000
+                                        readTimeout = 8000
+                                        doOutput = true
+                                        setRequestProperty("Content-Type", "application/json")
+                                        setRequestProperty("Accept", "application/json")
+                                    }
+                                    try {
+                                        ack.outputStream.use {
+                                            it.write(JSONObject()
+                                                .put("phoneToken", pendingQrPhoneToken)
+                                                .put("tvSecret", pendingQrTvSecret)
+                                                .toString().toByteArray(Charsets.UTF_8))
+                                        }
+                                        val code = ack.responseCode
+                                        val body = (if (code in 200..299) ack.inputStream else ack.errorStream)
+                                            ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                                        check(code == 200) { "Échec de confirmation du relais (HTTP $code). $body" }
+                                    } finally { ack.disconnect() }
+                                }
+                                pendingQrSubscription = null
+                                pendingQrPhoneToken = ""
+                                pendingQrTvSecret = ""
+                                qrBitmap = null
+                                qrMessage = "Abonnement confirmé et enregistré sur le téléviseur : ${item.name}."
+                            } catch (error: Exception) {
+                                qrConfirmError = "Enregistrement non confirmé : ${error.message ?: "erreur inconnue"}. Réessayez."
+                            } finally {
+                                qrConfirmBusy = false
+                            }
+                        }
+                    }
+                ) {
+                    Text(if (qrConfirmBusy) "ENREGISTREMENT…" else "CONFIRMER L'ENREGISTREMENT")
+                }
+            }
+        )
     }
 
     if (showBackupPasswordDialog) {
@@ -816,31 +897,11 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                             require(validateSubscriptionFields(item.type, item.name, item.server, item.username, item.password, item.mac) == null) {
                                                 "Abonnement reçu mais validation locale refusée."
                                             }
-                                            subscriptions = subscriptions.filterNot { subscriptionKey(it) == subscriptionKey(item) } + item
-                                            saveSubscriptions(context, subscriptions)
-                                            activeServer = item.server
-                                            activeSubscriptionKey = subscriptionKey(item)
-                                            context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
-                                                .putString("active_server", activeServer)
-                                                .putString("active_subscription_key", activeSubscriptionKey).apply()
-                                            withContext(Dispatchers.IO) {
-                                                val ack = (java.net.URL("$endpoint/api/ack").openConnection() as java.net.HttpURLConnection).apply {
-                                                    requestMethod = "POST"
-                                                    connectTimeout = 8000
-                                                    readTimeout = 8000
-                                                    doOutput = true
-                                                    setRequestProperty("Content-Type", "application/json")
-                                                    setRequestProperty("Accept", "application/json")
-                                                }
-                                                try {
-                                                    ack.outputStream.use { it.write(JSONObject().put("phoneToken", phoneToken).put("tvSecret", tvSecret).toString().toByteArray(Charsets.UTF_8)) }
-                                                    val ackCode = ack.responseCode
-                                                    val ackBody = (if (ackCode in 200..299) ack.inputStream else ack.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
-                                                    check(ackCode == 200) { "Abonnement enregistré, mais confirmation du relais impossible (HTTP $ackCode). $ackBody" }
-                                                } finally { ack.disconnect() }
-                                            }
-                                            qrBitmap = null
-                                            qrMessage = "Abonnement reçu et enregistré sur le téléviseur : ${item.name}."
+                                            pendingQrSubscription = item
+                                            pendingQrPhoneToken = phoneToken
+                                            pendingQrTvSecret = tvSecret
+                                            qrConfirmError = ""
+                                            qrMessage = "Un abonnement attend votre confirmation sur le téléviseur."
                                             return@launch
                                         }
                                         410 -> error("La session QR a expiré. Générez un nouveau code.")
