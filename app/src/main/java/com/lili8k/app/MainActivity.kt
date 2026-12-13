@@ -371,104 +371,99 @@ private fun LiliCinemaHome(
     var settingsFocused by remember { mutableStateOf(false) }
     val platforms = listOf("NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV", "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE", "OSN+", "CANAL+", "TUBI", "PLUTO TV", "PLEX", "RAKUTEN TV", "STREMIO", "ROKU")
     val sections = listOf(
-        "REPLAY" to "Replay & programmes récents", "DOCS" to "Documentaires",
-        "CULTURE" to "Culture & connaissances", "PLANÈTE" to "Planète, espace & nature", "LIVRES" to "Livres & bibliothèque",
-        "MUSIQUE" to "Musique & podcasts", "ACTUS" to "Actualités",
-        "JEUX" to "Jeux & quiz", "ISLAM" to "Espace islamique",
-        "SEARCH" to "Recherche intelligente", "AI CINEMA" to "AI CINEMA — اقتراحات ذكية", "SETTINGS" to "Réglages & abonnements"
+        "REPLAY" to "Replay", "DOCS" to "Documentaires",
+        "CULTURE" to "Culture", "PLANÈTE" to "Planète",
+        "LIVRES" to "Livres", "MUSIQUE" to "Musique",
+        "ACTUS" to "Actualités", "JEUX" to "Jeux",
+        "ISLAM" to "Islam", "SEARCH" to "Recherche",
+        "AI CINEMA" to "AI CINEMA", "SETTINGS" to "Réglages"
     )
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-            0f to Color(0xB807101F), 0.48f to Color(0x3307101F), 1f to Color(0xA807101F)
+            0f to Color(0x9907101F), 0.52f to Color(0x1107101F), 1f to Color(0x8807101F)
         )))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-            0f to Color(0x6607101F), 0.48f to Color.Transparent, 1f to Color(0xD907101F)
+            0f to Color(0x5507101F), 0.55f to Color.Transparent, 1f to Color(0xCC07101F)
         )))
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = 34.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(15.dp)
+                .padding(horizontal = 38.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Row(
-                Modifier.fillMaxWidth()
-                    .padding(horizontal = 2.dp, vertical = 5.dp),
+                Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 Image(painter = painterResource(id = R.drawable.lili8k_logo_mark),
-                    contentDescription = "LILI8K", modifier = Modifier.size(46.dp))
+                    contentDescription = "LILI8K", modifier = Modifier.size(42.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    Text("LILI 8K", color = Color(0xFFF0D08A), fontSize = 19.sp,
-                        fontWeight = FontWeight.Black, letterSpacing = 1.8.sp, maxLines = 1)
+                    Text("LILI 8K", color = Color(0xFFF0D08A), fontSize = 18.sp,
+                        fontWeight = FontWeight.Black, letterSpacing = 1.7.sp, maxLines = 1)
                     Text("C I N E M A", color = Color(0xFFD6B36A), fontSize = 6.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, maxLines = 1)
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(10.dp))
                 Row(
                     Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    LiliTopNavItem("LIVE TV", "LIVE TV", onSelectSection, initialFocus = true)
+                    LiliTopNavItem("LIVE", "LIVE TV", onSelectSection, initialFocus = true)
                     LiliTopNavItem("FILMS", "FILMS", onSelectSection)
                     LiliTopNavItem("SÉRIES", "SERIES", onSelectSection)
                     LiliTopNavItem("KIDS", "KIDS", onSelectSection)
                     LiliTopNavItem("SPORT", "SPORT", onSelectSection)
-                    LiliTopNavItem("ISLAM", "ISLAM", onSelectSection)
                 }
                 Icon(Icons.Filled.Wifi, contentDescription = "Wi-Fi",
                     tint = if (networkConnected) Color(0xFF63D6A2) else Silver.copy(alpha = .65f),
-                    modifier = Modifier.size(16.dp))
-                Text(currentTime, color = SoftWhite, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Box(Modifier.size(38.dp).clip(CircleShape)
-                    .background(if (menuFocused) Color(0x66B8860B) else Color(0x66202D45))
-                    .border(if (menuFocused) 3.dp else 1.dp,
-                        if (menuFocused) Color(0xFFFFD36A) else SoftWhite.copy(alpha = .25f), CircleShape)
-                    .onFocusChanged { menuFocused = it.isFocused }.focusable().tvRemoteFocus("HOME").clickable { showSections = !showSections }, contentAlignment = Alignment.Center) {
+                    modifier = Modifier.size(15.dp))
+                Text(currentTime, color = SoftWhite, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Box(Modifier.size(32.dp).onFocusChanged { menuFocused = it.isFocused }
+                    .focusable().tvRemoteFocus("HOME").clickable { showSections = !showSections },
+                    contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Menu, contentDescription = "Toutes les rubriques",
-                        tint = SoftWhite, modifier = Modifier.size(18.dp))
+                        tint = if (menuFocused) Color(0xFFFFD36A) else SoftWhite,
+                        modifier = Modifier.size(18.dp))
                 }
-                Box(Modifier.size(38.dp).clip(CircleShape)
-                    .background(if (settingsFocused) Color(0x66B8860B) else Color(0x66202D45))
-                    .border(if (settingsFocused) 3.dp else 1.dp,
-                        if (settingsFocused) Color(0xFFFFD36A) else SoftWhite.copy(alpha = .25f), CircleShape)
-                    .onFocusChanged { settingsFocused = it.isFocused }.focusable().tvRemoteFocus("HOME").clickable { onSelectSection("SETTINGS") }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(32.dp).onFocusChanged { settingsFocused = it.isFocused }
+                    .focusable().tvRemoteFocus("HOME").clickable { onSelectSection("SETTINGS") },
+                    contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Settings, contentDescription = "Réglages",
-                        tint = SoftWhite, modifier = Modifier.size(17.dp))
+                        tint = if (settingsFocused) Color(0xFFFFD36A) else SoftWhite,
+                        modifier = Modifier.size(17.dp))
                 }
             }
-            HomeMovieFeed(platforms = platforms,
-                onSelectPlatform = onSelectPlatform, onSelectSection = onSelectSection)
+            HomeMovieFeed(
+                platforms = platforms,
+                onSelectPlatform = onSelectPlatform,
+                onSelectSection = onSelectSection
+            )
         }
         if (showSections) {
-            Box(Modifier.fillMaxSize().background(Color(0xAA050B16)).clickable { showSections = false })
-            Column(Modifier.align(Alignment.TopEnd).fillMaxHeight().widthIn(min = 270.dp, max = 390.dp)
-                .background(Color(0xF20C1729), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
-                .border(1.dp, Color(0x664B8DFF), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
-                .padding(20.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Box(Modifier.fillMaxSize().background(Color(0xAA050B16))
+                .clickable { showSections = false })
+            Column(Modifier.align(Alignment.TopEnd).fillMaxHeight()
+                .widthIn(min = 250.dp, max = 330.dp)
+                .background(Color(0xF20C1729))
+                .padding(18.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("TOUTES LES RUBRIQUES", color = SoftWhite, fontSize = 13.sp,
+                    Text("RUBRIQUES", color = SoftWhite, fontSize = 13.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     Spacer(Modifier.weight(1f))
-                    Text("←", color = Silver, fontSize = 20.sp,
+                    Text("✕", color = Silver, fontSize = 18.sp,
                         modifier = Modifier.tvRemoteFocus("HOME").clickable { showSections = false }.padding(5.dp))
                 }
                 sections.forEach { (key, label) ->
                     var focused by remember(key) { mutableStateOf(false) }
-                    Row(Modifier.fillMaxWidth().clip(CircleShape)
-                        .background(if (focused) Color(0x55B8860B) else Color(0x442D4568))
-                        .border(if (focused) 2.dp else 1.dp,
-                            if (focused) Color(0xFFFFD36A) else Color.Transparent, CircleShape)
-                        .onFocusChanged { focused = it.isFocused }.focusable().tvRemoteFocus("HOME").clickable {
-                            showSections = false
-                            onSelectSection(key)
-                        }.padding(horizontal = 13.dp, vertical = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, color = SoftWhite, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        Spacer(Modifier.weight(1f))
-                        Text("›", color = BlueGlow, fontSize = 20.sp)
-                    }
+                    Text(label, color = if (focused) Color(0xFFFFD36A) else SoftWhite,
+                        fontSize = 14.sp, fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
+                        modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
+                            .focusable().tvRemoteFocus("HOME").clickable {
+                                showSections = false
+                                onSelectSection(key)
+                            }.padding(vertical = 9.dp))
                 }
             }
         }
@@ -654,89 +649,98 @@ private fun HomeMovieFeed(
     }
 
     if (loading) {
-        Box(Modifier.fillMaxWidth().height(190.dp), contentAlignment = Alignment.Center) {
-            Text("CHARGEMENT DE VOTRE CINÉMA…", color = SoftWhite.copy(alpha = .7f), fontSize = 11.sp)
+        Box(Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.Center) {
+            Text("CHARGEMENT…", color = SoftWhite.copy(alpha = .75f), fontSize = 11.sp)
         }
     } else {
         val featured = films.firstOrNull { it.logo.startsWith("http", true) }
-        if (featured != null) {
-            Box(
-                Modifier.fillMaxWidth().height(270.dp).clip(RoundedCornerShape(24.dp))
-                    .background(Color(0xFF111C30))
-            ) {
+        Box(Modifier.fillMaxWidth().height(285.dp)) {
+            if (featured != null) {
                 AsyncImage(
-                    model = featured.logo, contentDescription = featured.name,
+                    model = featured.logo,
+                    contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
-                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-                    listOf(Color(0xF007101F), Color(0x6607101F), Color(0x0807101F))
-                )))
-                Column(
-                    Modifier.align(Alignment.CenterStart).fillMaxWidth(.62f).padding(22.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+            }
+            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
+                listOf(Color(0xEE07101F), Color(0x8807101F), Color.Transparent)
+            )))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                listOf(Color.Transparent, Color(0x2207101F), Color(0xAA07101F))
+            )))
+            Column(
+                Modifier.align(Alignment.CenterStart).fillMaxWidth(.68f).padding(start = 5.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("LILI8K  •  CINÉMA", color = Color(0xFFF0D08A), fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text(featured?.name ?: "VOTRE CINÉMA",
+                    color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Black,
+                    maxLines = 2)
+                Text("Films et séries, réunis au même endroit.",
+                    color = SoftWhite.copy(alpha = .82f), fontSize = 11.sp, maxLines = 1)
+                var heroFocused by remember { mutableStateOf(false) }
+                Row(
+                    Modifier.onFocusChanged { heroFocused = it.isFocused }
+                        .focusable().tvRemoteFocus("HOME").clickable { onSelectSection("FILMS") }
+                        .padding(vertical = 7.dp, horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    Text("À LA UNE", color = Color(0xFFF0D08A), fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                    Text(featured.name, color = Color.White, fontSize = 25.sp,
-                        fontWeight = FontWeight.Black, maxLines = 2)
-                    Text("Découvrez votre sélection cinéma", color = SoftWhite.copy(alpha = .8f),
-                        fontSize = 11.sp, maxLines = 2)
-                    var heroFocused by remember { mutableStateOf(false) }
-                    Box(Modifier.clip(CircleShape)
-                        .background(if (heroFocused) Color(0xFFB8860B) else Color(0xFF2864D8))
-                        .border(if (heroFocused) 3.dp else 1.dp,
-                            if (heroFocused) Color(0xFFFFD36A) else Color.Transparent, CircleShape)
-                        .onFocusChanged { heroFocused = it.isFocused }.focusable().tvRemoteFocus("HOME").clickable { onSelectSection("FILMS") }
-                        .padding(horizontal = 17.dp, vertical = 9.dp)) {
-                        Text("DÉCOUVRIR", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
+                    Icon(Icons.Filled.Movie, contentDescription = null,
+                        tint = if (heroFocused) Color(0xFFFFD36A) else Color.White,
+                        modifier = Modifier.size(17.dp))
+                    Text("EXPLORER", color = if (heroFocused) Color(0xFFFFD36A) else Color.White,
+                        fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 }
             }
-        } else {
-            Text(
-                "Aucun film avec affiche disponible pour le moment.",
-                color = SoftWhite.copy(alpha = .65f),
-                fontSize = 11.sp,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp)
-            )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("MES PLATEFORMES", color = SoftWhite, fontSize = 14.sp,
+        Row(
+            Modifier.fillMaxWidth().padding(top = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(15.dp)
+        ) {
+            Text("PLATEFORMES", color = SoftWhite.copy(alpha = .72f), fontSize = 9.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                 items(platforms, key = { it }) { platform ->
                     var focused by remember(platform) { mutableStateOf(false) }
-                    val brandColor = streamingBrandColor(platform)
+                    val logoUrl = streamingLogoUrl(platform)
                     Box(
-                        Modifier.height(38.dp).widthIn(min = 70.dp)
-                            .background(Color.Transparent)
-                            .onFocusChanged { focused = it.isFocused }
+                        Modifier.height(35.dp).onFocusChanged { focused = it.isFocused }
                             .focusable().tvRemoteFocus("HOME")
-                            .clickable { onSelectPlatform(platform) }
-                            .padding(horizontal = 9.dp),
+                            .clickable { onSelectPlatform(platform) },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            platform,
-                            color = brandColor,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.35.sp,
-                            maxLines = 1
-                        )
+                        if (logoUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(context).data(logoUrl)
+                                    .crossfade(true).diskCachePolicy(CachePolicy.ENABLED).build(),
+                                contentDescription = platform,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.widthIn(min = 45.dp, max = 95.dp)
+                                    .height(27.dp).alpha(if (focused) 1f else .86f)
+                            )
+                        } else {
+                            Text(platform, color = streamingBrandColor(platform),
+                                fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
         }
 
-        val feedSections = buildHomeFeedSections(live, films, series)
-        feedSections.forEach { row ->
-            HomeFeedRow(row.title, row.channels, row.circular) { onSelectSection(row.openSection) }
+        val visibleRows = buildHomeFeedSections(live, films, series)
+            .filter { it.channels.isNotEmpty() }
+            .take(4)
+        visibleRows.forEach { row ->
+            HomeFeedRow(row.title, row.channels, row.circular) {
+                onSelectSection(row.openSection)
+            }
         }
-        }
-
+    }
 }
 
 @Composable
@@ -746,55 +750,38 @@ private fun HomeFeedRow(
     circular: Boolean,
     onOpen: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            Modifier.fillMaxWidth().tvRemoteFocus("HOME").clickable(onClick = onOpen),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(title, color = SoftWhite, fontSize = 14.sp,
-                fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Text("TOUT VOIR  ›", color = BlueGlow, fontSize = 9.sp,
-                fontWeight = FontWeight.Bold)
-        }
-        if (channels.isEmpty()) {
-            Text("Aucun contenu disponible", color = SoftWhite.copy(alpha = .62f),
-                fontSize = 10.sp, modifier = Modifier.clickable(onClick = onOpen))
-        } else {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                items(channels.take(16), key = { it.streamUrl + title }) { channel ->
-                    val shape = if (circular) CircleShape else RoundedCornerShape(5.dp)
-                    var focused by remember(channel.streamUrl) { mutableStateOf(false) }
-                    Column(
-                        Modifier.width(if (circular) 78.dp else 112.dp)
-                            .onFocusChanged { focused = it.isFocused }
-                            .focusable().tvRemoteFocus("HOME")
-                            .clickable(onClick = onOpen),
-                        horizontalAlignment = if (circular) Alignment.CenterHorizontally else Alignment.Start,
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Box(
-                            Modifier.fillMaxWidth().height(if (circular) 78.dp else 142.dp)
-                                .clip(shape)
-                                .background(Color(0x55101827))
-                                .then(if (focused) Modifier.border(2.dp, Color(0xFFFFD36A), shape) else Modifier),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (channel.logo.startsWith("http", true)) {
-                                AsyncImage(
-                                    model = channel.logo,
-                                    contentDescription = null,
-                                    contentScale = if (circular) ContentScale.Fit else ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize().clip(shape)
-                                )
-                            } else {
-                                Text(channel.name.take(1).uppercase(), color = BlueGlow,
-                                    fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                        Text(channel.name, color = if (focused) Color(0xFFFFD36A) else SoftWhite,
-                            fontSize = 10.sp, maxLines = 1, fontWeight = FontWeight.Medium)
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text(title, color = SoftWhite, fontSize = 13.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp,
+            modifier = Modifier.tvRemoteFocus("HOME").clickable(onClick = onOpen))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(17.dp)) {
+            items(channels.take(12), key = { it.streamUrl + title }) { channel ->
+                var focused by remember(channel.streamUrl) { mutableStateOf(false) }
+                Column(
+                    Modifier.width(if (circular) 76.dp else 104.dp)
+                        .onFocusChanged { focused = it.isFocused }
+                        .focusable().tvRemoteFocus("HOME").clickable(onClick = onOpen),
+                    horizontalAlignment = if (circular) Alignment.CenterHorizontally else Alignment.Start,
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    if (channel.logo.startsWith("http", true)) {
+                        AsyncImage(
+                            model = channel.logo,
+                            contentDescription = channel.name,
+                            contentScale = if (circular) ContentScale.Fit else ContentScale.Crop,
+                            modifier = Modifier.width(if (circular) 76.dp else 104.dp)
+                                .height(if (circular) 76.dp else 136.dp)
+                                .clip(if (circular) CircleShape else RoundedCornerShape(3.dp))
+                                .then(if (focused) Modifier.border(2.dp, Color(0xFFFFD36A),
+                                    if (circular) CircleShape else RoundedCornerShape(3.dp)) else Modifier)
+                        )
+                    } else {
+                        Text(channel.name.take(1).uppercase(), color = BlueGlow,
+                            fontSize = 27.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(vertical = 20.dp))
                     }
+                    Text(channel.name, color = if (focused) Color(0xFFFFD36A) else SoftWhite,
+                        fontSize = 9.sp, maxLines = 1, fontWeight = FontWeight.Medium)
                 }
             }
         }
