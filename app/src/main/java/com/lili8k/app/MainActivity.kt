@@ -286,7 +286,6 @@ private fun LiliHome() {
         if (screensaverActive) {
             Box(
                 modifier = Modifier.fillMaxSize()
-                    .background(Color(0xCC03060C))
                     .clickable { /* Activity.onUserInteraction resets the idle timer. */ }
             ) {
                 screensaverImages.getOrNull(screensaverBackgroundIndex)?.let { saverImage ->
@@ -294,14 +293,14 @@ private fun LiliHome() {
                         model = saverImage,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().alpha(0.72f)
+                        modifier = Modifier.fillMaxSize().alpha(1f)
                     )
                 }
                 Box(
                     modifier = Modifier.fillMaxSize()
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color(0x66000000), Color(0x22000000), Color(0x88000000))
+                                listOf(Color(0x22000000), Color.Transparent, Color(0x44000000))
                             )
                         ),
                     contentAlignment = Alignment.Center
