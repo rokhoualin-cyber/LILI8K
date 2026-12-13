@@ -341,20 +341,20 @@ private fun LiliTopNavItem(
     Text(
         text = label,
         color = if (focused) Color(0xFFFFD36A) else SoftWhite,
-        fontSize = 13.sp,
+        fontSize = 12.sp,
         fontWeight = if (focused) FontWeight.ExtraBold else FontWeight.SemiBold,
         maxLines = 1,
         modifier = Modifier.focusRequester(focusRequester).clip(CircleShape)
             .background(if (focused) Color(0x66B8860B) else Color.Transparent)
             .border(
-                width = if (focused) 3.dp else 1.dp,
+                width = if (focused) 2.dp else 1.dp,
                 color = if (focused) Color(0xFFFFD36A) else Color.Transparent,
                 shape = CircleShape
             )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
             .tvRemoteFocus(section).clickable { onSelectSection(section) }
-            .padding(horizontal = 11.dp, vertical = 11.dp)
+            .padding(horizontal = 9.dp, vertical = 8.dp)
     )
 }
 
