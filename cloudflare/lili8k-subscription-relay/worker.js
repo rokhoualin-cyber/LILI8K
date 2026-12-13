@@ -338,7 +338,7 @@ export default {
       });
       if (!result.ok)
         return html("<h2>QR expiré ou déjà utilisé.</h2><p>Générez un nouveau QR depuis LILI8K.</p>", result.status);
-      return html("<h2>Abonnement transmis à LILI8K.</h2><p>Gardez cette page ouverte pendant que le téléviseur confirme l’enregistrement…</p><p id='delivery'>En attente de confirmation du téléviseur.</p><script>const token=" + JSON.stringify(phoneToken) + ";const status=document.getElementById('delivery');let attempts=0;async function check(){try{const r=await fetch('/api/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phoneToken:token})});if(r.ok){const s=await r.json();if(s.delivered){status.textContent='Abonnement reçu et enregistré sur votre téléviseur LILI8K. Vous pouvez fermer cette page.';return;}}}catch(e){}if(++attempts<150){setTimeout(check,2000);}else{status.textContent='Le téléviseur n’a pas encore confirmé. Vérifiez LILI8K.';}}check();</script>");
+      return html("<h2>Abonnement envoyé avec succès.</h2><p>Votre abonnement a été transmis à LILI8K. L’enregistrement se fait automatiquement sur le téléviseur. Vous pouvez fermer cette page.</p>");
     }
 
 
