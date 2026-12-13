@@ -24,9 +24,37 @@ object XtreamImporter {
         require(validateXtreamAccount(account) == null) {
             validateXtreamAccount(account) ?: "Compte Xtream invalide."
         }
-        checkKnownExpiry(account)
-        // Fetching categories exercises both authentication and the player API.
-        requestArray(account, "get_live_categories")
+
+        // Authenticate against the base player_api.php response. Do not use a
+        // category endpoint as an authentication test: some valid reseller panels
+        // disable category actions while still serving streams normally.
+        val base = account.server.trimEnd('/') + "/player_api.php" +
+            "?username=${encode(account.username)}&password=${encode(account.password)}"
+        val root = try {
+            org.json.JSONObject(requestBody(base, "Authentification Xtream", 18000))
+        } catch (error: Exception) {
+            throw IllegalStateException(
+                "Impossible de vérifier le compte Xtream : ${error.message ?: "réponse serveur invalide"}",
+                error
+            )
+        }
+        val userInfo = root.optJSONObject("user_info")
+            ?: throw IllegalStateException("Réponse Xtream invalide : informations du compte absentes.")
+
+        val authValue = userInfo.opt("auth")?.toString()?.trim()?.lowercase()
+        if (authValue == "0" || authValue == "false") {
+            throw IllegalStateException("Identifiants Xtream refusés par le serveur.")
+        }
+        val status = userInfo.optString("status").trim().lowercase()
+        if (status in setOf("disabled", "banned", "expired", "inactive")) {
+            throw IllegalStateException("Abonnement Xtream désactivé ou expiré selon le serveur.")
+        }
+
+        // Missing, zero or unreadable expiry metadata remains valid/unknown.
+        val expiry = userInfo.opt("exp_date")?.toString()
+        if (isKnownSubscriptionExpired(expiry, System.currentTimeMillis())) {
+            throw IllegalStateException("Abonnement Xtream expiré selon la date fournie par le serveur.")
+        }
     }
 
     fun load(account: XtreamAccount, section: String): List<M3uChannel> {
