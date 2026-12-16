@@ -20,5 +20,11 @@
         "PairingStore"
       ]
     }
-  ]
+  ],
+  "exports": {
+    "PairingStore": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  }
 }
