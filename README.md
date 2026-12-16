@@ -22,7 +22,7 @@ Les catalogues externes fournissent des fiches et des liens, pas des droits de l
 
 - **Relais Internet Cloudflare déployé** : https://lili8k-subscription-relay.rokhoualin.workers.dev. Le Worker utilise le Durable Object SQLite PairingStore, avec sessions de 10 minutes, jetons séparés téléphone/téléviseur et réception à usage unique.
 - **Intégration Android** : l’écran Sécurité utilise cette adresse par défaut ; le téléviseur crée la session et récupère l’abonnement envoyé par le téléphone.
-- **QR local de secours** : reste disponible pour un transfert sur le même réseau local.
+- **Ancien transfert QR local** : le code serveur local est conservé avec ses tests, mais il n'est pas relié à l'interface active. Le transfert utilisé par l'écran Sécurité passe par le relais Internet Cloudflare.
 - **Validation restante** : le transfert réel téléphone → téléviseur depuis deux réseaux différents doit encore être testé sur appareils physiques. Le déploiement réussi et la compilation ne prouvent pas à eux seuls le fonctionnement de bout en bout.
 
 ## Feuille de route — LILI8K WORLD
