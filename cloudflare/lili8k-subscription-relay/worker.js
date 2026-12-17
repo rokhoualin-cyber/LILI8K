@@ -131,24 +131,31 @@ export class PairingStore {
     }
     if (url.pathname === "/__take" && request.method === "POST") {
       const body = await request.json().catch(() => null);
+      const current = Object.fromEntries(await this.state.storage.get([
+        "tvSecretHash", "expiresAt", "submitted", "subscription"
+      ]));
+      if (!current.expiresAt || Date.now() >= current.expiresAt) return json({ error: "Session expired" }, 410);
+      if (!safeEqual(await sha256(String(body?.tvSecret || "")), current.tvSecretHash))
+        return json({ error: "Invalid receiver" }, 403);
+      if (!current.submitted || !current.subscription) return json({ pending: true }, 202);
+      // Non-destructive claim: the TV acknowledges only after encrypted local save succeeds.
+      return json({ subscription: current.subscription });
+    }
+
+    if (url.pathname === "/__ack" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
       const outcome = await this.state.storage.transaction(async txn => {
-        const current = Object.fromEntries(await txn.get(["tvSecretHash", "expiresAt", "submitted", "subscription"]));
-        if (!current.expiresAt || Date.now() >= current.expiresAt) return { kind: "expired" };
-        if (!safeEqual(await sha256(String(body.tvSecret || "")), current.tvSecretHash)) return { kind: "invalid" };
-        if (!current.submitted || !current.subscription) return { kind: "pending" };
-        const subscription = current.subscription;
-        await txn.delete("phoneTokenHash");
-        await txn.delete("tvSecretHash");
-        await txn.delete("expiresAt");
-        await txn.delete("submitted");
-        await txn.delete("subscription");
-        return { kind: "ready", subscription };
+        const current = Object.fromEntries(await txn.get(["tvSecretHash", "expiresAt", "submitted"]));
+        if (!current.expiresAt || Date.now() >= current.expiresAt) return "expired";
+        if (!safeEqual(await sha256(String(body?.tvSecret || "")), current.tvSecretHash)) return "invalid";
+        if (!current.submitted) return "pending";
+        await txn.deleteAll();
+        return "acknowledged";
       });
-      if (outcome.kind === "expired") return json({ error: "Session expired" }, 410);
-      if (outcome.kind === "invalid") return json({ error: "Invalid receiver" }, 403);
-      if (outcome.kind === "pending") return json({ pending: true }, 202);
-      await this.state.storage.deleteAll();
-      return json({ subscription: outcome.subscription });
+      if (outcome === "expired") return json({ error: "Session expired" }, 410);
+      if (outcome === "invalid") return json({ error: "Invalid receiver" }, 403);
+      if (outcome === "pending") return json({ error: "Nothing to acknowledge" }, 409);
+      return json({ acknowledged: true });
     }
     return json({ error: "Not found" }, 404);
   }
@@ -225,7 +232,7 @@ export default {
       return html("<h2>Abonnement envoyé à LILI8K.</h2><p>Le QR a été utilisé. Vous pouvez fermer cette page.</p>");
     }
 
-    if (url.pathname === "/api/take" && request.method === "POST") {
+    if ((url.pathname === "/api/take" || url.pathname === "/api/ack") && request.method === "POST") {
       const declaredLength = Number(request.headers.get("Content-Length") || 0);
       if (declaredLength > 2048) return json({ error: "Request too large" }, 413);
       const rawBody = await request.arrayBuffer();
@@ -235,7 +242,8 @@ export default {
           !/^[a-f0-9]{64}$/.test(String(body.tvSecret || "")))
         return json({ error: "Invalid receiver request" }, 400);
       const id = env.PAIRING.idFromName(body.phoneToken);
-      return env.PAIRING.get(id).fetch("https://pairing.internal/__take", {
+      const internalPath = url.pathname === "/api/ack" ? "/__ack" : "/__take";
+      return env.PAIRING.get(id).fetch("https://pairing.internal" + internalPath, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tvSecret: body.tvSecret })
       });
