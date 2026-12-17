@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [ "main", "update-005-internet-qr-relay", "redesign-premium-ui-dec-2026", "fix/multi-subscription-source-playback", "backup/pre-unified-features-2026-12-16" ]
+    branches: [ "main", "update-005-internet-qr-relay", "redesign-premium-ui-dec-2026", "fix/multi-subscription-source-playback", "backup/pre-unified-features-2026-12-16", "repair/subscription-save-and-catalog-limits-2026-12-17" ]
   workflow_dispatch:
 
 permissions:
@@ -129,7 +129,20 @@ jobs:
           const received = await taken.json();
           if (!taken.ok || received.subscription?.server !== "https://example.com/test.m3u")
             throw new Error("TV did not receive the submitted subscription");
-          console.log("QR relay round-trip passed: phone submission received by TV endpoint.");
+          const acknowledged = await fetch(base + "/api/ack", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ phoneToken: session.phoneToken, tvSecret: session.tvSecret })
+          });
+          if (!acknowledged.ok || !(await acknowledged.json()).acknowledged)
+            throw new Error("TV acknowledgement failed after local persistence simulation");
+          const afterAck = await fetch(base + "/api/take", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ phoneToken: session.phoneToken, tvSecret: session.tvSecret })
+          });
+          if (afterAck.status !== 410) throw new Error("Acknowledged QR session was not consumed");
+          console.log("QR relay claim/ack round-trip passed.");
           NODE
       - name: Explain skipped deployment
         if: ${{ env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == '' }}
