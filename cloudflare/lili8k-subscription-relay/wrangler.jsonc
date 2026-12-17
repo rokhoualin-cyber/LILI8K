@@ -19,6 +19,15 @@
       "new_sqlite_classes": [
         "PairingStore"
       ]
+    },
+    {
+      "tag": "v2"
     }
-  ]
+  ],
+  "exports": {
+    "PairingStore": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  }
 }
