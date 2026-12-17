@@ -84,7 +84,7 @@ object StalkerImporter {
         var page = 1
         var expectedPages = 1
         val seenPages = mutableSetOf<String>()
-        while (page <= expectedPages && page <= 100) {
+        while (page <= expectedPages) {
             val root = requestJson(
                 account, token,
                 "type=$type&action=get_ordered_list&sortby=added&movie_id=0&category=*&p=$page"
@@ -95,7 +95,7 @@ object StalkerImporter {
             if (page == 1) {
                 val totalItems = js.optInt("total_items", 0)
                 val pageSize = js.optInt("max_page_items", data.length()).coerceAtLeast(1)
-                if (totalItems > 0) expectedPages = ((totalItems + pageSize - 1) / pageSize).coerceAtMost(100)
+                if (totalItems > 0) expectedPages = (((totalItems.toLong() + pageSize - 1L) / pageSize).coerceAtMost(Int.MAX_VALUE.toLong())).toInt()
             }
             if (data.length() == 0) break
             // Some portals ignore the page parameter and return page 1 repeatedly.
