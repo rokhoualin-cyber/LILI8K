@@ -243,3 +243,25 @@ export default {
     return json({ error: "Not found" }, 404);
   }
 };
+
+
+// Compatibility export for the pre-existing Durable Object namespace.
+// Keep this class exported so deploying the QR relay does not orphan existing
+// WatchPartyRoom objects. Existing storage is intentionally left untouched.
+export class WatchPartyRoom {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+  }
+
+  async fetch() {
+    return json({
+      error: "Legacy watch-party endpoint is not handled by the subscription QR relay.",
+      storagePreserved: true
+    }, 410);
+  }
+
+  async alarm() {
+    // Preserve legacy room state; do not delete data during relay deployment.
+  }
+}
