@@ -829,8 +829,29 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                                 .putString("active_subscription_key", activeSubscriptionKey).commit()) {
                                                 "L'abonnement est enregistré, mais son activation n'a pas été confirmée."
                                             }
+                                            val acknowledged = withContext(Dispatchers.IO) {
+                                                val ackConnection = (java.net.URL("$endpoint/api/ack").openConnection() as java.net.HttpURLConnection).apply {
+                                                    requestMethod = "POST"
+                                                    connectTimeout = 8000
+                                                    readTimeout = 8000
+                                                    doOutput = true
+                                                    setRequestProperty("Content-Type", "application/json")
+                                                    setRequestProperty("Accept", "application/json")
+                                                    setRequestProperty("Cache-Control", "no-store")
+                                                }
+                                                try {
+                                                    ackConnection.outputStream.use {
+                                                        it.write(JSONObject().put("phoneToken", phoneToken).put("tvSecret", tvSecret)
+                                                            .toString().toByteArray(Charsets.UTF_8))
+                                                    }
+                                                    val ackCode = ackConnection.responseCode
+                                                    val ackBody = (if (ackCode in 200..299) ackConnection.inputStream else ackConnection.errorStream)
+                                                        ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                                                    check(ackCode in 200..299) { "Accusé de réception QR refusé (HTTP $ackCode). $ackBody" }
+                                                } finally { ackConnection.disconnect() }
+                                            }
                                             qrBitmap = null
-                                            qrMessage = "Abonnement reçu, enregistré et activé : ${item.name}."
+                                            qrMessage = "Abonnement reçu, enregistré et activé : ${item.name}. QR confirmé."
                                             return@launch
                                         }
                                         410 -> error("La session QR a expiré. Générez un nouveau code.")
