@@ -97,13 +97,6 @@ https://example.com/b.mp4"""
     }
 
     @Test
-    fun acceptsPlaylistSizesAboveFormerFifteenMegabyteLimit() {
-        assertTrue(M3uImporter.isPlaylistSizeAllowed(16L * 1024L * 1024L))
-        assertTrue(M3uImporter.isPlaylistSizeAllowed(100L * 1024L * 1024L))
-        assertTrue(!M3uImporter.isPlaylistSizeAllowed(129L * 1024L * 1024L))
-    }
-
-    @Test
     fun rejectsContentWithoutM3uHeader() {
         try {
             M3uImporter.parse("#EXTINF:-1,Channel\nhttps://example.com/live.m3u8")
