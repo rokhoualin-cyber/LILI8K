@@ -418,8 +418,13 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 TextButton(onClick = {
                     val wasActive = activeSubscriptionKey == subscriptionKey(target) ||
                         (activeSubscriptionKey.isBlank() && activeServer == target.server)
-                    subscriptions = subscriptions.filterNot { it == target }
-                    saveSubscriptions(context, subscriptions)
+                    val updatedSubscriptions = subscriptions.filterNot { it == target }
+                    if (!saveSubscriptions(context, updatedSubscriptions)) {
+                        message = "Échec de l'enregistrement : les données n'ont pas été modifiées."
+                        pendingDeleteSubscription = null
+                        return@TextButton
+                    }
+                    subscriptions = updatedSubscriptions
                     if (wasActive) {
                         val fallback = subscriptions.lastOrNull()
                         activeServer = fallback?.server.orEmpty()
@@ -541,12 +546,17 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             val entryName = name.trim().ifBlank { "Playlist M3U" }
                             val m3uKey = listOf(type, server.trim().trimEnd('/').lowercase(), "", "").joinToString("|")
                             val existing = subscriptions.filterNot { subscriptionKey(it) == m3uKey || subscriptionKey(it) == editingSubscriptionKey }
-                            subscriptions = existing + SavedSubscription(entryName, type, server.trim(), "", "", "")
-                            saveSubscriptions(context, subscriptions)
+                            val updatedSubscriptions = existing + SavedSubscription(entryName, type, server.trim(), "", "", "")
+                            check(saveSubscriptions(context, updatedSubscriptions)) {
+                                "La playlist a été analysée, mais son enregistrement sécurisé a échoué."
+                            }
+                            subscriptions = updatedSubscriptions
                             activeServer = server.trim()
-                            activeSubscriptionKey = subscriptionKey(subscriptions.last())
-                            context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
-                                .putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
+                            activeSubscriptionKey = subscriptionKey(updatedSubscriptions.last())
+                            check(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
+                                .putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).commit()) {
+                                "L'abonnement est enregistré, mais son activation n'a pas été confirmée."
+                            }
                             editingSubscriptionKey = null
                             message = "Import réussi : ${result.channels.size} flux analysés."
                         } catch (error: Exception) {
@@ -600,16 +610,26 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             if (validation != null) {
                 message = validation
             } else {
-                val newItem = SavedSubscription(name.trim(), type, server.trim(), username.trim(), password, mac.trim().uppercase())
-                subscriptions = subscriptions.filterNot { subscriptionKey(it) == editingSubscriptionKey || subscriptionKey(it) == subscriptionKey(newItem) } + newItem
-                saveSubscriptions(context, subscriptions)
-                activeServer = server.trim()
-                activeSubscriptionKey = subscriptionKey(newItem)
-                context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
-                    .putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
-                name = ""; server = ""; username = ""; password = ""; passwordVisible = false; mac = ""
-                editingSubscriptionKey = null
-                message = "Abonnement enregistré sur cet appareil."
+                val newItem = SavedSubscription(name.trim(), type, server.trim(), username, password, mac.trim().uppercase())
+                val updatedSubscriptions = subscriptions.filterNot {
+                    subscriptionKey(it) == editingSubscriptionKey || subscriptionKey(it) == subscriptionKey(newItem)
+                } + newItem
+                if (!saveSubscriptions(context, updatedSubscriptions)) {
+                    message = "Échec de l'enregistrement sécurisé. L'abonnement précédent est conservé."
+                } else {
+                    subscriptions = updatedSubscriptions
+                    activeServer = server.trim()
+                    activeSubscriptionKey = subscriptionKey(newItem)
+                    val activated = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
+                        .putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).commit()
+                    if (activated) {
+                        name = ""; server = ""; username = ""; password = ""; passwordVisible = false; mac = ""
+                        editingSubscriptionKey = null
+                        message = "Abonnement enregistré et activé sur cet appareil."
+                    } else {
+                        message = "Abonnement enregistré, mais l'activation n'a pas été confirmée."
+                    }
+                }
             }
         }, colors = ButtonDefaults.buttonColors(containerColor = SettingsBlue, contentColor = Color(0xFF252B3A))) {
             Text(if (editingSubscriptionKey == null) "ENREGISTRER" else "ENREGISTRER LES MODIFICATIONS")
@@ -795,15 +815,22 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                             require(validateSubscriptionFields(item.type, item.name, item.server, item.username, item.password, item.mac) == null) {
                                                 "Abonnement reçu mais validation locale refusée."
                                             }
-                                            subscriptions = subscriptions.filterNot { subscriptionKey(it) == subscriptionKey(item) } + item
-                                            saveSubscriptions(context, subscriptions)
+                                            val updatedSubscriptions = subscriptions.filterNot {
+                                                subscriptionKey(it) == subscriptionKey(item)
+                                            } + item
+                                            check(saveSubscriptions(context, updatedSubscriptions)) {
+                                                "Le QR a été reçu, mais l'enregistrement sécurisé a échoué."
+                                            }
+                                            subscriptions = updatedSubscriptions
                                             activeServer = item.server
                                             activeSubscriptionKey = subscriptionKey(item)
-                                            context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
+                                            check(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
                                                 .putString("active_server", activeServer)
-                                                .putString("active_subscription_key", activeSubscriptionKey).apply()
+                                                .putString("active_subscription_key", activeSubscriptionKey).commit()) {
+                                                "L'abonnement est enregistré, mais son activation n'a pas été confirmée."
+                                            }
                                             qrBitmap = null
-                                            qrMessage = "Abonnement reçu et enregistré : ${item.name}. Le QR a été consommé."
+                                            qrMessage = "Abonnement reçu, enregistré et activé : ${item.name}."
                                             return@launch
                                         }
                                         410 -> error("La session QR a expiré. Générez un nouveau code.")
@@ -1142,7 +1169,7 @@ private fun restoreLiliBackup(context: Context, raw: String): List<SavedSubscrip
         }
     }
 
-    saveSubscriptions(context, restored)
+    check(saveSubscriptions(context, restored)) { "Impossible d'enregistrer les abonnements restaurés." }
     val active = restored.lastOrNull()
     val subscriptionPrefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
     subscriptionPrefs.edit()
@@ -1185,7 +1212,7 @@ private fun loadSubscriptions(context: Context): List<SavedSubscription> {
     } catch (_: Exception) { emptyList() }
 }
 
-private fun saveSubscriptions(context: Context, items: List<SavedSubscription>) {
+private fun saveSubscriptions(context: Context, items: List<SavedSubscription>): Boolean = runCatching {
     val array = JSONArray()
     items.forEach { item ->
         array.put(JSONObject().apply {
@@ -1197,8 +1224,8 @@ private fun saveSubscriptions(context: Context, items: List<SavedSubscription>) 
     context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
         .putString("items_secure", encrypted)
         .remove("items")
-        .apply()
-}
+        .commit()
+}.getOrDefault(false)
 
 
 private fun subscriptionKey(item: SavedSubscription): String = listOf(
