@@ -1,7 +1,6 @@
 package com.lili8k.app
 
 import java.io.BufferedReader
-import java.io.FilterInputStream
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.StringReader
@@ -125,8 +124,7 @@ object M3uImporter {
                     throw IllegalStateException("Le lien renvoie une page Web, pas une playlist M3U.")
                 }
                 return connection.inputStream.use { input ->
-                    val limited = PlaylistLimitInputStream(input, MAX_PLAYLIST_BYTES)
-                    BufferedReader(InputStreamReader(limited, Charsets.UTF_8)).use { reader ->
+                    BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { reader ->
                         parse(reader, currentUrl)
                     }
                 }
@@ -203,33 +201,6 @@ object M3uImporter {
         val baseScheme = baseUrl?.let { runCatching { URL(it).protocol.lowercase() }.getOrNull() }
         if (baseScheme == "https" && scheme != "https") return null
         return resolved.toExternalForm()
-    }
-
-    internal const val MAX_PLAYLIST_BYTES = 128L * 1024L * 1024L
-
-    internal fun isPlaylistSizeAllowed(totalBytes: Long): Boolean =
-        totalBytes in 0L..MAX_PLAYLIST_BYTES
-
-    private class PlaylistLimitInputStream(input: InputStream, private val limit: Long) :
-        FilterInputStream(input) {
-        private var total = 0L
-
-        override fun read(): Int {
-            val value = super.read()
-            if (value >= 0) count(1)
-            return value
-        }
-
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
-            val bytesRead = super.read(buffer, offset, length)
-            if (bytesRead > 0) count(bytesRead)
-            return bytesRead
-        }
-
-        private fun count(bytes: Int) {
-            total += bytes.toLong()
-            if (total > limit) throw IllegalStateException("Playlist trop volumineuse (limite 128 Mo).")
-        }
     }
 
     /** Finds the EXTINF title separator without splitting commas inside quoted attributes. */
