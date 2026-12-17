@@ -149,7 +149,11 @@ export class PairingStore {
         if (!current.expiresAt || Date.now() >= current.expiresAt) return "expired";
         if (!safeEqual(await sha256(String(body?.tvSecret || "")), current.tvSecretHash)) return "invalid";
         if (!current.submitted) return "pending";
-        await txn.deleteAll();
+        await txn.delete("phoneTokenHash");
+        await txn.delete("tvSecretHash");
+        await txn.delete("expiresAt");
+        await txn.delete("submitted");
+        await txn.delete("subscription");
         return "acknowledged";
       });
       if (outcome === "expired") return json({ error: "Session expired" }, 410);
