@@ -23,11 +23,5 @@
     {
       "tag": "v2"
     }
-  ],
-  "exports": {
-    "PairingStore": {
-      "type": "durable-object",
-      "storage": "sqlite"
-    }
-  }
+  ]
 }
