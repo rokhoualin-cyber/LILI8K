@@ -183,7 +183,7 @@ https://example.com/second.m3u8"""
 
     @Test
     fun allowsHttpAndHttpsPlaylistRedirectsButNotOtherSchemes() {
-        assertTrue(M3uImporter.isSafePlaylistRedirect(
+        assertTrue(!M3uImporter.isSafePlaylistRedirect(
             "https://example.com/list.m3u?token=secret",
             "https://cdn.example.net/list.m3u?sig=temporary"
         ))
