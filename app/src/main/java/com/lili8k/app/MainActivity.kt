@@ -319,32 +319,36 @@ private fun LiliCinemaHome(
                 }
                 Spacer(Modifier.height(8.dp))
                 Text("MENU PRINCIPAL", color = Silver.copy(alpha = .65f), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                sections.take(if (showAllSections) sections.size else 8).forEach { (key, label) ->
-                    val active = focusedItem == key
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                            .background(if (active) Color(0xFF173B70) else Color.Transparent)
-                            .border(if (active) 1.5.dp else 1.dp,
-                                if (active) Color(0xFF75B6FF) else Color.Transparent,
-                                RoundedCornerShape(12.dp))
-                            .onFocusChanged { if (it.isFocused) focusedItem = key }
-                            .focusable()
-                            .clickable { onSelectSection(key) }
-                            .padding(horizontal = 10.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(label, color = if (active) Color.White else Silver,
-                            fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1)
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    sections.take(if (showAllSections) sections.size else 8).forEach { (key, label) ->
+                        val active = focusedItem == key
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .background(if (active) Color(0xFF173B70) else Color.Transparent)
+                                .border(if (active) 1.5.dp else 1.dp,
+                                    if (active) Color(0xFF75B6FF) else Color.Transparent,
+                                    RoundedCornerShape(12.dp))
+                                .onFocusChanged { if (it.isFocused) focusedItem = key }
+                                .focusable()
+                                .clickable { onSelectSection(key) }
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(label, color = if (active) Color.White else Silver,
+                                fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1)
+                        }
                     }
+                    Text(
+                        if (showAllSections) "− MENU RÉDUIT" else "+ TOUTES LES RUBRIQUES",
+                        color = BlueGlow, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.fillMaxWidth().clickable { showAllSections = !showAllSections }
+                            .padding(horizontal = 8.dp, vertical = 10.dp)
+                    )
                 }
-                Text(
-                    if (showAllSections) "− MENU RÉDUIT" else "+ TOUTES LES RUBRIQUES",
-                    color = BlueGlow, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.fillMaxWidth().clickable { showAllSections = !showAllSections }
-                        .padding(horizontal = 8.dp, vertical = 10.dp)
-                )
-                Spacer(Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(7.dp).clip(CircleShape)
                         .background(if (networkConnected) Color(0xFF55D69A) else Color(0xFFFFB45C)))
