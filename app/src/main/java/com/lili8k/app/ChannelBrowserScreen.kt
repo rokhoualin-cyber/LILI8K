@@ -2,6 +2,7 @@ package com.lili8k.app
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -247,8 +248,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
     fun playChannelAt(index: Int) {
         val item = channels.getOrNull(index) ?: return
         selectedIndex = index
-        epgPrograms = emptyList()
-        val source = item.browserSource() ?: latestBrowserSubscription(context)
+        epgPrograms = emptyList()        val source = item.browserSource() ?: latestBrowserSubscription(context)
         val raw = item.streamUrl
         if (raw.startsWith("stalker-channel://") || raw.startsWith("stalker-vod://") ||
             raw.startsWith("stalker-series://") || raw.startsWith("xtream-replay://")) {
@@ -497,8 +497,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 }) { Text("RECOMMENCER DEPUIS LE DÉBUT", color = BrowserAccent) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                IconButton(
-                    onClick = { if (selectedIndex > 0) playChannelAt(selectedIndex - 1) },
+                IconButton(                    onClick = { if (selectedIndex > 0) playChannelAt(selectedIndex - 1) },
                     enabled = selectedIndex > 0,
                     modifier = Modifier.size(44.dp).background(Color(0x553A5360), CircleShape)
                         .border(1.dp, Color(0x6688BFB0), CircleShape)
@@ -897,8 +896,7 @@ private fun loadFavoriteUrls(context: Context): Set<String> {
     val prefs = context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE)
     val raw = prefs.getString("urls", "[]") ?: "[]"
     return try {
-        val array = JSONArray(raw)
-        val stored = (0 until array.length())
+        val array = JSONArray(raw)        val stored = (0 until array.length())
             .map { array.optString(it) }
             .filter { it.isNotBlank() }
         // Older versions stored full stream URLs, which can contain provider credentials.
