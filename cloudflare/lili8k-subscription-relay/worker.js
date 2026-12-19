@@ -35,6 +35,36 @@ function safeEqual(a, b) {
   for (let i = 0; i < a.length; i++) mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return mismatch === 0;
 }
+function ensureScheme(raw) {
+  const value = String(raw || "").trim().replace(/^["'<]+|["'>]+$/g, "").trim();
+  return !value || value.includes("://") ? value : "http://" + value;
+}
+function normalizeMac(raw) {
+  const compact = String(raw || "").replace(/[:\\-\\s]/g, "").toUpperCase();
+  if (/^[0-9A-F]{12}$/.test(compact)) return compact.match(/.{2}/g).join(":");
+  return String(raw || "").trim().replace(/-/g, ":").toUpperCase();
+}
+function normalizeSubscription(sub) {
+  const type = String(sub.type || "").toUpperCase();
+  let server = ensureScheme(sub.server);
+  let username = String(sub.username || "").trim();
+  let password = String(sub.password || "");
+  let mac = String(sub.mac || "").trim();
+  if (type === "XTREAM") {
+    try {
+      const parsed = new URL(server);
+      if (!username) username = parsed.searchParams.get("username") || "";
+      if (!password) password = parsed.searchParams.get("password") || "";
+      let path = parsed.pathname.replace(/\\/+$/, "");
+      path = path.replace(/\\/(player_api\\.php|get\\.php|panel_api\\.php|xmltv\\.php|enigma2\\.php|c)$/i, "");
+      server = parsed.origin + path;
+    } catch {}
+  } else if (type === "STALKER") {
+    server = server.replace(/\\/+$/, "");
+    mac = normalizeMac(mac);
+  }
+  return { name: String(sub.name || "").trim(), type, server, username, password, mac: type === "STALKER" ? mac : "" };
+}
 function validSubscription(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const allowed = new Set(["name", "type", "server", "username", "password", "mac"]);
@@ -205,16 +235,9 @@ export default {
       } catch { return html("<h2>Formulaire invalide.</h2>", 400); }
       const phoneToken = String(form.get("token") || "");
       if (!/^[a-f0-9]{64}$/.test(phoneToken)) return html("<h2>Session invalide.</h2>", 403);
-      const subscription = {
-        name: String(form.get("name") || "").trim(),
-        type: String(form.get("type") || "").toUpperCase(),
-        server: String(form.get("server") || "").trim(),
-        username: String(form.get("username") || ""),
-        password: String(form.get("password") || ""),
-        mac: String(form.get("mac") || "").trim().toUpperCase()
-      };
+      const subscription = normalizeSubscription({ name: form.get("name"), type: form.get("type"), server: form.get("server"), username: form.get("username"), password: form.get("password"), mac: form.get("mac") });
       if (!validSubscription(subscription))
-        return html("<h2>Informations invalides.</h2><p>Vérifiez les champs et réessayez.</p>", 400);
+        return html("<h2>Informations invalides.</h2><p>Vérifiez l'adresse, les identifiants Xtream ou l'adresse MAC Stalker, puis réessayez.</p>", 400);
       const id = env.PAIRING.idFromName(phoneToken);
       const result = await env.PAIRING.get(id).fetch("https://pairing.internal/__submit", {
         method: "POST", headers: { "Content-Type": "application/json" },
