@@ -191,7 +191,7 @@ https://example.com/second.m3u8"""
             "https://example.com/list.m3u",
             "https://example.com:443/redirected.m3u"
         ))
-        assertTrue(M3uImporter.isSafePlaylistRedirect(
+        assertTrue(!M3uImporter.isSafePlaylistRedirect(
             "https://example.com/list.m3u",
             "http://cdn.example.net/list.m3u"
         ))
