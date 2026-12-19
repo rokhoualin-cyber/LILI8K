@@ -145,7 +145,7 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String, String?) -
                 diagnostic = null
                 val catalogQuery = when (parsed.area) {
                     SmartArea.FILMS, SmartArea.SERIES -> parsed.normalizedText
-                        .replace(Regex("\\b(je cherche|cherche|je veux|trouve|recherche|films?|movies?|cinema|series?|séries?|افلام|مسلسلات)\\b"), " ")
+                        .replace(Regex("\\b(je cherche|cherche|je veux|trouve|recherche|films?|movies?|cinema|series?|séries?|des|de|d|un|une|le|la|les|the|a|for|افلام|مسلسلات|فيلم|مسلسل|نحب|اريد)\\b"), " ")
                         .replace(Regex("\\s+"), " ").trim()
                     SmartArea.SEARCH -> parsed.query.ifBlank { parsed.normalizedText }
                     else -> ""
