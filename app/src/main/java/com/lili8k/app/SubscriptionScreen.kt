@@ -1234,17 +1234,22 @@ private fun loadSubscriptions(context: Context): List<SavedSubscription> {
     } else {
         prefs.getString("items", "[]") ?: "[]"
     }
-    return try {
-        val array = JSONArray(raw)
-        val items = (0 until array.length()).map { i ->
+    val items = try {
+        val array = parseStoredSubscriptionsJson(raw)
+        (0 until array.length()).map { i ->
             val item = array.getJSONObject(i)
-            SavedSubscription(item.optString("name"), item.optString("type"), item.optString("server"),
-                item.optString("username"), item.optString("password"), item.optString("mac"))
+            SavedSubscription(item.getString("name"), item.getString("type"), item.getString("server"),
+                item.getString("username"), item.getString("password"), item.getString("mac"))
         }
-        // One-time migration: encrypt credentials already stored by older app versions.
-        if (encrypted == null) saveSubscriptions(context, items)
-        items
-    } catch (_: Exception) { emptyList() }
+    } catch (_: Exception) {
+        return emptyList()
+    }
+    // A failed one-time migration must not hide valid legacy subscriptions from the UI.
+    // Keep the old payload intact; the storage warning below explains why it remains unmigrated.
+    if (encrypted == null && prefs.contains("items")) {
+        runCatching { saveSubscriptions(context, items) }
+    }
+    return items
 }
 
 private fun parseStoredSubscriptionsJson(raw: String): JSONArray {
@@ -1262,11 +1267,23 @@ private fun parseStoredSubscriptionsJson(raw: String): JSONArray {
 
 private fun readSubscriptionStorageError(context: Context): String? {
     val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
-    val encrypted = prefs.getString("items_secure", null) ?: return null
-    return runCatching {
-        val raw = SubscriptionVault.decrypt(context, encrypted)
-        parseStoredSubscriptionsJson(raw)
-    }.exceptionOrNull()?.let { it.message ?: "تعذرت قراءة بيانات الاشتراكات المشفرة." }
+    val encrypted = prefs.getString("items_secure", null)
+    if (encrypted != null) {
+        return runCatching {
+            val raw = SubscriptionVault.decrypt(context, encrypted)
+            parseStoredSubscriptionsJson(raw)
+        }.exceptionOrNull()?.let { it.message ?: "تعذرت قراءة بيانات الاشتراكات المشفرة." }
+    }
+
+    // Detect corrupt or unmigrated legacy data instead of silently showing an empty list.
+    val legacy = prefs.getString("items", null) ?: return null
+    val validationError = runCatching { parseStoredSubscriptionsJson(legacy) }.exceptionOrNull()
+    if (validationError != null) {
+        return validationError.message ?: "بيانات الاشتراكات القديمة تالفة؛ لم يتم حذفها."
+    }
+    return if (prefs.contains("items")) {
+        "الاشتراكات القديمة ما زالت غير مشفرة. تحقق من توفر Android Keystore ثم أعد فتح الصفحة؛ البيانات الأصلية محفوظة."
+    } else null
 }
 
 private fun saveSubscriptions(context: Context, items: List<SavedSubscription>) {
