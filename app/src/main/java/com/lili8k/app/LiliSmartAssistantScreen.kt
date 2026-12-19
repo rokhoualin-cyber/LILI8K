@@ -20,7 +20,7 @@ private val SmartText = Color(0xFFF1F5FA)
 private val SmartMuted = Color(0xFFB8C4D4)
 
 @Composable
-fun LiliSmartAssistantScreen(onBack: () -> Unit) {
+fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
     var prompt by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf("Bonjour ! Je suis LILI AI. Posez une question sur vos abonnements, les chaînes, les films, les séries, la lecture ou les réglages.") }
     var intent by remember { mutableStateOf<SmartIntent?>(null) }
@@ -44,6 +44,25 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit) {
                         Text(it.title, color = SmartBlue, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
                         Text(it.explanation, color = SmartText, modifier = Modifier.padding(top = 5.dp))
                         Text("Action conseillée : ${it.suggestedAction}", color = SmartMuted, modifier = Modifier.padding(top = 5.dp))
+                    }
+                    intent?.let { parsed ->
+                        val destination = when (parsed.area) {
+                            SmartArea.SUBSCRIPTIONS, SmartArea.SETTINGS -> "SETTINGS"
+                            SmartArea.LIVE_TV, SmartArea.PLAYER -> "LIVE TV"
+                            SmartArea.FILMS -> "FILMS"
+                            SmartArea.SERIES, SmartArea.CONTINUE -> "SERIES"
+                            else -> null
+                        }
+                        if (destination != null) {
+                            Button(onClick = { onNavigate(destination) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                                Text(when (destination) {
+                                    "SETTINGS" -> "OUVRIR LES ABONNEMENTS ET RÉGLAGES"
+                                    "LIVE TV" -> "OUVRIR LIVE TV"
+                                    "FILMS" -> "OUVRIR LES FILMS"
+                                    else -> "OUVRIR LES SÉRIES"
+                                })
+                            }
+                        }
                     }
                 }
                 item {
