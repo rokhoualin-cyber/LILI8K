@@ -1223,3 +1223,17 @@ internal fun moveBrowserSelection(currentIndex: Int, delta: Int, itemCount: Int)
     if (currentIndex !in 0 until itemCount) return if (delta < 0) itemCount - 1 else 0
     return (currentIndex + delta).coerceIn(0, itemCount - 1)
 }
+
+/** Applies the same category and parental-control rules to home screen rows. */
+internal fun filterHomeSection(
+    channels: List<M3uChannel>,
+    section: String,
+    blockAdult: Boolean
+): List<M3uChannel> {
+    val categoryFiltered = when (section.trim().uppercase()) {
+        "SPORT", "SPORTS" -> channels.filter { isSportContent(it) }
+        "KIDS", "CHILDREN" -> channels.filter { isKidsContent(it) }
+        else -> channels
+    }
+    return filterAdultContent(categoryFiltered, blockAdult)
+}
