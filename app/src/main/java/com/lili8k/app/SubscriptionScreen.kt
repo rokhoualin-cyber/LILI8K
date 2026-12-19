@@ -536,14 +536,16 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     message = ""
                     scope.launch {
                         try {
-                            val result = withContext(Dispatchers.IO) { M3uImporter.downloadAndParse(server.trim(), forceRefresh = true) }
+                            val fixed = normalizeSubscriptionInput(type, server, username, password, mac)
+                            server = fixed.server
+                            val result = withContext(Dispatchers.IO) { M3uImporter.downloadAndParse(fixed.server, forceRefresh = true) }
                             importSummary = result
                             val entryName = name.trim().ifBlank { "Playlist M3U" }
-                            val m3uKey = listOf(type, server.trim().trimEnd('/').lowercase(), "", "").joinToString("|")
+                            val m3uKey = listOf(type, fixed.server.trimEnd('/').lowercase(), "", "").joinToString("|")
                             val existing = subscriptions.filterNot { subscriptionKey(it) == m3uKey || subscriptionKey(it) == editingSubscriptionKey }
-                            subscriptions = existing + SavedSubscription(entryName, type, server.trim(), "", "", "")
+                            subscriptions = existing + SavedSubscription(entryName, type, fixed.server, "", "", "")
                             saveSubscriptions(context, subscriptions)
-                            activeServer = server.trim()
+                            activeServer = fixed.server
                             activeSubscriptionKey = subscriptionKey(subscriptions.last())
                             context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
                                 .putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
@@ -560,24 +562,28 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             ) { Text(if (isImporting) "ANALYSE EN COURS…" else "TÉLÉCHARGER ET ANALYSER M3U") }
         }
         Button(
-            enabled = !isTestingConnection && server.isNotBlank() && (type != "XTREAM" || (username.isNotBlank() && password.isNotBlank())) && (type != "STALKER" || mac.isNotBlank()),
+            enabled = !isTestingConnection && server.isNotBlank() && (type != "XTREAM" || (username.isNotBlank() && password.isNotBlank()) || server.contains("username=", ignoreCase = true)) && (type != "STALKER" || mac.isNotBlank()),
             onClick = {
                 isTestingConnection = true
                 connectionMessage = ""
+                val fixed = normalizeSubscriptionInput(type, server, username, password, mac)
+                server = fixed.server
+                if (type == "XTREAM") { username = fixed.username; password = fixed.password }
+                if (type == "STALKER") mac = fixed.mac
                 scope.launch {
                     try {
                         val result = withContext(Dispatchers.IO) {
                             when (type) {
                                 "XTREAM" -> {
-                                    XtreamImporter.testConnection(XtreamAccount(server.trim(), username.trim(), password))
+                                    XtreamImporter.testConnection(XtreamAccount(fixed.server, fixed.username, fixed.password))
                                     "Connexion Xtream réussie. Identifiants acceptés."
                                 }
                                 "STALKER" -> {
-                                    StalkerImporter.testConnection(StalkerAccount(server.trim(), mac.trim().uppercase()))
+                                    StalkerImporter.testConnection(StalkerAccount(fixed.server, fixed.mac))
                                     "Connexion Stalker réussie. Portail accessible."
                                 }
                                 else -> {
-                                    val parsed = M3uImporter.downloadAndParse(server.trim())
+                                    val parsed = M3uImporter.downloadAndParse(fixed.server)
                                     "Playlist accessible : ${parsed.channels.size} flux détectés."
                                 }
                             }
@@ -596,14 +602,15 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             Text(connectionMessage, color = if (connectionMessage.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsBlue, fontSize = 11.sp)
         }
         Button(onClick = {
-            val validation = validateSubscriptionFields(type, name, server, username, password, mac)
+            val fixed = normalizeSubscriptionInput(type, server, username, password, mac)
+            val validation = validateSubscriptionFields(type, name, fixed.server, fixed.username, fixed.password, fixed.mac)
             if (validation != null) {
                 message = validation
             } else {
-                val newItem = SavedSubscription(name.trim(), type, server.trim(), username.trim(), password, mac.trim().uppercase())
+                val newItem = SavedSubscription(name.trim(), type, fixed.server, fixed.username, fixed.password, fixed.mac)
                 subscriptions = subscriptions.filterNot { subscriptionKey(it) == editingSubscriptionKey || subscriptionKey(it) == subscriptionKey(newItem) } + newItem
                 saveSubscriptions(context, subscriptions)
-                activeServer = server.trim()
+                activeServer = fixed.server
                 activeSubscriptionKey = subscriptionKey(newItem)
                 context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
                     .putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
