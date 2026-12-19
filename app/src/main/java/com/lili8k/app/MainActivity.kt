@@ -149,7 +149,7 @@ private fun LiliHome() {
         }
         val savedIndex = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
             .getInt("background_index", 0)
-        backgroundIndex = savedIndex.mod(if (backgroundImages.isEmpty()) backgrounds.size else backgroundImages.size)
+        backgroundIndex = savedIndex.mod(backgrounds.size)
     }
     LaunchedEffect(Unit) {
         delay(7000)
@@ -158,8 +158,7 @@ private fun LiliHome() {
     LaunchedEffect(backgroundImages) {
         while (true) {
             delay(60_000)
-            val cycleSize = if (backgroundImages.isEmpty()) backgrounds.size else backgroundImages.size
-            val nextIndex = (backgroundIndex + 1) % cycleSize
+            val nextIndex = (backgroundIndex + 1) % backgrounds.size
             backgroundIndex = nextIndex
             context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
                 .edit().putInt("background_index", nextIndex).apply()
@@ -207,7 +206,7 @@ private fun LiliHome() {
         modifier = Modifier.fillMaxSize()
             .background(Brush.linearGradient(backgrounds[backgroundIndex % backgrounds.size]))
     ) {
-        backgroundImages.getOrNull(backgroundIndex)?.let { artworkUrl ->
+        backgroundImages.getOrNull(if (backgroundImages.isEmpty()) -1 else backgroundIndex % backgroundImages.size)?.let { artworkUrl ->
             AsyncImage(
                 model = artworkUrl,
                 contentDescription = null,
@@ -768,18 +767,13 @@ internal fun lili8kHomeBackgroundImages(): List<String> = emptyList()
 
 /** Color palettes follow the wallpaper catalogue so every saved index remains safe. */
 internal fun lili8kBackgroundPalettes(): List<List<Color>> {
-    // Eight low-contrast cinematic palettes alternate amethyst, emerald and midnight tones.
-    val palettes = listOf(
-        listOf(Color(0xFF100D20), Color(0xFF382653)),
-        listOf(Color(0xFF071B1B), Color(0xFF245247)),
-        listOf(Color(0xFF171126), Color(0xFF49356B)),
-        listOf(Color(0xFF0B2025), Color(0xFF315C54)),
-        listOf(Color(0xFF1C1225), Color(0xFF583A61)),
-        listOf(Color(0xFF0C1B20), Color(0xFF285044)),
-        listOf(Color(0xFF151329), Color(0xFF3D376E)),
-        listOf(Color(0xFF0A2020), Color(0xFF37634F))
-    )
-    return palettes
+    // 60 distinct low-contrast cinematic wallpapers, alternating amethyst and emerald families.
+    return (0 until 60).map { index ->
+        val hue = if (index % 2 == 0) 268f + (index % 15) * 2.4f else 142f + (index % 15) * 1.8f
+        val deep = android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.62f, 0.10f + (index % 4) * 0.012f))
+        val glow = android.graphics.Color.HSVToColor(floatArrayOf(hue + 8f, 0.52f, 0.24f + (index % 5) * 0.018f))
+        listOf(Color(deep), Color(glow), Color(0xFF07111B))
+    }
 }
 
 
