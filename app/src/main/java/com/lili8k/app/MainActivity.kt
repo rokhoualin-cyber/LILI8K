@@ -726,12 +726,14 @@ internal fun lili8kHomeBackgroundImages(): List<String> = emptyList()
 
 /** Color palettes follow the wallpaper catalogue so every saved index remains safe. */
 internal fun lili8kBackgroundPalettes(): List<List<Color>> {
-    // 60 distinct low-contrast cinematic wallpapers, alternating amethyst and emerald families.
+    // 60 cinematic palettes: midnight blue, electric cyan, violet, teal and aurora tones.
+    val families = listOf(214f, 190f, 263f, 174f, 228f, 285f, 202f, 155f)
     return (0 until 60).map { index ->
-        val hue = if (index % 2 == 0) 268f + (index % 15) * 2.4f else 142f + (index % 15) * 1.8f
-        val deep = android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.62f, 0.10f + (index % 4) * 0.012f))
-        val glow = android.graphics.Color.HSVToColor(floatArrayOf(hue + 8f, 0.52f, 0.24f + (index % 5) * 0.018f))
-        listOf(Color(deep), Color(glow), Color(0xFF07111B))
+        val hue = families[index % families.size] + ((index / families.size) % 5) * 4.5f
+        val deep = android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.72f, 0.075f + (index % 4) * 0.012f))
+        val glow = android.graphics.Color.HSVToColor(floatArrayOf(hue + 18f, 0.78f, 0.22f + (index % 5) * 0.025f))
+        val accent = android.graphics.Color.HSVToColor(floatArrayOf(hue + 42f, 0.62f, 0.16f))
+        listOf(Color(deep), Color(glow), Color(accent), Color(0xFF050A16))
     }
 }
 
