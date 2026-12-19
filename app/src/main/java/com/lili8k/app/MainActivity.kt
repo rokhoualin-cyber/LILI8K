@@ -82,8 +82,8 @@ import java.util.Date
 import java.util.Locale
 
 private val Night = Color(0xFF07101F)
-private val RoyalBlue = Color(0xFF2864D8)
-private val BlueGlow = Color(0xFF4B8DFF)
+private val RoyalBlue = Color(0xFF7652C8)
+private val BlueGlow = Color(0xFF9A7BFF)
 private val Silver = Color(0xFFC7D0DC)
 private val SoftWhite = Color(0xFFF1F5FA)
 
@@ -149,17 +149,17 @@ private fun LiliHome() {
         }
         val savedIndex = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
             .getInt("background_index", 0)
-        backgroundIndex = if (backgroundImages.isEmpty()) 0 else savedIndex.mod(backgroundImages.size)
+        backgroundIndex = savedIndex.mod(if (backgroundImages.isEmpty()) backgrounds.size else backgroundImages.size)
     }
     LaunchedEffect(Unit) {
         delay(7000)
         intro = false
     }
     LaunchedEffect(backgroundImages) {
-        if (backgroundImages.isEmpty()) return@LaunchedEffect
         while (true) {
             delay(60_000)
-            val nextIndex = (backgroundIndex + 1) % backgroundImages.size
+            val cycleSize = if (backgroundImages.isEmpty()) backgrounds.size else backgroundImages.size
+            val nextIndex = (backgroundIndex + 1) % cycleSize
             backgroundIndex = nextIndex
             context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
                 .edit().putInt("background_index", nextIndex).apply()
@@ -320,15 +320,15 @@ private fun LiliCinemaHome(
     )
     Box(Modifier.fillMaxSize().background(Color(0xFF06142B))) {
         Box(Modifier.fillMaxSize().background(
-            Brush.linearGradient(listOf(Color(0xFF07152D), Color(0xFF123D78), Color(0xFF08162D), Color(0xFF101D39)))
+            Brush.linearGradient(listOf(Color(0xFF100D20), Color(0xFF30204D), Color(0xFF102A2B), Color(0xFF071B22)))
         ))
         Box(Modifier.fillMaxWidth().fillMaxHeight(.58f).align(Alignment.TopEnd)
             .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x553E8FFF), Color(0x223F6CA8)))))
         Row(Modifier.fillMaxSize().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             Column(
                 Modifier.width(188.dp).fillMaxHeight()
-                    .background(Color(0xD9091A34), RoundedCornerShape(25.dp))
-                    .border(1.dp, Color(0x5576AFFF), RoundedCornerShape(25.dp))
+                    .background(Color(0xE6101728), RoundedCornerShape(25.dp))
+                    .border(1.dp, Color(0x668E79C9), RoundedCornerShape(25.dp))
                     .padding(horizontal = 13.dp, vertical = 15.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
@@ -352,7 +352,7 @@ private fun LiliCinemaHome(
                         val active = focusedItem == key
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
-                                .background(if (active) Brush.horizontalGradient(listOf(Color(0xFF245DA9), Color(0xFF17345F))) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
+                                .background(if (active) Brush.horizontalGradient(listOf(Color(0xFF6848A8), Color(0xFF244A45))) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
                                 .border(if (active) 1.5.dp else 1.dp,
                                     if (active) Color(0xFFFFD982) else Color.Transparent, RoundedCornerShape(13.dp))
                                 .drawBehind {
@@ -404,7 +404,7 @@ private fun LiliCinemaHome(
 
                 Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Box(Modifier.weight(1.75f).fillMaxHeight().clip(RoundedCornerShape(28.dp))
-                        .background(Brush.linearGradient(listOf(Color(0xFF1C5BAA), Color(0xFF183B70), Color(0xFF172444), Color(0xFF382B59))))
+                        .background(Brush.linearGradient(listOf(Color(0xFF563B83), Color(0xFF264C50), Color(0xFF172B38), Color(0xFF39264E))))
                         .border(1.dp, Color(0x88A8CEFF), RoundedCornerShape(28.dp))
                         .clickable { onSelectSection("FILMS") }) {
                         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
@@ -434,7 +434,7 @@ private fun LiliCinemaHome(
 
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1.15f).fillMaxWidth().clip(RoundedCornerShape(25.dp))
-                            .background(Brush.linearGradient(listOf(Color(0xFF255FA6), Color(0xFF132F59))))
+                            .background(Brush.linearGradient(listOf(Color(0xFF63469B), Color(0xFF1E4546))))
                             .border(1.dp, Color(0x887FB8FF), RoundedCornerShape(25.dp))
                             .clickable { onSelectSection("LILI AI") }.padding(20.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -449,7 +449,7 @@ private fun LiliCinemaHome(
                                 fontSize = 10.sp, fontWeight = FontWeight.Black)
                         }
                         Column(Modifier.weight(.85f).fillMaxWidth().clip(RoundedCornerShape(25.dp))
-                            .background(Color(0xCC102746))
+                            .background(Color(0xCC152B2D))
                             .border(1.dp, Color(0x557FB8FF), RoundedCornerShape(25.dp))
                             .clickable { onSelectSection("LIVE TV") }.padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -768,12 +768,18 @@ internal fun lili8kHomeBackgroundImages(): List<String> = emptyList()
 
 /** Color palettes follow the wallpaper catalogue so every saved index remains safe. */
 internal fun lili8kBackgroundPalettes(): List<List<Color>> {
-    return (0 until 8).map { index ->
-        val shift = (index % 5) * 2
-        val deep = android.graphics.Color.HSVToColor(floatArrayOf(218f + shift, 0.76f, 0.12f + shift / 100f))
-        val glow = android.graphics.Color.HSVToColor(floatArrayOf(211f + shift, 0.62f, 0.28f + shift / 100f))
-        listOf(Color(deep), Color(glow))
-    }
+    // Eight low-contrast cinematic palettes alternate amethyst, emerald and midnight tones.
+    val palettes = listOf(
+        listOf(Color(0xFF100D20), Color(0xFF382653)),
+        listOf(Color(0xFF071B1B), Color(0xFF245247)),
+        listOf(Color(0xFF171126), Color(0xFF49356B)),
+        listOf(Color(0xFF0B2025), Color(0xFF315C54)),
+        listOf(Color(0xFF1C1225), Color(0xFF583A61)),
+        listOf(Color(0xFF0C1B20), Color(0xFF285044)),
+        listOf(Color(0xFF151329), Color(0xFF3D376E)),
+        listOf(Color(0xFF0A2020), Color(0xFF37634F))
+    )
+    return palettes
 }
 
 
