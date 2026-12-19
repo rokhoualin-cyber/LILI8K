@@ -108,6 +108,7 @@ private fun LiliHome() {
     }
     val sections = listOf("HOME", "LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY")
     var selected by remember { mutableStateOf("HOME") }
+    var pendingBrowserQuery by remember { mutableStateOf<String?>(null) }
     var selectedPlatform by remember { mutableStateOf<String?>(null) }
     var showExitConfirmation by remember { mutableStateOf(false) }
     var intro by remember { mutableStateOf(true) }
@@ -237,7 +238,10 @@ private fun LiliHome() {
         } else if (selected == "ISLAM") {
             IslamicCenterScreen(onBack = { selected = "HOME" })
         } else if (selected == "LILI AI") {
-            LiliSmartAssistantScreen(onBack = { selected = "HOME" }, onNavigate = { destination -> selected = destination })
+            LiliSmartAssistantScreen(onBack = { selected = "HOME" }, onNavigate = { destination, contentQuery ->
+                pendingBrowserQuery = contentQuery
+                selected = destination
+            })
         } else if (selected == "SETTINGS") {
             SubscriptionScreen(onBack = { selected = "HOME" })
         } else if (selected == "SPORT") {
@@ -251,7 +255,10 @@ private fun LiliHome() {
                 sportOnly = selected == "DOCUMENTAIRES SPORT"
             )
         } else if (selected in listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "REPLAY")) {
-            ChannelBrowserScreen(section = selected, onBack = { selected = "HOME" })
+            ChannelBrowserScreen(section = selected, initialQuery = pendingBrowserQuery.orEmpty(), onBack = {
+                pendingBrowserQuery = null
+                selected = "HOME"
+            })
         } else {
             LiliCinemaHome(
                 currentTime = currentTime,
