@@ -62,7 +62,10 @@ object LiliSmartEngine {
         val lower = message.lowercase(Locale.ROOT)
         return when {
             code == 401 || code == 403 -> SmartDiagnostic("Accès refusé", "Le serveur a refusé la demande. Vérifiez les identifiants, les droits du compte et l'URL du portail.", "Revérifier les informations du compte puis réessayer.", false)
+            code == 407 -> SmartDiagnostic("Authentification proxy requise", "Le réseau intermédiaire demande une authentification proxy. Ce refus ne confirme pas l'expiration de l'abonnement.", "Vérifier les paramètres proxy ou essayer un autre réseau.", false)
             code == 404 -> SmartDiagnostic("Adresse introuvable", "Le chemin demandé n'existe pas sur le serveur ou l'adresse du portail est incomplète.", "Vérifier l'adresse du serveur et le chemin de la playlist.", false)
+            code == 408 -> SmartDiagnostic("Délai HTTP dépassé", "Le serveur ou un intermédiaire n'a pas répondu dans le délai prévu.", "Vérifier le réseau puis réessayer avec un délai plus long.", true)
+            code == 425 -> SmartDiagnostic("Demande temporairement trop précoce", "Le serveur demande de patienter avant de traiter cette requête.", "Attendre quelques instants puis réessayer.", true)
             code == 429 -> SmartDiagnostic("Trop de demandes", "Le serveur limite temporairement les connexions.", "Attendre un peu puis réessayer avec moins de requêtes simultanées.", true)
             code == 500 || code == 502 || code == 503 || code == 504 -> SmartDiagnostic("Serveur momentanément indisponible", "Le serveur distant rencontre une erreur (${code}). Cela ne prouve pas que l'abonnement est expiré.", "Réessayer plus tard et tester la connexion au portail.", true)
             lower.contains("unknownhost") || lower.contains("dns") || lower.contains("resolve host") -> SmartDiagnostic("Serveur introuvable", "Le nom de domaine ne peut pas être résolu. Vérifiez Internet, le DNS et le nom d'hôte.", "Tester un autre réseau ou un DNS fonctionnel, puis réessayer.", true)
