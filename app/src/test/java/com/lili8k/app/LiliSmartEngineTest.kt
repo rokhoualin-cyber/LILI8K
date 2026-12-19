@@ -14,6 +14,16 @@ class LiliSmartEngineTest {
         assertEquals(SmartArea.PLAYER, LiliSmartEngine.understand("Le lecteur coupe pendant la lecture").area)
     }
 
+    @Test fun understandsAlgerianArabicSportAndKidsRequests() {
+        assertEquals(SmartArea.SPORT, LiliSmartEngine.understand("وريني قنوات الرياضة").area)
+        assertEquals(SmartArea.KIDS, LiliSmartEngine.understand("افتح قسم الأطفال").area)
+    }
+
+    @Test fun understandsIslamAndWorldRequests() {
+        assertEquals(SmartArea.ISLAM, LiliSmartEngine.understand("أريد القرآن والصلاة").area)
+        assertEquals(SmartArea.WORLD, LiliSmartEngine.understand("افتح قنوات مجانية").area)
+    }
+
     @Test fun diagnosesTemporaryServerErrorsAsRetryable() {
         val diagnostic = LiliSmartEngine.diagnoseNetworkError(503)
         assertTrue(diagnostic.retryable)
