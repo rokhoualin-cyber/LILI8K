@@ -57,15 +57,19 @@ private val BrowserAccent = Color(0xFF9A7BFF)
 
 private fun sectionPhoto(section: String): String = when (section.uppercase()) {
     "LIVE TV", "TV LIVE", "LIVE" ->
-        "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&fm=jpg&q=90&w=3840"
+        "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&fm=jpg&q=90&w=2560"
     "FILMS", "FILM" ->
-        "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&fm=jpg&q=90&w=3840"
+        "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&fm=jpg&q=90&w=2560"
     "SERIES", "SERIE" ->
-        "https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?auto=format&fit=crop&fm=jpg&q=90&w=3840"
-    "KIDS" -> "https://images.unsplash.com/photo-1751256088683-f97151341fe9?auto=format&fit=crop&fm=jpg&q=90&w=3840"
-    "SPORT" -> "https://images.unsplash.com/photo-1786892898954-190756624b5c?auto=format&fit=crop&fm=jpg&q=90&w=3840"
-    "REPLAY" -> "https://images.unsplash.com/photo-1755445477650-a362f70cc718?auto=format&fit=crop&fm=jpg&q=90&w=3840"
-    else -> "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&fm=jpg&q=90&w=3840"
+        "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&fm=jpg&q=90&w=2560"
+    "KIDS" ->
+        "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&fm=jpg&q=90&w=2560"
+    "SPORT" ->
+        "https://images.unsplash.com/photo-146%2F149?auto=format&fit=crop&fm=jpg&q=90&w=2560"
+    "REPLAY" ->
+        "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&fm=jpg&q=90&w=2560"
+    else ->
+        "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&fm=jpg&q=90&w=2560"
 }
 
 private fun sectionBackground(section: String): List<Color> = when (section.uppercase()) {
@@ -339,10 +343,16 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
     )
     Column(
         Modifier.fillMaxSize()
-            .background(Brush.linearGradient(
-                colors = animatedColors,
-                start = androidx.compose.ui.geometry.Offset(wave * 900f, 0f),
-                end = androidx.compose.ui.geometry.Offset(900f - wave * 500f, 700f)
+            .paint(
+                painter = rememberAsyncImagePainter(model = sectionPhoto(section)),
+                contentScale = ContentScale.Crop
+            )
+            .background(Brush.verticalGradient(
+                colors = listOf(
+                    Color(0xC9081428),
+                    Color(0xA9081A32),
+                    Color(0xE6081020)
+                )
             ))
             .padding(16.dp)
             .focusRequester(browserFocusRequester)
