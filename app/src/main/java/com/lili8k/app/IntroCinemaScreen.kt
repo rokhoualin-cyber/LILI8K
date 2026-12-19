@@ -50,7 +50,7 @@ fun IntroCinemaScreen() {
     Box(
         Modifier.fillMaxSize().background(
             Brush.radialGradient(
-                colors = listOf(Color(0xFF17243A), Color(0xFF080D18), Color(0xFF03050A)),
+                colors = listOf(Color(0xFF102C48), Color(0xFF080F20), Color(0xFF030711)),
                 radius = 1200f
             )
         ),
@@ -60,7 +60,7 @@ fun IntroCinemaScreen() {
             val c = Offset(size.width / 2f, size.height * 0.43f)
             drawCircle(
                 Brush.radialGradient(
-                    listOf(Color(0x44E6BC70).copy(alpha = shimmer), Color.Transparent),
+                    listOf(Color(0x5542D9F5).copy(alpha = shimmer), Color.Transparent),
                     center = c,
                     radius = size.minDimension * 0.48f
                 ),
@@ -70,12 +70,12 @@ fun IntroCinemaScreen() {
             for (i in 0 until 70) {
                 val x = ((i * 97 + 31) % 997) / 997f * size.width
                 val y = ((i * 173 + 17) % 991) / 991f * size.height
-                drawCircle(Color(0xFFFFE8B7).copy(alpha = if (i % 4 == 0) shimmer else 0.28f),
+                drawCircle(Color(0xFFDDF8FF).copy(alpha = if (i % 4 == 0) shimmer else 0.28f),
                     radius = if (i % 7 == 0) 1.8f else 0.8f, center = Offset(x, y))
             }
-            drawCircle(Color(0x55D9AE62), size.minDimension * 0.25f, c,
+            drawCircle(Color(0x5542D9F5), size.minDimension * 0.25f, c,
                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.4f))
-            drawCircle(Color(0x33D9AE62), size.minDimension * 0.31f, c,
+            drawCircle(Color(0x33A98BFF), size.minDimension * 0.31f, c,
                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.8f))
         }
         Column(
@@ -88,10 +88,10 @@ fun IntroCinemaScreen() {
                 modifier = Modifier.size(142.dp)
             )
             Spacer(Modifier.height(20.dp))
-            Text("LILI8K", color = Color(0xFFFFE7B5), fontSize = 38.sp,
+            Text("LILI8K", color = Color(0xFFEAF8FF), fontSize = 38.sp,
                 fontWeight = FontWeight.Black, letterSpacing = 8.sp)
             Spacer(Modifier.height(11.dp))
-            Text("SMART ENTERTAINMENT", color = Color(0xFFD9AE62),
+            Text("SMART ENTERTAINMENT", color = Color(0xFF42D9F5),
                 fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
             Spacer(Modifier.height(14.dp))
             Text(welcomeLine, color = Color(0xFFE7EAF0),
