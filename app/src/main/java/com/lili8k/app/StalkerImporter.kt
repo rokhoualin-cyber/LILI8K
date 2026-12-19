@@ -82,7 +82,7 @@ object StalkerImporter {
     ): List<M3uChannel> {
         val result = mutableListOf<M3uChannel>()
         var page = 1
-        var expectedPages = 1
+        var expectedPages = Int.MAX_VALUE
         val seenPages = mutableSetOf<String>()
         while (page <= expectedPages) {
             val root = requestJson(
@@ -95,7 +95,7 @@ object StalkerImporter {
             if (page == 1) {
                 val totalItems = js.optInt("total_items", 0)
                 val pageSize = js.optInt("max_page_items", data.length()).coerceAtLeast(1)
-                if (totalItems > 0) expectedPages = calculateStalkerPageCount(totalItems, pageSize)
+                expectedPages = if (totalItems > 0) calculateStalkerPageCount(totalItems, pageSize) else Int.MAX_VALUE
             }
             if (data.length() == 0) break
             // Some portals ignore the page parameter and return page 1 repeatedly.
@@ -103,7 +103,7 @@ object StalkerImporter {
             val pageIdentity = stalkerPageIdentity((0 until data.length()).map { index ->
                 val item = data.optJSONObject(index)
                 item?.optString("id").orEmpty().ifBlank {
-                    item?.optString("cmd").orEmpty().ifBlank { item?.optString("name").orEmpty() }
+                    item?.optString("cmd").orEmpty().ifBlank { item?.optString("name").orEmpty().ifBlank { item?.toString().orEmpty() } }
                 }
             })
             if (isRepeatedStalkerPage(page, pageIdentity, seenPages)) break
