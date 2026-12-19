@@ -227,7 +227,9 @@ private fun LiliHome() {
             DocumentaryScreen(onBack = { selected = "HOME" })
         } else if (selected == "ISLAM") {
             IslamicCenterScreen(onBack = { selected = "HOME" })
-        } else if (selected == "LILI AI") {\n            LiliSmartAssistantScreen(onBack = { selected = "HOME" })\n        } else if (selected == "SETTINGS") {
+        } else if (selected == "LILI AI") {
+            LiliSmartAssistantScreen(onBack = { selected = "HOME" })
+        } else if (selected == "SETTINGS") {
             SubscriptionScreen(onBack = { selected = "HOME" })
         } else if (selected == "SPORT") {
             SportCenterScreen(
