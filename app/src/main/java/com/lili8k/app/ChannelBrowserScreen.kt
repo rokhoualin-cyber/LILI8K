@@ -248,7 +248,8 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
     fun playChannelAt(index: Int) {
         val item = channels.getOrNull(index) ?: return
         selectedIndex = index
-        epgPrograms = emptyList()        val source = item.browserSource() ?: latestBrowserSubscription(context)
+        epgPrograms = emptyList()
+        val source = item.browserSource() ?: latestBrowserSubscription(context)
         val raw = item.streamUrl
         if (raw.startsWith("stalker-channel://") || raw.startsWith("stalker-vod://") ||
             raw.startsWith("stalker-series://") || raw.startsWith("xtream-replay://")) {
@@ -896,7 +897,8 @@ private fun loadFavoriteUrls(context: Context): Set<String> {
     val prefs = context.getSharedPreferences("lili8k_favorites", Context.MODE_PRIVATE)
     val raw = prefs.getString("urls", "[]") ?: "[]"
     return try {
-        val array = JSONArray(raw)        val stored = (0 until array.length())
+        val array = JSONArray(raw)
+        val stored = (0 until array.length())
             .map { array.optString(it) }
             .filter { it.isNotBlank() }
         // Older versions stored full stream URLs, which can contain provider credentials.
