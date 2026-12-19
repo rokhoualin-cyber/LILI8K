@@ -11,6 +11,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,6 +55,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -285,6 +294,13 @@ private fun LiliCinemaHome(
 ) {
     var focusedItem by remember { mutableStateOf("LIVE TV") }
     var showAllSections by remember { mutableStateOf(false) }
+    val focusTransition = rememberInfiniteTransition(label = "lili-gold-focus")
+    val goldRotation by focusTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(animation = tween(2200, easing = LinearEasing)),
+        label = "gold-focus-rotation"
+    )
     val platforms = listOf("NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV", "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE", "OSN+", "CANAL+")
     val sections = listOf(
         "LIVE TV" to "DIRECT", "FILMS" to "CINÉMA", "SERIES" to "SÉRIES",
@@ -331,6 +347,19 @@ private fun LiliCinemaHome(
                                 .border(if (active) 1.5.dp else 1.dp,
                                     if (active) Color(0xFF75B6FF) else Color.Transparent,
                                     RoundedCornerShape(12.dp))
+                                .drawBehind {
+                                    if (active) {
+                                        rotate(goldRotation) {
+                                            drawRoundRect(
+                                                brush = Brush.sweepGradient(
+                                                    listOf(Color.Transparent, Color(0xFFFFD76A), Color(0xFFFFF1B8), Color(0xFFD39A32), Color.Transparent)
+                                                ),
+                                                style = Stroke(width = 3.dp.toPx()),
+                                                cornerRadius = CornerRadius(12.dp.toPx())
+                                            )
+                                        }
+                                    }
+                                }
                                 .onFocusChanged { if (it.isFocused) focusedItem = key }
                                 .focusable()
                                 .clickable { onSelectSection(key) }
