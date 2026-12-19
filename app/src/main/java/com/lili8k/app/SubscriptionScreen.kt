@@ -207,11 +207,13 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var editingSubscriptionKey by remember { mutableStateOf<String?>(null) }
     var pendingDeleteSubscription by remember { mutableStateOf<SavedSubscription?>(null) }
     var subscriptions by remember { mutableStateOf(loadSubscriptions(context)) }
+    var subscriptionStorageError by remember { mutableStateOf(readSubscriptionStorageError(context)) }
     var activeServer by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_server", "").orEmpty()) }
     var activeSubscriptionKey by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_subscription_key", "").orEmpty()) }
     var isImporting by remember { mutableStateOf(false) }
     var isTestingConnection by remember { mutableStateOf(false) }
     var connectionMessage by remember { mutableStateOf("") }
+    var connectionDiagnostic by remember { mutableStateOf<SmartDiagnostic?>(null) }
     var importSummary by remember { mutableStateOf<M3uImportResult?>(null) }
     var parentalPin by remember { mutableStateOf("") }
     var parentalNewPin by remember { mutableStateOf("") }
@@ -418,8 +420,15 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 TextButton(onClick = {
                     val wasActive = activeSubscriptionKey == subscriptionKey(target) ||
                         (activeSubscriptionKey.isBlank() && activeServer == target.server)
-                    subscriptions = subscriptions.filterNot { it == target }
-                    saveSubscriptions(context, subscriptions)
+                    val updatedSubscriptions = subscriptions.filterNot { it == target }
+                    try {
+                        saveSubscriptions(context, updatedSubscriptions)
+                    } catch (error: Exception) {
+                        message = "Suppression bloquée pour protéger les données : ${error.message ?: "erreur de lecture"}"
+                        pendingDeleteSubscription = null
+                        return@TextButton
+                    }
+                    subscriptions = updatedSubscriptions
                     if (wasActive) {
                         val fallback = subscriptions.lastOrNull()
                         activeServer = fallback?.server.orEmpty()
@@ -510,6 +519,9 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 SettingsSectionHeader(settingsCopy(language, "GESTION DES ABONNEMENTS"), SettingsRoyalBlue, large = true)
+        if (subscriptionStorageError != null) {
+            Text("PROTECTION DES DONNÉES : $subscriptionStorageError Aucune modification ne sera enregistrée afin de préserver les données existantes. Restaurez une sauvegarde ou récupérez la clé d'origine.", color = Color(0xFFC83D52), fontSize = 12.sp)
+        }
         Text(settingsCopy(language, "Ajoutez une source IPTV que vous êtes autorisé à utiliser."), color = SettingsWhite.copy(alpha = .7f), fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("M3U", "M3U8", "XTREAM", "STALKER").forEach { option ->
@@ -538,21 +550,34 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         try {
                             val fixed = normalizeSubscriptionInput(type, server, username, password, mac)
                             server = fixed.server
-                            val result = withContext(Dispatchers.IO) { M3uImporter.downloadAndParse(fixed.server, forceRefresh = true) }
-                            importSummary = result
                             val entryName = name.trim().ifBlank { "Playlist M3U" }
-                            val m3uKey = listOf(type, fixed.server.trimEnd('/').lowercase(), "", "").joinToString("|")
-                            val existing = subscriptions.filterNot { subscriptionKey(it) == m3uKey || subscriptionKey(it) == editingSubscriptionKey }
-                            subscriptions = existing + SavedSubscription(entryName, type, fixed.server, "", "", "")
-                            saveSubscriptions(context, subscriptions)
+                            val newSource = SavedSubscription(entryName, type, fixed.server, "", "", "")
+                            val existing = subscriptions.filterNot {
+                                subscriptionKey(it) == subscriptionKey(newSource) ||
+                                    (editingSubscriptionKey != null && subscriptionKey(it) == editingSubscriptionKey)
+                            }
+                            val updated = existing + newSource
+                            // Save the source first: temporary provider/network failures must not lose the URL.
+                            saveSubscriptions(context, updated)
+                            subscriptions = updated
                             activeServer = fixed.server
-                            activeSubscriptionKey = subscriptionKey(subscriptions.last())
+                            activeSubscriptionKey = subscriptionKey(newSource)
                             context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
                                 .putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
                             editingSubscriptionKey = null
-                            message = "Import réussi : ${result.channels.size} flux analysés."
+                            val result = withContext(Dispatchers.IO) { M3uImporter.downloadAndParse(fixed.server, forceRefresh = true) }
+                            importSummary = result
+                            message = "Source M3U enregistrée. Analyse réussie : ${result.channels.size} flux."
                         } catch (error: Exception) {
-                            message = "Échec de l'import : ${error.message ?: "erreur inconnue"}"
+                            val sourceAlreadySaved = subscriptions.any {
+                                it.type.equals(type, ignoreCase = true) &&
+                                    it.server.trim().trimEnd('/').equals(server.trim().trimEnd('/'), ignoreCase = true)
+                            }
+                            message = if (sourceAlreadySaved) {
+                                "Source enregistrée, mais l'analyse a échoué : ${error.message ?: "erreur inconnue"}"
+                            } else {
+                                "Échec de l'enregistrement : ${error.message ?: "erreur inconnue"}"
+                            }
                         } finally {
                             isImporting = false
                         }
@@ -566,6 +591,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             onClick = {
                 isTestingConnection = true
                 connectionMessage = ""
+                connectionDiagnostic = null
                 val fixed = normalizeSubscriptionInput(type, server, username, password, mac)
                 server = fixed.server
                 if (type == "XTREAM") { username = fixed.username; password = fixed.password }
@@ -590,7 +616,10 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         }
                         connectionMessage = result
                     } catch (error: Exception) {
-                        connectionMessage = "Échec du test : ${error.message ?: "serveur inaccessible"}"
+                        val detail = error.message ?: "serveur inaccessible"
+                        connectionMessage = "Échec du test : $detail"
+                        val httpCode = Regex("\\b(401|403|404|408|425|429|500|502|503|504)\\b").find(detail)?.value?.toIntOrNull()
+                        connectionDiagnostic = LiliSmartEngine.diagnoseNetworkError(httpCode, detail)
                     } finally {
                         isTestingConnection = false
                     }
@@ -600,8 +629,15 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         ) { Text(if (isTestingConnection) "TEST EN COURS…" else "TESTER LA CONNEXION") }
         if (connectionMessage.isNotBlank()) {
             Text(connectionMessage, color = if (connectionMessage.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsBlue, fontSize = 11.sp)
+            connectionDiagnostic?.let { diagnostic ->
+                Column(Modifier.fillMaxWidth().background(Color(0xFFEAF0FA), RoundedCornerShape(10.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("LILI AI • ${diagnostic.title}", color = SettingsRoyalBlue, fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    Text(diagnostic.explanation, color = SettingsWhite, fontSize = 11.sp)
+                    Text(diagnostic.suggestedAction, color = SettingsBlue, fontSize = 11.sp)
+                }
+            }
         }
-        Button(onClick = {
+        Button(enabled = subscriptionStorageError == null, onClick = {
             val fixed = normalizeSubscriptionInput(type, server, username, password, mac)
             val validation = validateSubscriptionFields(type, name, fixed.server, fixed.username, fixed.password, fixed.mac)
             if (validation != null) {
@@ -1194,7 +1230,35 @@ private fun loadSubscriptions(context: Context): List<SavedSubscription> {
     } catch (_: Exception) { emptyList() }
 }
 
+private fun parseStoredSubscriptionsJson(raw: String): JSONArray {
+    val array = JSONArray(raw)
+    for (i in 0 until array.length()) {
+        val item = array.optJSONObject(i)
+            ?: throw IllegalArgumentException("Entrée d'abonnement invalide à la position ${i + 1}.")
+        val fields = listOf("name", "type", "server", "username", "password", "mac")
+        require(fields.all { key -> item.has(key) && !item.isNull(key) && item.opt(key) is String }) {
+            "Champs d'abonnement incomplets ou invalides à la position ${i + 1}."
+        }
+    }
+    return array
+}
+
+private fun readSubscriptionStorageError(context: Context): String? {
+    val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+    val encrypted = prefs.getString("items_secure", null) ?: return null
+    return runCatching {
+        val raw = SubscriptionVault.decrypt(context, encrypted)
+        parseStoredSubscriptionsJson(raw)
+    }.exceptionOrNull()?.let { it.message ?: "تعذرت قراءة بيانات الاشتراكات المشفرة." }
+}
+
 private fun saveSubscriptions(context: Context, items: List<SavedSubscription>) {
+    val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+    // Never replace an existing encrypted payload unless every stored entry is valid.
+    prefs.getString("items_secure", null)?.let { existing ->
+        val existingJson = SubscriptionVault.decrypt(context, existing)
+        parseStoredSubscriptionsJson(existingJson)
+    }
     val array = JSONArray()
     items.forEach { item ->
         array.put(JSONObject().apply {

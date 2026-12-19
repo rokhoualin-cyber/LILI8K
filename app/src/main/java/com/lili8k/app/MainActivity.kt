@@ -11,6 +11,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,6 +55,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -227,6 +236,8 @@ private fun LiliHome() {
             DocumentaryScreen(onBack = { selected = "HOME" })
         } else if (selected == "ISLAM") {
             IslamicCenterScreen(onBack = { selected = "HOME" })
+        } else if (selected == "LILI AI") {
+            LiliSmartAssistantScreen(onBack = { selected = "HOME" }, onNavigate = { destination -> selected = destination })
         } else if (selected == "SETTINGS") {
             SubscriptionScreen(onBack = { selected = "HOME" })
         } else if (selected == "SPORT") {
@@ -281,127 +292,194 @@ private fun LiliCinemaHome(
     onSelectSection: (String) -> Unit,
     onSelectPlatform: (String) -> Unit
 ) {
-    var showSections by remember { mutableStateOf(false) }
+    var focusedItem by remember { mutableStateOf("LIVE TV") }
+    var showAllSections by remember { mutableStateOf(false) }
+    val focusTransition = rememberInfiniteTransition(label = "lili-gold-focus")
+    val goldRotation by focusTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(animation = tween(2200, easing = LinearEasing)),
+        label = "gold-focus-rotation"
+    )
     val platforms = listOf("NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV", "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE", "OSN+", "CANAL+")
     val sections = listOf(
-        "LIVE TV" to "Télévision en direct", "CHAÎNES OUVERTES" to "Chaînes gratuites sans abonnement", "FILMS" to "Films", "SERIES" to "Séries",
-        "SPORT" to "Sport", "REPLAY" to "Replay", "KIDS" to "Enfants & famille",
-        "CINÉMA" to "Découverte du cinéma", "DOCS" to "Documentaires",
-        "CULTURE" to "Culture & connaissances", "LIVRES" to "Livres & bibliothèque",
-        "MUSIQUE" to "Musique & podcasts", "ACTUS" to "Actualités",
-        "JEUX" to "Jeux & quiz", "FAMILLE" to "Espace famille",
-        "ISLAM" to "Espace islamique", "SETTINGS" to "Réglages & abonnements"
+        "LIVE TV" to "DIRECT", "FILMS" to "CINÉMA", "SERIES" to "SÉRIES",
+        "SPORT" to "SPORT", "REPLAY" to "REPLAY", "KIDS" to "ENFANTS",
+        "WORLD" to "LILI WORLD", "ISLAM" to "LILI ISLAMIC",
+        "DOCS" to "DOCUMENTAIRES", "CULTURE" to "CULTURE",
+        "LIVRES" to "LIVRES", "MUSIQUE" to "MUSIQUE",
+        "ACTUS" to "ACTUALITÉS", "JEUX" to "JEUX & QUIZ",
+        "FAMILLE" to "ESPACE FAMILLE", "LILI AI" to "LILI AI",
+        "SETTINGS" to "ABONNEMENTS & RÉGLAGES"
     )
-    Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-            0f to Color(0xB807101F), 0.48f to Color(0x3307101F), 1f to Color(0xA807101F)
+    Box(Modifier.fillMaxSize().background(Color(0xFF07101F))) {
+        Box(Modifier.fillMaxSize().background(Brush.linearGradient(
+            listOf(Color(0xFF07101F), Color(0xFF10264A), Color(0xFF07101F))
         )))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-            0f to Color(0x6607101F), 0.48f to Color.Transparent, 1f to Color(0xD907101F)
-        )))
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = 34.dp, vertical = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Image(painter = painterResource(id = R.drawable.lili8k_logo_mark),
-                    contentDescription = "LILI8K", modifier = Modifier.size(42.dp))
-                Spacer(Modifier.width(9.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    Text("LILI 8K", color = Color(0xFFF0D08A), fontSize = 19.sp,
-                        fontWeight = FontWeight.Black, letterSpacing = 2.2.sp, maxLines = 1)
-                    Text("C I N E M A", color = Color(0xFFD6B36A), fontSize = 6.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, maxLines = 1)
+        Row(Modifier.fillMaxSize().padding(22.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(
+                Modifier.width(174.dp).fillMaxHeight()
+                    .background(Color(0xCC091426), RoundedCornerShape(22.dp))
+                    .border(1.dp, Color(0x334B8DFF), RoundedCornerShape(22.dp))
+                    .padding(horizontal = 12.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(painter = painterResource(id = R.drawable.lili8k_logo_mark),
+                        contentDescription = "LILI8K", modifier = Modifier.size(38.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Column {
+                        Text("LILI 8K", color = Color(0xFFF0D08A), fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                        Text("CINEMA", color = Color(0xFFD6B36A), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    }
                 }
-                Spacer(Modifier.weight(1f))
-                Icon(Icons.Filled.Wifi, contentDescription = "Wi-Fi",
-                    tint = if (networkConnected) Color(0xFF63D6A2) else Silver.copy(alpha = .65f),
-                    modifier = Modifier.size(19.dp))
-                Spacer(Modifier.width(13.dp))
-                Text(currentTime, color = SoftWhite, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.width(14.dp))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                Spacer(Modifier.height(8.dp))
+                Text("MENU PRINCIPAL", color = Silver.copy(alpha = .65f), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    LiliTopNavItem(Icons.Filled.LiveTv, "LIVE", "LIVE TV", onSelectSection)
-                    LiliTopNavItem(Icons.Filled.Movie, "FILMS", "FILMS", onSelectSection)
-                    LiliTopNavItem(Icons.Filled.Tv, "SÉRIES", "SERIES", onSelectSection)
-                    LiliTopNavItem(Icons.Filled.ChildCare, "KIDS", "KIDS", onSelectSection)
-                    LiliTopNavItem(Icons.Filled.SportsSoccer, "SPORT", "SPORT", onSelectSection)
-                    LiliTopNavItem(Icons.Filled.MovieFilter, "LIRI WORLD", "WORLD", onSelectSection)
-                    LiliTopNavItem(Icons.Filled.MenuBook, "LILI ISLAMIC", "ISLAM", onSelectSection)
+                    sections.take(if (showAllSections) sections.size else 8).forEach { (key, label) ->
+                        val active = focusedItem == key
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .background(if (active) Color(0xFF173B70) else Color.Transparent)
+                                .border(if (active) 1.5.dp else 1.dp,
+                                    if (active) Color(0xFF75B6FF) else Color.Transparent,
+                                    RoundedCornerShape(12.dp))
+                                .drawBehind {
+                                    if (active) {
+                                        rotate(goldRotation) {
+                                            drawRoundRect(
+                                                brush = Brush.sweepGradient(
+                                                    listOf(Color.Transparent, Color(0xFFFFD76A), Color(0xFFFFF1B8), Color(0xFFD39A32), Color.Transparent)
+                                                ),
+                                                style = Stroke(width = 3.dp.toPx()),
+                                                cornerRadius = CornerRadius(12.dp.toPx())
+                                            )
+                                        }
+                                    }
+                                }
+                                .onFocusChanged { if (it.isFocused) focusedItem = key }
+                                .focusable()
+                                .clickable { onSelectSection(key) }
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(label, color = if (active) Color.White else Silver,
+                                fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1)
+                        }
+                    }
+                    Text(
+                        if (showAllSections) "− MENU RÉDUIT" else "+ TOUTES LES RUBRIQUES",
+                        color = BlueGlow, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.fillMaxWidth().clickable { showAllSections = !showAllSections }
+                            .padding(horizontal = 8.dp, vertical = 10.dp)
+                    )
                 }
-                Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0x66202D45))
-                    .border(1.dp, SoftWhite.copy(alpha = .25f), CircleShape)
-                    .clickable { showSections = !showSections }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Menu, contentDescription = "Toutes les rubriques",
-                        tint = SoftWhite, modifier = Modifier.size(20.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(7.dp).clip(CircleShape)
+                        .background(if (networkConnected) Color(0xFF55D69A) else Color(0xFFFFB45C)))
+                    Spacer(Modifier.width(7.dp))
+                    Text(if (networkConnected) "EN LIGNE" else "HORS LIGNE",
+                        color = Silver.copy(alpha = .8f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
-                Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0x66202D45))
-                    .border(1.dp, SoftWhite.copy(alpha = .25f), CircleShape)
-                    .clickable { onSelectSection("SETTINGS") }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Settings, contentDescription = "Réglages",
-                        tint = SoftWhite, modifier = Modifier.size(19.dp))
-                }
+                Text(currentTime, color = SoftWhite, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             }
-            Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("VOS PLATEFORMES", color = SoftWhite.copy(alpha = .9f), fontSize = 12.sp,
+
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column {
+                        Text("BON RETOUR SUR", color = Silver.copy(alpha = .75f), fontSize = 9.sp, letterSpacing = 2.sp)
+                        Text("VOTRE UNIVERS LILI8K", color = SoftWhite, fontSize = 16.sp,
+                            fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text("✦  EXPÉRIENCE INTELLIGENTE", color = Color(0xFFF0D08A),
+                        fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                }
+
+                Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Box(
+                        Modifier.weight(1.65f).fillMaxHeight()
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(Brush.linearGradient(listOf(Color(0xFF163D75), Color(0xFF111E38), Color(0xFF351D46))))
+                            .border(1.dp, Color(0x557AB6FF), RoundedCornerShape(24.dp))
+                            .clickable { onSelectSection("FILMS") }
+                            .padding(24.dp)
+                    ) {
+                        Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(.78f),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("LILI ORIGINAL EXPERIENCE", color = Color(0xFFF0D08A),
+                                fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                            Text("LE CINÉMA\nÀ VOTRE RYTHME", color = Color.White,
+                                fontSize = 27.sp, lineHeight = 31.sp, fontWeight = FontWeight.Black)
+                            Text("Films, séries et découvertes réunis dans une interface pensée pour la télécommande.",
+                                color = Color(0xFFD5DFEE), fontSize = 11.sp, lineHeight = 16.sp)
+                            Text("DÉCOUVRIR LES FILMS  ›", color = Color(0xFF9CCAFF),
+                                fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(top = 7.dp))
+                        }
+                        Text("8K", modifier = Modifier.align(Alignment.BottomEnd),
+                            color = Color.White.copy(alpha = .08f), fontSize = 76.sp, fontWeight = FontWeight.Black)
+                    }
+
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(
+                            Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                                .background(Brush.linearGradient(listOf(Color(0xFF173C65), Color(0xFF10213B))))
+                                .border(1.dp, Color(0x6678AFFF), RoundedCornerShape(22.dp))
+                                .clickable { onSelectSection("LILI AI") }.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("✦ LILI AI", color = Color(0xFF9CCAFF), fontSize = 12.sp,
+                                fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                            Text("Votre assistant intelligent", color = SoftWhite, fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold)
+                            Text("Aide aux abonnements, diagnostic réseau et recommandations locales.",
+                                color = Silver, fontSize = 10.sp, lineHeight = 14.sp)
+                            Spacer(Modifier.weight(1f))
+                            Text("PARLER À LILI AI  ›", color = Color(0xFFF0D08A),
+                                fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Column(
+                            Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                                .background(Color(0xFF14243B))
+                                .border(1.dp, Color(0x334B8DFF), RoundedCornerShape(22.dp))
+                                .clickable { onSelectSection("LIVE TV") }.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Text("●  EN DIRECT", color = Color(0xFF70D7AE), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("Vos chaînes TV", color = SoftWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("Accéder rapidement à vos bouquets.", color = Silver, fontSize = 10.sp)
+                            Spacer(Modifier.weight(1f))
+                            Text("OUVRIR LIVE TV  ›", color = Color(0xFF9CCAFF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("VOS PLATEFORMES", color = SoftWhite, fontSize = 10.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(17.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         items(platforms) { platform ->
-                            Box(
-                                Modifier.width(94.dp).height(56.dp)
-                                    .clickable { onSelectPlatform(platform) },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                AsyncImage(
-                                    model = streamingLogoUrl(platform),
-                                    contentDescription = platform,
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.fillMaxWidth().height(48.dp)
-                                )
+                            Box(Modifier.width(88.dp).height(44.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0x55202F48))
+                                .clickable { onSelectPlatform(platform) },
+                                contentAlignment = Alignment.Center) {
+                                AsyncImage(model = streamingLogoUrl(platform), contentDescription = platform,
+                                    contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(36.dp).padding(7.dp))
                             }
                         }
                     }
                 }
-                HomeContentRow(title = "DERNIERS FILMS", subtitle = "", section = "FILMS",
+                HomeContentRow(title = "REPRENDRE & DÉCOUVRIR", subtitle = "Sélection issue de vos catalogues", section = "FILMS",
                     onOpen = { onSelectSection("FILMS") })
-                HomeContentRow(title = "DERNIÈRES SÉRIES", subtitle = "", section = "SERIES",
+                HomeContentRow(title = "NOUVEAUTÉS SÉRIES", subtitle = "", section = "SERIES",
                     onOpen = { onSelectSection("SERIES") })
-            }
-        }
-        if (showSections) {
-            Box(Modifier.fillMaxSize().background(Color(0xAA050B16)).clickable { showSections = false })
-            Column(Modifier.align(Alignment.TopEnd).fillMaxHeight().widthIn(min = 270.dp, max = 390.dp)
-                .background(Color(0xF20C1729), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
-                .border(1.dp, Color(0x664B8DFF), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
-                .padding(20.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("TOUTES LES RUBRIQUES", color = SoftWhite, fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Spacer(Modifier.weight(1f))
-                    Text("✕", color = Silver, fontSize = 20.sp,
-                        modifier = Modifier.clickable { showSections = false }.padding(5.dp))
-                }
-                sections.forEach { (key, label) ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                        .background(Color(0x442D4568)).clickable {
-                            showSections = false
-                            onSelectSection(key)
-                        }.padding(horizontal = 13.dp, vertical = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, color = SoftWhite, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        Spacer(Modifier.weight(1f))
-                        Text("›", color = BlueGlow, fontSize = 20.sp)
-                    }
-                }
             }
         }
     }
