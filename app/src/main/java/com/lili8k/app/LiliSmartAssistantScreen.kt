@@ -129,7 +129,7 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 prompt = ""
             }, modifier = Modifier.weight(1f)) { Text("Analyser") }
             Button(onClick = {
-                val code = Regex("\\b(401|403|404|429|500|502|503|504)\\b").find(prompt)?.value?.toIntOrNull()
+                val code = Regex("\\b(401|403|404|407|408|425|429|500|502|503|504)\\b").find(prompt)?.value?.toIntOrNull()
                 diagnostic = LiliSmartEngine.diagnoseNetworkError(code, prompt)
                 intent = SmartIntent(SmartArea.SUBSCRIPTIONS, prompt, LiliSmartEngine.normalize(prompt), prompt, 0.9f)
                 answer = "Analyse du problème de connexion :"
