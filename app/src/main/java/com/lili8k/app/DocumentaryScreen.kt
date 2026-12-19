@@ -29,9 +29,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-private val DocumentaryBg = Color(0xFF07101F)
-private val DocumentaryAccent = Color(0xFF4B8DFF)
-private val DocumentaryText = Color(0xFFF1F5FA)
+private val DocumentaryBg = Color(0xFF080F24)
+private val DocumentaryAccent = Color(0xFF35D5E8)
+private val DocumentaryText = Color(0xFFF4F7FF)
 
 private data class DocumentaryItem(
     val id: String,
