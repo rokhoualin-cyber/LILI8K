@@ -35,14 +35,18 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
             films + series
         }
         val history = context.getSharedPreferences("lili8k_playback_history", android.content.Context.MODE_PRIVATE).all
-        val watched = catalog.filter { history.containsKey("position_${it.id.hashCode()}") }
+        val watched = catalog.filter { item ->
+            history.containsKey(playbackPositionStorageKey(item.id)) ||
+                history.containsKey("position_${item.id.hashCode()}")
+        }
         val taste = SmartTaste(
             preferredCategories = watched.map { it.category }.filter { it.isNotBlank() }.toSet(),
             preferredTags = watched.flatMap { it.tags }.toSet()
         )
         recommendations = LiliSmartEngine.recommend(
             catalog.map { item ->
-                if (history.containsKey("position_${item.id.hashCode()}")) item.copy(watchedCount = 1) else item
+                if (history.containsKey(playbackPositionStorageKey(item.id)) ||
+                    history.containsKey("position_${item.id.hashCode()}")) item.copy(watchedCount = 1) else item
             }, taste, 8
         )
     }
