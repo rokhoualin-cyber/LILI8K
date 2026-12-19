@@ -26,6 +26,8 @@ private val SmartMuted = Color(0xFFB8C4D4)
 fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
     val context = LocalContext.current
     var recommendations by remember { mutableStateOf<List<SmartContent>>(emptyList()) }
+    var localCatalog by remember { mutableStateOf<List<SmartContent>>(emptyList()) }
+    var searchResults by remember { mutableStateOf<List<SmartContent>>(emptyList()) }
     LaunchedEffect(context) {
         val catalog = withContext(Dispatchers.IO) {
             val films = runCatching { loadHomeCatalog(context, "FILMS") }.getOrDefault(emptyList())
@@ -34,6 +36,7 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 .map { SmartContent(it.streamUrl, it.name, category = it.group, tags = setOf("SERIES", it.group)) }
             films + series
         }
+        localCatalog = catalog
         val history = context.getSharedPreferences("lili8k_playback_history", android.content.Context.MODE_PRIVATE).all
         val watched = catalog.filter { item ->
             history.containsKey(playbackPositionStorageKey(item.id)) ||
@@ -104,6 +107,16 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                         }
                     }
                 }
+                if (searchResults.isNotEmpty()) {
+                    item {
+                        Text("RÉSULTATS DU CATALOGUE LOCAL", color = SmartBlue, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        searchResults.forEach { result ->
+                            val target = if ("SERIES" in result.tags) "SERIES" else "FILMS"
+                            Text("⌕  ${result.title}  •  ${result.category}", color = SmartText, fontSize = 13.sp,
+                                modifier = Modifier.fillMaxWidth().clickable { onNavigate(target) }.padding(vertical = 7.dp))
+                        }
+                    }
+                }
                 if (recommendations.isNotEmpty()) {
                     item {
                         Text("RECOMMANDATIONS INTELLIGENTES", color = SmartBlue, fontWeight = FontWeight.Bold, fontSize = 11.sp)
@@ -129,7 +142,10 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 val parsed = LiliSmartEngine.understand(prompt)
                 intent = parsed
                 diagnostic = null
-                answer = when (parsed.area) {
+                searchResults = if (parsed.area == SmartArea.SEARCH) LiliSmartEngine.searchCatalog(localCatalog, parsed.query.ifBlank { parsed.normalizedText }, 20) else emptyList()
+                answer = if (parsed.area == SmartArea.SEARCH && searchResults.isNotEmpty()) {
+                    "J'ai trouvé ${searchResults.size} résultat(s) dans les films et séries déjà chargés. Choisissez un titre pour ouvrir sa rubrique."
+                } else when (parsed.area) {
                     SmartArea.SUBSCRIPTIONS -> "Je peux vous aider à diagnostiquer un abonnement. Ne partagez jamais votre mot de passe ici. Ouvrez Réglages & abonnements pour vérifier le compte. Saisissez le code HTTP ou le message d'erreur pour obtenir une explication."
                     SmartArea.LIVE_TV -> "Je détecte une demande liée aux chaînes en direct. Ouvrez LIVE TV pour parcourir les chaînes chargées depuis vos sources."
                     SmartArea.FILMS -> "Je détecte une recherche de films. Ouvrez FILMS pour consulter le catalogue de vos sources."
