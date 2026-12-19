@@ -62,7 +62,6 @@ object LiliSmartEngine {
                 title.startsWith(normalizedQuery) -> 80
                 title.contains(normalizedQuery) -> 65
                 matchedTokens == queryTokens.size -> 50 + matchedTokens
-                else -> 0
                 description.contains(normalizedQuery) -> 10
                 else -> 0
             }
