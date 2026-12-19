@@ -23,7 +23,7 @@ private val SmartText = Color(0xFFF1F5FA)
 private val SmartMuted = Color(0xFFB8C4D4)
 
 @Composable
-fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
+fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String, String?) -> Unit) {
     val context = LocalContext.current
     var recommendations by remember { mutableStateOf<List<SmartContent>>(emptyList()) }
     var localCatalog by remember { mutableStateOf<List<SmartContent>>(emptyList()) }
@@ -91,7 +91,7 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                             else -> null
                         }
                         if (destination != null) {
-                            Button(onClick = { onNavigate(destination) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                            Button(onClick = { onNavigate(destination, null) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                                 Text(when (destination) {
                                     "SETTINGS" -> "OUVRIR LES ABONNEMENTS ET RÉGLAGES"
                                     "LIVE TV" -> "OUVRIR LIVE TV"
@@ -113,7 +113,7 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                         searchResults.forEach { result ->
                             val target = if ("SERIES" in result.tags) "SERIES" else "FILMS"
                             Text("⌕  ${result.title}  •  ${result.category}", color = SmartText, fontSize = 13.sp,
-                                modifier = Modifier.fillMaxWidth().clickable { onNavigate(target) }.padding(vertical = 7.dp))
+                                modifier = Modifier.fillMaxWidth().clickable { onNavigate(target, result.title) }.padding(vertical = 7.dp))
                         }
                     }
                 }
@@ -124,7 +124,7 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                         recommendations.forEach { item ->
                             val target = if ("SERIES" in item.tags) "SERIES" else "FILMS"
                             Text("▶  ${item.title}  •  ${item.category}", color = SmartText, fontSize = 12.sp,
-                                modifier = Modifier.fillMaxWidth().clickable { onNavigate(target) }.padding(vertical = 6.dp))
+                                modifier = Modifier.fillMaxWidth().clickable { onNavigate(target, item.title) }.padding(vertical = 6.dp))
                         }
                     }
                 }
