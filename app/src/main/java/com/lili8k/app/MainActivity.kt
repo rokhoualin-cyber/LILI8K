@@ -228,7 +228,7 @@ private fun LiliHome() {
         } else if (selected == "ISLAM") {
             IslamicCenterScreen(onBack = { selected = "HOME" })
         } else if (selected == "LILI AI") {
-            LiliSmartAssistantScreen(onBack = { selected = "HOME" })
+            LiliSmartAssistantScreen(onBack = { selected = "HOME" }, onNavigate = { destination -> selected = destination })
         } else if (selected == "SETTINGS") {
             SubscriptionScreen(onBack = { selected = "HOME" })
         } else if (selected == "SPORT") {
