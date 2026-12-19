@@ -64,6 +64,17 @@ class LiliSmartEngineTest {
         assertFalse(ranked.any { it.id == "3" || it.id == "4" })
     }
 
+    @Test fun searchesCatalogByExactPrefixAndAllTitleTokens() {
+        val items = listOf(
+            SmartContent("1", "The Blue Planet"),
+            SmartContent("2", "Planet Earth"),
+            SmartContent("3", "Blue City"),
+            SmartContent("4", "Comedy Night")
+        )
+        assertEquals("2", LiliSmartEngine.searchCatalog(items, "planet earth").first().id)
+        assertEquals(listOf("1"), LiliSmartEngine.searchCatalog(items, "blue planet").map { it.id })
+        assertTrue(LiliSmartEngine.searchCatalog(items, "nothing matches").isEmpty())
+    }
     @Test fun unknownExpiryIsNotBlocking() {
         assertFalse(LiliSmartEngine.subscriptionExpiryIsBlocking(null))
         assertFalse(LiliSmartEngine.subscriptionExpiryIsBlocking(0L))
