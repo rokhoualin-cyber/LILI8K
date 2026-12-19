@@ -1063,7 +1063,7 @@ internal fun latestBrowserSubscription(context: Context): BrowserSubscription? {
         ?: sources.lastOrNull { it.server == activeServer } ?: sources.lastOrNull()
 }
 
-private fun loadChannelsForSource(source: BrowserSubscription, section: String): List<M3uChannel> {
+internal fun loadChannelsForSource(source: BrowserSubscription, section: String): List<M3uChannel> {
     val loaded = when (source.type.uppercase()) {
         "M3U", "M3U8" -> {
             val parsed = M3uImporter.downloadAndParse(source.server)
@@ -1090,4 +1090,19 @@ private fun loadChannelsForSource(source: BrowserSubscription, section: String):
         else -> loaded
     }
     return source.tag(filtered)
+}
+
+
+/**
+ * Shared lightweight home catalogue loader. It reuses the same subscription adapters
+ * as the browser so the home screen and LILI AI never invent a separate parsing path.
+ */
+internal fun loadHomeCatalog(context: Context, section: String): List<M3uChannel> {
+    val sources = allBrowserSubscriptions(context)
+    if (sources.isEmpty()) return emptyList()
+    val active = latestBrowserSubscription(context)
+    val ordered = if (active == null) sources else sources.filter { it.key != active.key } + active
+    return ordered.asReversed().flatMap { source ->
+        runCatching { loadChannelsForSource(source, section) }.getOrDefault(emptyList())
+    }.distinctBy { browserChannelIdentity(it) }
 }
