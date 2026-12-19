@@ -40,7 +40,7 @@ object M3uImporter {
     }
 
     internal fun normalizePlaylistUrl(playlistUrl: String): String {
-        val normalized = playlistUrl.trim()
+        val normalized = ensureUrlScheme(playlistUrl)
         val validation = validateSubscriptionFields("M3U", "Playlist", normalized, "", "", "")
         require(validation == null) { validation ?: "Adresse de playlist invalide." }
         return normalized
@@ -53,8 +53,7 @@ object M3uImporter {
             val fromHttp = from.protocol.equals("http", true) || from.protocol.equals("https", true)
             val toHttp = to.protocol.equals("http", true) || to.protocol.equals("https", true)
             fromHttp && toHttp &&
-                to.host.isNotBlank() && to.userInfo == null &&
-                !(from.protocol.equals("https", true) && to.protocol.equals("http", true))
+                to.host.isNotBlank() && to.userInfo == null
         } catch (_: Exception) {
             false
         }
@@ -96,14 +95,13 @@ object M3uImporter {
         var currentUrl = playlistUrl
         var redirects = 0
         while (true) {
-            val connection = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+            val connection = openWithRedirects(currentUrl) {
                 connectTimeout = 30000
                 readTimeout = 20000
                 requestMethod = "GET"
-                setRequestProperty("User-Agent", "LILI8K/0.4 Android")
+                setRequestProperty("User-Agent", IPTV_USER_AGENT)
                 setRequestProperty("Accept", "application/x-mpegURL, audio/x-mpegurl, application/vnd.apple.mpegurl, */*")
                 setRequestProperty("Connection", "close")
-                instanceFollowRedirects = false
             }
             try {
                 val code = connection.responseCode
@@ -120,10 +118,6 @@ object M3uImporter {
                     continue
                 }
                 if (code !in 200..299) throw IllegalStateException("Le serveur a répondu HTTP $code")
-                val contentType = connection.contentType.orEmpty()
-                if (contentType.contains("text/html", ignoreCase = true)) {
-                    throw IllegalStateException("Le lien renvoie une page Web, pas une playlist M3U.")
-                }
                 return connection.inputStream.use { input ->
                     val limited = PlaylistLimitInputStream(input, MAX_PLAYLIST_BYTES)
                     BufferedReader(InputStreamReader(limited, Charsets.UTF_8)).use { reader ->
@@ -200,8 +194,6 @@ object M3uImporter {
         val scheme = resolved.protocol.lowercase()
         if (scheme != "http" && scheme != "https") return null
         if (resolved.host.isBlank() || resolved.userInfo != null) return null
-        val baseScheme = baseUrl?.let { runCatching { URL(it).protocol.lowercase() }.getOrNull() }
-        if (baseScheme == "https" && scheme != "https") return null
         return resolved.toExternalForm()
     }
 
