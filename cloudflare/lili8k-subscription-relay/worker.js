@@ -40,7 +40,7 @@ function ensureScheme(raw) {
   return !value || value.includes("://") ? value : "http://" + value;
 }
 function normalizeMac(raw) {
-  const compact = String(raw || "").replace(/[:\\-\\s]/g, "").toUpperCase();
+  const compact = String(raw || "").replace(/[:\-\s]/g, "").toUpperCase();
   if (/^[0-9A-F]{12}$/.test(compact)) return compact.match(/.{2}/g).join(":");
   return String(raw || "").trim().replace(/-/g, ":").toUpperCase();
 }
@@ -55,12 +55,12 @@ function normalizeSubscription(sub) {
       const parsed = new URL(server);
       if (!username) username = parsed.searchParams.get("username") || "";
       if (!password) password = parsed.searchParams.get("password") || "";
-      let path = parsed.pathname.replace(/\\/+$/, "");
-      path = path.replace(/\\/(player_api\\.php|get\\.php|panel_api\\.php|xmltv\\.php|enigma2\\.php|c)$/i, "");
+      let path = parsed.pathname.replace(/\/+$/, "");
+      path = path.replace(/\/(player_api\.php|get\.php|panel_api\.php|xmltv\.php|enigma2\.php|c)$/i, "");
       server = parsed.origin + path;
     } catch {}
   } else if (type === "STALKER") {
-    server = server.replace(/\\/+$/, "");
+    server = server.replace(/\/+$/, "");
     mac = normalizeMac(mac);
   }
   return { name: String(sub.name || "").trim(), type, server, username, password, mac: type === "STALKER" ? mac : "" };
