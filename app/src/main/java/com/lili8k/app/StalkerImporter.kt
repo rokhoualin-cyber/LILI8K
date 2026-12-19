@@ -82,9 +82,9 @@ object StalkerImporter {
     ): List<M3uChannel> {
         val result = mutableListOf<M3uChannel>()
         var page = 1
-        var expectedPages = 1
+        var expectedPages = Int.MAX_VALUE
         val seenPages = mutableSetOf<String>()
-        while (page <= expectedPages && page <= 100) {
+        while (page <= expectedPages) {
             val root = requestJson(
                 account, token,
                 "type=$type&action=get_ordered_list&sortby=added&movie_id=0&category=*&p=$page"
@@ -95,7 +95,7 @@ object StalkerImporter {
             if (page == 1) {
                 val totalItems = js.optInt("total_items", 0)
                 val pageSize = js.optInt("max_page_items", data.length()).coerceAtLeast(1)
-                if (totalItems > 0) expectedPages = ((totalItems + pageSize - 1) / pageSize).coerceAtMost(100)
+                expectedPages = if (totalItems > 0) calculateStalkerPageCount(totalItems, pageSize) else Int.MAX_VALUE
             }
             if (data.length() == 0) break
             // Some portals ignore the page parameter and return page 1 repeatedly.
@@ -103,7 +103,7 @@ object StalkerImporter {
             val pageIdentity = stalkerPageIdentity((0 until data.length()).map { index ->
                 val item = data.optJSONObject(index)
                 item?.optString("id").orEmpty().ifBlank {
-                    item?.optString("cmd").orEmpty().ifBlank { item?.optString("name").orEmpty() }
+                    item?.optString("cmd").orEmpty().ifBlank { item?.optString("name").orEmpty().ifBlank { item?.toString().orEmpty() } }
                 }
             })
             if (isRepeatedStalkerPage(page, pageIdentity, seenPages)) break
@@ -112,6 +112,7 @@ object StalkerImporter {
                 val item = data.optJSONObject(index) ?: continue
                 transform(item)?.let(result::add)
             }
+            if (page >= expectedPages) break
             page++
         }
         return result.distinctBy { it.streamUrl }
@@ -159,9 +160,13 @@ object StalkerImporter {
     private fun handshake(account: StalkerAccount): String {
         val root = requestJson(account, "", "type=stb&action=handshake&token=")
         val js = root.optJSONObject("js") ?: root
-        return js.optString("token").ifBlank {
+        val token = js.optString("token").ifBlank {
             throw IllegalStateException("Authentification Stalker refusée : jeton absent.")
         }
+        runCatching {
+            requestJson(account, token, "type=stb&action=get_profile&hd=1&stb_type=MAG254&client_type=STB&num_banks=2&auth_second_step=0&not_valid_token=0")
+        }
+        return token
     }
 
     private fun requestJson(account: StalkerAccount, token: String, query: String): JSONObject {
@@ -174,7 +179,7 @@ object StalkerImporter {
         val separator = if (base.contains("?")) "&" else "?"
         val url = "${base}${separator}${query}&JsHttpRequest=1-xml"
         return retryTransientNetworkRequest {
-            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            val connection = openWithRedirects(url, allowCrossHost = false) {
                 connectTimeout = 30000
                 readTimeout = 25000
                 requestMethod = "GET"
@@ -183,7 +188,6 @@ object StalkerImporter {
                 setRequestProperty("Cookie", "mac=${account.mac}; stb_lang=en; timezone=GMT")
                 if (token.isNotBlank()) setRequestProperty("Authorization", "Bearer $token")
                 // Never forward the MAC cookie or bearer token to a redirected host.
-                instanceFollowRedirects = false
             }
             try {
                 val code = connection.responseCode
@@ -208,6 +212,13 @@ object StalkerImporter {
     private fun encode(value: String): String = URLEncoder.encode(value, Charsets.UTF_8.name())
 }
 
+
+internal fun calculateStalkerPageCount(totalItems: Int, pageSize: Int): Int {
+    if (totalItems <= 0) return 1
+    val safePageSize = pageSize.coerceAtLeast(1).toLong()
+    return ((totalItems.toLong() + safePageSize - 1L) / safePageSize)
+        .coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
+}
 
 internal fun stalkerPageIdentity(identifiers: List<String>): String =
     identifiers.joinToString(separator = "") { identifier -> "${identifier.length}:$identifier;" }

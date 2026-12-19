@@ -24,7 +24,6 @@ object XtreamImporter {
         require(validateXtreamAccount(account) == null) {
             validateXtreamAccount(account) ?: "Compte Xtream invalide."
         }
-        checkKnownExpiry(account)
         // Fetching categories exercises both authentication and the player API.
         requestArray(account, "get_live_categories")
     }
@@ -33,7 +32,6 @@ object XtreamImporter {
         require(validateXtreamAccount(account) == null) {
             validateXtreamAccount(account) ?: "Compte Xtream invalide."
         }
-        checkKnownExpiry(account)
         require(section in setOf("LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY", "LIVE")) {
             "Section Xtream non prise en charge."
         }
@@ -60,10 +58,10 @@ object XtreamImporter {
             val stream = when (section) {
                 "FILMS" -> {
                     val extension = item.optString("container_extension").ifBlank { "mp4" }
-                    "${account.server.trimEnd('/')}/movie/${encode(account.username)}/${encode(account.password)}/$id.$extension"
+                    "${xtreamBaseUrl(account.server)}/movie/${encode(account.username)}/${encode(account.password)}/$id.$extension"
                 }
                 "SERIES" -> "xtream-series://$id"
-                else -> "${account.server.trimEnd('/')}/live/${encode(account.username)}/${encode(account.password)}/$id.ts"
+                else -> "${xtreamBaseUrl(account.server)}/live/${encode(account.username)}/${encode(account.password)}/$id.ts"
             }
             M3uChannel(name, stream, category, logo)
         }
@@ -74,7 +72,6 @@ object XtreamImporter {
 
     fun loadReplayChannels(account: XtreamAccount): List<M3uChannel> {
         require(validateXtreamAccount(account) == null) { validateXtreamAccount(account) ?: "Compte Xtream invalide." }
-        checkKnownExpiry(account)
         val archived = requestArray(account, "get_live_streams").filter {
             it.optString("tv_archive") == "1" || it.optInt("tv_archive") > 0 ||
                 it.optInt("tv_archive_duration") > 0
@@ -99,14 +96,13 @@ object XtreamImporter {
         val start = java.text.SimpleDateFormat("yyyy-MM-dd:HH-mm", java.util.Locale.US).format(
             java.util.Date(System.currentTimeMillis() - hoursAgo * 60L * 60L * 1000L)
         )
-        return "${account.server.trimEnd('/')}/timeshift/${encode(account.username)}/${encode(account.password)}/$hoursAgo/$start/$streamId.ts"
+        return "${xtreamBaseUrl(account.server)}/timeshift/${encode(account.username)}/${encode(account.password)}/$hoursAgo/$start/$streamId.ts"
     }
 
     fun loadShortEpg(account: XtreamAccount, streamId: String): List<EpgProgram> {
         require(validateXtreamAccount(account) == null) { validateXtreamAccount(account) ?: "Compte Xtream invalide." }
-        checkKnownExpiry(account)
         require(streamId.isNotBlank()) { "Identifiant de chaîne manquant." }
-        val base = account.server.trimEnd('/') + "/player_api.php"
+        val base = xtreamBaseUrl(account.server) + "/player_api.php"
         val url = base + "?username=${encode(account.username)}&password=${encode(account.password)}" +
             "&action=get_short_epg&stream_id=${encode(streamId)}&limit=6"
         val root = org.json.JSONObject(requestBody(url, "Guide TV Xtream", 18000))
@@ -128,9 +124,8 @@ object XtreamImporter {
 
     fun loadEpisodes(account: XtreamAccount, seriesId: String): List<M3uChannel> {
         require(validateXtreamAccount(account) == null) { validateXtreamAccount(account) ?: "Compte Xtream invalide." }
-        checkKnownExpiry(account)
         require(seriesId.isNotBlank()) { "Identifiant de série manquant." }
-        val base = account.server.trimEnd('/') + "/player_api.php"
+        val base = xtreamBaseUrl(account.server) + "/player_api.php"
         val url = base + "?username=${encode(account.username)}&password=${encode(account.password)}" +
             "&action=get_series_info&series_id=${encode(seriesId)}"
         val root = org.json.JSONObject(requestBody(url, "Serveur Xtream", 25000))
@@ -147,61 +142,27 @@ object XtreamImporter {
                 if (id.isBlank()) continue
                 val title = item.optString("title").ifBlank { item.optString("name").ifBlank { "Épisode ${i + 1}" } }
                 val extension = item.optString("container_extension").ifBlank { "mp4" }
-                val stream = "${account.server.trimEnd('/')}/series/${encode(account.username)}/${encode(account.password)}/$id.$extension"
+                val stream = "${xtreamBaseUrl(account.server)}/series/${encode(account.username)}/${encode(account.password)}/$id.$extension"
                 result += M3uChannel(title, stream, "Saison $seasonKey", "")
             }
         }
         return result
     }
 
-    /**
-     * Xtream may expose exp_date in player_api.php. Missing, zero, malformed,
-     * redirected or unreachable metadata is unknown and must not reject access.
-     */
-    private fun checkKnownExpiry(account: XtreamAccount) {
-        val address = account.server.trimEnd('/') + "/player_api.php" +
-            "?username=" + encode(account.username) + "&password=" + encode(account.password)
-        try {
-            val connection = (URL(address).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 7000
-                readTimeout = 7000
-                requestMethod = "GET"
-                instanceFollowRedirects = false
-                setRequestProperty("User-Agent", "LILI8K/0.4 Android")
-            }
-            val expiry = try {
-                if (connection.responseCode !in 200..299) return
-                val root = org.json.JSONObject(connection.inputStream.use { readLimitedUtf8(it) })
-                root.optJSONObject("user_info")?.optString("exp_date")
-            } finally {
-                connection.disconnect()
-            }
-            if (isKnownSubscriptionExpired(expiry, System.currentTimeMillis())) {
-                throw IllegalStateException("Abonnement Xtream expiré selon la date fournie par le serveur.")
-            }
-        } catch (expired: IllegalStateException) {
-            if (expired.message?.contains("Abonnement Xtream expiré") == true) throw expired
-            // An unreadable server response is not proof that the subscription expired.
-        } catch (_: Exception) {
-            // Unknown expiry is accepted; the normal endpoint request determines reachability.
-        }
-    }
-
     private fun requestBody(url: String, serviceLabel: String, readTimeoutMillis: Int): String =
         retryTransientNetworkRequest {
-            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            val connection = openWithRedirects(url, allowCrossHost = false) {
                 connectTimeout = 30000
                 readTimeout = readTimeoutMillis
                 requestMethod = "GET"
-                setRequestProperty("User-Agent", "LILI8K/0.5 Android")
+                setRequestProperty("User-Agent", IPTV_USER_AGENT)
                 // Xtream credentials are in the query string; never follow redirects.
                 instanceFollowRedirects = false
             }
             try {
                 val code = connection.responseCode
-                if (code !in 200..299) {
-                    throw TransientHttpStatusException(code, "$serviceLabel : HTTP $code")
-                }
+                if (code == 401 || code == 403) throw IllegalStateException("$serviceLabel : accès refusé (HTTP $code). Vérifiez les identifiants et l’abonnement.")
+                if (code !in 200..299) throw TransientHttpStatusException(code, "$serviceLabel : HTTP $code")
                 connection.inputStream.use { readLimitedUtf8(it) }
             } finally {
                 connection.disconnect()
@@ -209,14 +170,21 @@ object XtreamImporter {
         }
 
     private fun requestArray(account: XtreamAccount, action: String): List<org.json.JSONObject> {
-        val base = account.server.trimEnd('/') + "/player_api.php"
+        val base = xtreamBaseUrl(account.server) + "/player_api.php"
         val url = base +
             "?username=${encode(account.username)}&password=${encode(account.password)}&action=$action"
-        val body = requestBody(url, "Serveur Xtream", 25000)
+        val body = requestBody(url, "Serveur Xtream", 25000).trim().removePrefix("\uFEFF")
+        if (body.startsWith("<")) throw IllegalStateException("Le serveur a renvoyé une page Web, pas une réponse Xtream. Vérifiez l'adresse et le port.")
+        if (body.startsWith("{")) {
+            val root = runCatching { org.json.JSONObject(body) }.getOrNull()
+            if (root?.optJSONObject("user_info")?.opt("auth")?.toString() == "0")
+                throw IllegalStateException("Identifiants Xtream refusés par le serveur (auth = 0).")
+            throw IllegalStateException("Réponse Xtream inattendue pour $action.")
+        }
         val array = try { JSONArray(body) } catch (_: Exception) {
             throw IllegalStateException("Réponse Xtream invalide pour $action.")
         }
-        return (0 until array.length()).map { array.getJSONObject(it) }
+        return (0 until array.length()).mapNotNull { array.optJSONObject(it) }
     }
 
     private fun encode(value: String): String =
@@ -227,12 +195,12 @@ internal fun validateXtreamAccount(account: XtreamAccount): String? {
     val server = account.server.trim()
     if (server.isBlank()) return "Adresse du serveur Xtream manquante."
     if (server.length > 2048) return "Adresse du serveur Xtream trop longue."
-    val uri = runCatching { java.net.URI(server) }.getOrNull()
+    val uri = runCatching { URL(server) }.getOrNull()
         ?: return "Adresse du serveur Xtream invalide."
-    if (!uri.scheme.equals("http", true) && !uri.scheme.equals("https", true)) {
+    if (!uri.protocol.equals("http", true) && !uri.protocol.equals("https", true)) {
         return "Le serveur Xtream doit utiliser HTTP ou HTTPS."
     }
-    if (uri.host.isNullOrBlank() || uri.rawUserInfo != null) {
+    if (uri.host.isNullOrBlank() || uri.userInfo != null) {
         return "Adresse du serveur Xtream invalide."
     }
     if (account.username.isBlank() || account.password.isBlank()) {
