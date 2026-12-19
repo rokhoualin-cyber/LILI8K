@@ -89,6 +89,11 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                                     "SETTINGS" -> "OUVRIR LES ABONNEMENTS ET RÉGLAGES"
                                     "LIVE TV" -> "OUVRIR LIVE TV"
                                     "FILMS" -> "OUVRIR LES FILMS"
+                                    "SPORT" -> "OUVRIR LILI SPORT"
+                                    "KIDS" -> "OUVRIR L'ESPACE ENFANTS"
+                                    "ISLAM" -> "OUVRIR LILI ISLAMIC"
+                                    "WORLD" -> "OUVRIR LILI WORLD"
+                                    "CULTURE" -> "OUVRIR CULTURE"
                                     else -> "OUVRIR LES SÉRIES"
                                 })
                             }
