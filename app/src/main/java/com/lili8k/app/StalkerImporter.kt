@@ -159,9 +159,13 @@ object StalkerImporter {
     private fun handshake(account: StalkerAccount): String {
         val root = requestJson(account, "", "type=stb&action=handshake&token=")
         val js = root.optJSONObject("js") ?: root
-        return js.optString("token").ifBlank {
+        val token = js.optString("token").ifBlank {
             throw IllegalStateException("Authentification Stalker refusée : jeton absent.")
         }
+        runCatching {
+            requestJson(account, token, "type=stb&action=get_profile&hd=1&stb_type=MAG254&client_type=STB&num_banks=2&auth_second_step=0&not_valid_token=0")
+        }
+        return token
     }
 
     private fun requestJson(account: StalkerAccount, token: String, query: String): JSONObject {
@@ -174,7 +178,7 @@ object StalkerImporter {
         val separator = if (base.contains("?")) "&" else "?"
         val url = "${base}${separator}${query}&JsHttpRequest=1-xml"
         return retryTransientNetworkRequest {
-            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            val connection = openWithRedirects(url, allowCrossHost = false) {
                 connectTimeout = 30000
                 readTimeout = 25000
                 requestMethod = "GET"
@@ -183,7 +187,6 @@ object StalkerImporter {
                 setRequestProperty("Cookie", "mac=${account.mac}; stb_lang=en; timezone=GMT")
                 if (token.isNotBlank()) setRequestProperty("Authorization", "Bearer $token")
                 // Never forward the MAC cookie or bearer token to a redirected host.
-                instanceFollowRedirects = false
             }
             try {
                 val code = connection.responseCode
