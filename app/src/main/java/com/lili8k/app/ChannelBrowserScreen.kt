@@ -304,14 +304,26 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
         remoteSelectionIndex = 0
     }
 
+    val motion = androidx.compose.animation.core.rememberInfiniteTransition(label = "lili-tv-motion")
+    val wave by motion.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(18000, easing = androidx.compose.animation.core.LinearEasing)
+        ), label = "lili-tv-wave"
+    )
+    val baseColors = sectionBackground(section)
+    val animatedColors = listOf(
+        androidx.compose.ui.graphics.lerp(baseColors[0], Color(0xFF174A72), wave),
+        androidx.compose.ui.graphics.lerp(baseColors[1], Color(0xFF283B78), 1f - wave),
+        androidx.compose.ui.graphics.lerp(baseColors[2], Color(0xFF0A3550), wave)
+    )
     Column(
         Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(sectionBackground(section)))
-            .paint(
-                painter = rememberAsyncImagePainter(sectionPhoto(section)),
-                contentScale = ContentScale.Crop,
-                alpha = 0.88f
-            )
+            .background(Brush.linearGradient(
+                colors = animatedColors,
+                start = androidx.compose.ui.geometry.Offset(wave * 900f, 0f),
+                end = androidx.compose.ui.geometry.Offset(900f - wave * 500f, 700f)
+            ))
             .padding(16.dp)
             .focusRequester(browserFocusRequester)
             .onPreviewKeyEvent { event ->
@@ -618,14 +630,21 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                     Row(
                         Modifier.fillMaxWidth()
                             .background(
-                                if (channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl)
-                                    Color(0x334B8DFF) else Color.Transparent,
+                                when {
+                                    channel.streamUrl == channels.getOrNull(selectedIndex)?.streamUrl -> Color(0x664B9FFF)
+                                    channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl -> Color(0x55D9B45B)
+                                    else -> Color.Transparent
+                                },
                                 CircleShape
                             )
                             .then(
-                                if (channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl)
-                                    Modifier.border(1.dp, BrowserAccent.copy(alpha = .8f), CircleShape)
-                                else Modifier
+                                when {
+                                    channel.streamUrl == channels.getOrNull(selectedIndex)?.streamUrl ->
+                                        Modifier.border(1.5.dp, Color(0xFF72B8FF), CircleShape)
+                                    channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl ->
+                                        Modifier.border(1.5.dp, Color(0xFFE5BE62), CircleShape)
+                                    else -> Modifier
+                                }
                             )
                             .clickable {
                                 val index = channels.indexOf(channel)
