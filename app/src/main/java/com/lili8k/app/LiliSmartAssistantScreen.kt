@@ -17,10 +17,10 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val SmartBlue = Color(0xFF4B8DFF)
-private val SmartSurface = Color(0xFF101D32)
-private val SmartText = Color(0xFFF1F5FA)
-private val SmartMuted = Color(0xFFB8C4D4)
+private val SmartBlue = Color(0xFFB39AFF)
+private val SmartSurface = Color(0xE6191B2A)
+private val SmartText = Color(0xFFF4F0FA)
+private val SmartMuted = Color(0xFFC8C3D5)
 
 @Composable
 fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String, String?) -> Unit) {
@@ -58,7 +58,7 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String, String?) -
     var intent by remember { mutableStateOf<SmartIntent?>(null) }
     var diagnostic by remember { mutableStateOf<SmartDiagnostic?>(null) }
     BackHandler(onBack = onBack)
-    Column(Modifier.fillMaxSize().background(Color(0xFF07101F)).padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF100D20), Color(0xFF102B2B), Color(0xFF07111B)))).padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row {
             Text("‹  RETOUR", color = SmartBlue, modifier = Modifier.clickable { onBack() }.padding(end = 18.dp))
             Text("LILI AI", color = SmartText, fontSize = 22.sp, fontWeight = FontWeight.Black)
