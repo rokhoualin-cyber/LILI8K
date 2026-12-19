@@ -3,7 +3,7 @@ package com.lili8k.app
 import java.text.Normalizer
 import java.util.Locale
 
-enum class SmartArea { SUBSCRIPTIONS, LIVE_TV, FILMS, SERIES, PLAYER, SETTINGS, CONTINUE, SEARCH, UNKNOWN }
+enum class SmartArea { SUBSCRIPTIONS, LIVE_TV, FILMS, SERIES, PLAYER, SETTINGS, CONTINUE, SPORT, KIDS, ISLAM, WORLD, CULTURE, SEARCH, UNKNOWN }
 data class SmartIntent(val area: SmartArea, val originalText: String, val normalizedText: String, val query: String, val confidence: Float)
 data class SmartContent(val id: String, val title: String, val description: String = "", val category: String = "", val language: String = "", val tags: Set<String> = emptySet(), val watchedCount: Int = 0, val completed: Boolean = false, val lastWatchedAtMillis: Long = 0L)
 data class SmartTaste(val preferredCategories: Set<String> = emptySet(), val preferredLanguages: Set<String> = emptySet(), val preferredTags: Set<String> = emptySet(), val excludedIds: Set<String> = emptySet())
@@ -18,7 +18,12 @@ object LiliSmartEngine {
         SmartArea.SERIES to listOf("series", "séries", "serie", "مسلسلات", "مسلسل", "الحلقات"),
         SmartArea.PLAYER to listOf("player", "playback", "buffering", "stream error", "lecteur", "lecture", "التشغيل", "المشغل", "المشغّل", "التقطيع", "يقطع", "ما يخدمش"),
         SmartArea.SETTINGS to listOf("settings", "setting", "parametres", "paramètres", "réglages", "الاعدادات", "الإعدادات", "الضبط"),
-        SmartArea.CONTINUE to listOf("continue watching", "resume", "keep watching", "reprendre", "continuer", "واصل المشاهدة", "كمل المشاهدة", "أكمل المشاهدة")
+        SmartArea.CONTINUE to listOf("continue watching", "resume", "keep watching", "reprendre", "continuer", "واصل المشاهدة", "كمل المشاهدة", "أكمل المشاهدة"),
+        SmartArea.SPORT to listOf("sports", "sport", "football", "match", "رياضة", "الرياضة", "ماتش", "مباراة", "كرة القدم", "كورة"),
+        SmartArea.KIDS to listOf("kids", "children", "cartoons", "dessins animés", "enfants", "اطفال", "أطفال", "كرتون", "رسوم متحركة"),
+        SmartArea.ISLAM to listOf("islam", "quran", "coran", "prayer", "adhan", "islamic", "اسلام", "إسلام", "قران", "قرآن", "الصلاة", "الأذان"),
+        SmartArea.WORLD to listOf("world", "discovery", "documentary channels", "découverte", "عالم", "العالم", "قنوات مفتوحة", "قنوات مجانية"),
+        SmartArea.CULTURE to listOf("culture", "books", "music", "news", "quiz", "ثقافة", "كتب", "موسيقى", "اخبار", "أخبار", "ألعاب", "العاب")
     )
     fun normalize(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD)
         .replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
