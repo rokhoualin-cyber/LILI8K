@@ -1106,3 +1106,120 @@ internal fun loadHomeCatalog(context: Context, section: String): List<M3uChannel
         runCatching { loadChannelsForSource(source, section) }.getOrDefault(emptyList())
     }.distinctBy { browserChannelIdentity(it) }
 }
+
+// Restored shared catalog filters, playback resume storage, and remote selection helpers.
+private fun isFilm(channel: M3uChannel): Boolean {
+    val type = channel.contentType.trim().lowercase()
+    if (type in listOf("movie", "movies", "film", "films", "vod", "video")) return true
+    if (type in listOf("series", "serie", "tv", "show", "episode")) return false
+    return (channel.group + " " + channel.name).contains(
+        Regex("movie|movies|film|vod|cinéma|cinema|أفلام|افلام|فيلم", RegexOption.IGNORE_CASE)
+    )
+}
+
+private fun isSeries(channel: M3uChannel): Boolean {
+    val type = channel.contentType.trim().lowercase()
+    if (type in listOf("series", "serie", "tv show", "shows", "episode")) return true
+    if (type in listOf("movie", "movies", "film", "films", "vod", "video")) return false
+    return (channel.group + " " + channel.name).contains(
+        Regex("series|serie|tv show|saison|season|episode|مسلسل|مسلسلات|موسم|حلقة", RegexOption.IGNORE_CASE)
+    )
+}
+
+internal fun filterAdultContent(channels: List<M3uChannel>, blockAdult: Boolean): List<M3uChannel> =
+    if (blockAdult) channels.filterNot { isAdultContent(it) } else channels
+
+internal fun isAdultContent(channel: M3uChannel): Boolean {
+    // Filtrage basé sur les libellés fournis par la playlist uniquement.
+    val label = (channel.name + " " + channel.group).lowercase()
+        .replace('_', ' ')
+        .replace('-', ' ')
+    val markers = listOf(
+        "adult", "adults", "adult channel", "adult only", "18+", "18 plus",
+        "18 ans", "18 years", "xxx", "porn", "porno", "pornographic",
+        "erotic", "erotique", "erotica", "hentai", "playboy", "blue movie",
+        "uncensored", "mature content", "explicit content",
+        "contenu adulte", "pour adultes", "réservé aux adultes",
+        "interdit aux moins de 18", "déconseillé aux moins de 18",
+        "للكبار", "للبالغين", "للكبار فقط", "للبالغين فقط",
+        "ممنوع للاطفال", "ممنوع للأطفال", "افلام للكبار",
+        "أفلام للكبار", "اباحي", "إباحي", "جنس", "سكس"
+    )
+    if (markers.any { marker -> label.contains(marker) }) return true
+    return Regex("""(^|\s)(x{2,}|18\s*\+|xxx)(\s|$)""", RegexOption.IGNORE_CASE)
+        .containsMatchIn(label)
+}
+
+ 
+internal fun isKidsContent(channel: M3uChannel): Boolean {
+    val label = (channel.name + " " + channel.group).lowercase()
+        .replace('_', ' ')
+        .replace('-', ' ')
+    return listOf(
+        "kids", "kid", "children", "cartoon", "animation", "jeunesse", "enfant",
+        "dessin animé", "dessins animés", "child", "junior", "disney junior",
+        "أطفال", "اطفال", "للأطفال", "للاطفال", "طفل", "كرتون", "رسوم متحركة",
+        "براعم", "طيور الجنة", "ماجد"
+    ).any { label.contains(it) }
+}
+
+internal fun isSportContent(channel: M3uChannel): Boolean {
+    val label = (channel.name + " " + channel.group).lowercase()
+        .replace('_', ' ')
+        .replace('-', ' ')
+    return listOf(
+        "sport", "sports", "football", "soccer", "tennis", "basket", "basketball",
+        "rugby", "formula 1", "formula1", "f1", "motorsport", "cricket", "volleyball",
+        "رياضة", "رياضية", "رياضي", "كرة القدم", "كرة السلة", "كرة اليد",
+        "كرة الطائرة", "تنس", "مصارعة", "سباق", "فورمولا"
+    ).any { label.contains(it) }
+}
+
+
+internal fun playbackPositionStorageKey(streamKey: String): String =
+    "position_v2_" + MessageDigest.getInstance("SHA-256")
+        .digest(streamKey.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
+
+private fun legacyPlaybackPositionStorageKey(streamKey: String): String =
+    "position_${streamKey.hashCode()}"
+
+private fun loadPlaybackPosition(context: Context, streamKey: String): Long {
+    val prefs = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
+    val key = playbackPositionStorageKey(streamKey)
+    val saved = prefs.getLong(key, -1L)
+    if (saved >= 0L) return saved
+    val legacyKey = legacyPlaybackPositionStorageKey(streamKey)
+    val legacyPosition = prefs.getLong(legacyKey, 0L)
+    if (legacyPosition > 0L) {
+        prefs.edit().putLong(key, legacyPosition).remove(legacyKey).apply()
+    }
+    return legacyPosition
+}
+
+private fun savePlaybackPosition(context: Context, streamKey: String, position: Long, duration: Long) {
+    val prefs = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
+    val key = playbackPositionStorageKey(streamKey)
+    val legacyKey = legacyPlaybackPositionStorageKey(streamKey)
+    val editor = prefs.edit().remove(legacyKey)
+    if (duration > 0 && position >= duration - 10_000) {
+        editor.remove(key).apply()
+    } else {
+        editor.putLong(key, position).apply()
+    }
+}
+
+private fun clearPlaybackPosition(context: Context, streamKey: String) {
+    val prefs = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
+    prefs.edit()
+        .remove(playbackPositionStorageKey(streamKey))
+        .remove(legacyPlaybackPositionStorageKey(streamKey))
+        .apply()
+}
+
+
+internal fun moveBrowserSelection(currentIndex: Int, delta: Int, itemCount: Int): Int {
+    if (itemCount <= 0) return -1
+    if (currentIndex !in 0 until itemCount) return if (delta < 0) itemCount - 1 else 0
+    return (currentIndex + delta).coerceIn(0, itemCount - 1)
+}
