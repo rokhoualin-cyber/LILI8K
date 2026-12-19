@@ -50,12 +50,12 @@ import kotlinx.coroutines.withContext
 private const val LILI8K_QR_RELAY_URL = "https://lili8k-subscription-relay.rokhoualin.workers.dev"
 
 private val SettingsWhite = Color(0xFF10264A)
-private val SettingsBlue = Color(0xFF173F82)
-private val SettingsRoyalBlue = Color(0xFF174A9C)
-private val SettingsAmethyst = Color(0xFF174A9C)
-private val SettingsGold = Color(0xFFB8860B)
-private val SettingsOrange = Color(0xFFB8860B)
-private val SettingsPink = Color(0xFF174A9C)
+private val SettingsBlue = Color(0xFF315B57)
+private val SettingsRoyalBlue = Color(0xFF5A438B)
+private val SettingsAmethyst = Color(0xFF7657A8)
+private val SettingsGold = Color(0xFFC6A45A)
+private val SettingsOrange = Color(0xFFC6A45A)
+private val SettingsPink = Color(0xFF8A6CA8)
 private val SettingsRed = Color(0xFFC83D52)
 
 private fun settingsCopy(language: String, french: String): String {
