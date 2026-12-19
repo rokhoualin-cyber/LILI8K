@@ -745,10 +745,12 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                 setRequestProperty("Cache-Control", "no-store")
                             }
                             try {
+                                connection.setFixedLengthStreamingMode(2)
+                                connection.outputStream.use { it.write("{}".toByteArray(Charsets.UTF_8)) }
                                 val code = connection.responseCode
                                 val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
                                     ?.bufferedReader()?.use { it.readText() }.orEmpty()
-                                check(code == 201) { "Relais indisponible (HTTP $code). $body" }
+                                check(code == 201) { "Relais indisponible (HTTP $code). ${body.take(160)}" }
                                 JSONObject(body).also {
                                     require(it.getString("phoneToken").matches(Regex("[a-f0-9]{64}")))
                                     require(it.getString("tvSecret").matches(Regex("[a-f0-9]{64}")))
@@ -765,7 +767,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                 bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
                             }
                         }
-                        qrMessage = "QR Internet prêt. Scannez-le avec le téléphone ; le lien expire après 10 minutes et n'accepte qu'un seul abonnement."
+                        qrMessage = "QR Internet prêt. Scannez-le avec le téléphone ; le lien expire après 10 minutes et n'accepte qu'un seul abonnement.\nSi le scan échoue, ouvrez ce lien sur le téléphone :\n$url"
                         qrPollJob = scope.launch {
                             try {
                                 repeat(300) {
