@@ -26,6 +26,18 @@ class LiliSmartEngineTest {
         assertTrue(diagnostic.title.contains("Accès"))
     }
 
+    @Test fun diagnosesProxyAuthenticationAsConfigurationIssue() {
+        val diagnostic = LiliSmartEngine.diagnoseNetworkError(407)
+        assertFalse(diagnostic.retryable)
+        assertTrue(diagnostic.title.contains("proxy", ignoreCase = true))
+        assertTrue(diagnostic.explanation.contains("expiration", ignoreCase = true))
+    }
+
+    @Test fun diagnosesHttpTimeoutAndTooEarlyAsRetryable() {
+        assertTrue(LiliSmartEngine.diagnoseNetworkError(408).retryable)
+        assertTrue(LiliSmartEngine.diagnoseNetworkError(425).retryable)
+    }
+
     @Test fun ranksRecommendationsAndExcludesCompletedOrBlockedItems() {
         val items = listOf(
             SmartContent("1", "Action A", category = "Action", language = "French"),
