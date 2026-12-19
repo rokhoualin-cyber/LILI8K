@@ -420,8 +420,15 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 TextButton(onClick = {
                     val wasActive = activeSubscriptionKey == subscriptionKey(target) ||
                         (activeSubscriptionKey.isBlank() && activeServer == target.server)
-                    subscriptions = subscriptions.filterNot { it == target }
-                    saveSubscriptions(context, subscriptions)
+                    val updatedSubscriptions = subscriptions.filterNot { it == target }
+                    try {
+                        saveSubscriptions(context, updatedSubscriptions)
+                    } catch (error: Exception) {
+                        message = "Suppression bloquée pour protéger les données : ${error.message ?: "erreur de lecture"}"
+                        pendingDeleteSubscription = null
+                        return@TextButton
+                    }
+                    subscriptions = updatedSubscriptions
                     if (wasActive) {
                         val fallback = subscriptions.lastOrNull()
                         activeServer = fallback?.server.orEmpty()
