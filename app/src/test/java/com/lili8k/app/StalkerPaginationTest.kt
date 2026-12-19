@@ -20,6 +20,19 @@ class StalkerPaginationTest {
     }
 
     @Test
+    fun supportsCataloguesBeyondOneHundredPages() {
+        assertTrue(calculateStalkerPageCount(10_100, 100) == 101)
+        assertTrue(calculateStalkerPageCount(1_000_000, 1) == 1_000_000)
+    }
+
+    @Test
+    fun pageCountUsesLongArithmeticAndHandlesInvalidPageSize() {
+        assertTrue(calculateStalkerPageCount(Int.MAX_VALUE, 1) == Int.MAX_VALUE)
+        assertTrue(calculateStalkerPageCount(10, 0) == 10)
+        assertTrue(calculateStalkerPageCount(0, 20) == 1)
+    }
+
+    @Test
     fun buildsStableIdentityFromChannelIdentifiers() {
         val identifiers = listOf("12", "ffmpeg http://stream", "Fallback")
         assertTrue(stalkerPageIdentity(identifiers) == "2:12;20:ffmpeg http://stream;8:Fallback;")
