@@ -47,7 +47,7 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         )
     }
     var prompt by remember { mutableStateOf("") }
-    var answer by remember { mutableStateOf("Bonjour ! Je suis LILI AI. Posez une question sur vos abonnements, les chaînes, les films, les séries, la lecture ou les réglages.") }
+    var answer by remember { mutableStateOf("السلام عليكم ! أنا LILI AI. نقدر نعاونك في الاشتراكات، القنوات، الأفلام، الرياضة، الأطفال، الإسلام، ومشاكل التشغيل. Je comprends aussi le français et l'anglais. Le traitement est local et vos données restent sur l'appareil.") }
     var intent by remember { mutableStateOf<SmartIntent?>(null) }
     var diagnostic by remember { mutableStateOf<SmartDiagnostic?>(null) }
     BackHandler(onBack = onBack)
@@ -56,7 +56,7 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
             Text("‹  RETOUR", color = SmartBlue, modifier = Modifier.clickable { onBack() }.padding(end = 18.dp))
             Text("LILI AI", color = SmartText, fontSize = 22.sp, fontWeight = FontWeight.Black)
         }
-        Text("ASSISTANT INTELLIGENT • MODE LOCAL", color = SmartBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text("ASSISTANT INTELLIGENT • AR / FR / EN • MODE LOCAL", color = SmartBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Surface(color = SmartSurface, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().weight(1f)) {
             LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
@@ -76,6 +76,11 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                             SmartArea.LIVE_TV, SmartArea.PLAYER -> "LIVE TV"
                             SmartArea.FILMS -> "FILMS"
                             SmartArea.SERIES, SmartArea.CONTINUE -> "SERIES"
+                            SmartArea.SPORT -> "SPORT"
+                            SmartArea.KIDS -> "KIDS"
+                            SmartArea.ISLAM -> "ISLAM"
+                            SmartArea.WORLD -> "WORLD"
+                            SmartArea.CULTURE -> "CULTURE"
                             else -> null
                         }
                         if (destination != null) {
@@ -103,7 +108,7 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 }
                 item {
                     Text("EXEMPLES", color = SmartBlue, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                    listOf("Pourquoi mon abonnement ne se connecte pas ?", "Je cherche des films d'action", "Montre-moi les chaînes sportives", "Le lecteur coupe pendant la lecture", "Ouvre les paramètres", "Reprendre ma série").forEach { sample ->
+                    listOf("عندي مشكل في الاشتراك", "وريني قنوات الرياضة", "افتح قسم الأطفال", "أريد القرآن والصلاة", "Je cherche des films d'action", "Le lecteur coupe pendant la lecture", "Ouvre les paramètres", "Reprendre ma série").forEach { sample ->
                         Text("• $sample", color = SmartMuted, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().clickable { prompt = sample }.padding(vertical = 5.dp))
                     }
                 }
@@ -123,6 +128,11 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                     SmartArea.PLAYER -> "Pour un problème de lecture, indiquez le code HTTP ou le message exact. Je peux distinguer une erreur serveur, réseau, DNS, TLS ou limitation temporaire."
                     SmartArea.SETTINGS -> "Les paramètres et la gestion des abonnements sont accessibles dans Réglages. Je peux expliquer les diagnostics sans modifier vos réglages."
                     SmartArea.CONTINUE -> "La reprise dépend de la progression enregistrée par le lecteur. Ouvrez SÉRIES ou FILMS et utilisez la liste de reprise si elle est disponible."
+                    SmartArea.SPORT -> "Je vous dirige vers LILI SPORT : retrouvez les rubriques sportives et les contenus disponibles dans vos sources."
+                    SmartArea.KIDS -> "Je vous dirige vers l'espace ENFANTS. Le filtrage parental reste appliqué aux contenus affichés."
+                    SmartArea.ISLAM -> "Je vous dirige vers LILI ISLAMIC : Coran, horaires et contenus religieux disponibles dans l'application."
+                    SmartArea.WORLD -> "Je vous dirige vers LILI WORLD pour découvrir les chaînes ouvertes et les contenus du monde."
+                    SmartArea.CULTURE -> "Je vous dirige vers l'espace Culture pour les livres, la musique, les actualités et les quiz."
                     SmartArea.SEARCH -> "Je traite cela comme une recherche générale. Ajoutez le nom d'un film, d'une série, d'une chaîne ou le problème rencontré."
                     SmartArea.UNKNOWN -> "Je n'ai pas encore compris la demande. Essayez une phrase plus précise, en arabe, français ou anglais."
                 }
