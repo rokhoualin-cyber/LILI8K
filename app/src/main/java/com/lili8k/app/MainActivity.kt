@@ -87,6 +87,23 @@ private val BlueGlow = Color(0xFF9A7BFF)
 private val Silver = Color(0xFFC7D0DC)
 private val SoftWhite = Color(0xFFF1F5FA)
 
+/** Shared streaming-service identity colors used by the redesigned catalog headers. */
+internal fun streamingBrandColor(platform: String): Color = when (platform.trim().uppercase()) {
+    "NETFLIX" -> Color(0xFFE50914)
+    "PRIME VIDEO" -> Color(0xFF55B8FF)
+    "DISNEY+" -> Color(0xFF75A7FF)
+    "MAX" -> Color(0xFF9B7CFF)
+    "APPLE TV" -> Color(0xFFEAF2FF)
+    "PARAMOUNT+" -> Color(0xFF78B8FF)
+    "OSN+" -> Color(0xFF8E7BFF)
+    "CANAL+" -> Color(0xFF65DDF2)
+    "HULU" -> Color(0xFF5CE0A1)
+    "PEACOCK" -> Color(0xFFFFA6D6)
+    "CRUNCHYROLL" -> Color(0xFFFFA45B)
+    "YOUTUBE" -> Color(0xFFFF5A5A)
+    else -> Color(0xFF65DDF2)
+}
+
 private data class LiliUpdateInfo(val version: String, val downloadUrl: String)
 
 class MainActivity : ComponentActivity() {
