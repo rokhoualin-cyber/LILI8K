@@ -15,7 +15,7 @@ class HttpSupportTest {
 
     @Test fun playlistRedirectRejectsHttpsDowngrade() {
         assertFalse(M3uImporter.isSafePlaylistRedirect("https://example.com/list.m3u", "http://example.com/list.m3u"))
-        assertTrue(M3uImporter.isSafePlaylistRedirect("https://example.com/list.m3u", "https://cdn.example.com/list.m3u"))
-        assertTrue(M3uImporter.isSafePlaylistRedirect("http://example.com/list.m3u", "https://cdn.example.com/list.m3u"))
+        assertFalse(M3uImporter.isSafePlaylistRedirect("https://example.com/list.m3u", "https://cdn.example.com/list.m3u"))
+        assertFalse(M3uImporter.isSafePlaylistRedirect("http://example.com/list.m3u", "https://cdn.example.com/list.m3u"))
     }
 }
