@@ -227,7 +227,7 @@ private fun LiliHome() {
             DocumentaryScreen(onBack = { selected = "HOME" })
         } else if (selected == "ISLAM") {
             IslamicCenterScreen(onBack = { selected = "HOME" })
-        } else if (selected == "SETTINGS") {
+        } else if (selected == "LILI AI") {\n            LiliSmartAssistantScreen(onBack = { selected = "HOME" })\n        } else if (selected == "SETTINGS") {
             SubscriptionScreen(onBack = { selected = "HOME" })
         } else if (selected == "SPORT") {
             SportCenterScreen(
@@ -290,7 +290,7 @@ private fun LiliCinemaHome(
         "CULTURE" to "Culture & connaissances", "LIVRES" to "Livres & bibliothèque",
         "MUSIQUE" to "Musique & podcasts", "ACTUS" to "Actualités",
         "JEUX" to "Jeux & quiz", "FAMILLE" to "Espace famille",
-        "ISLAM" to "Espace islamique", "SETTINGS" to "Réglages & abonnements"
+        "ISLAM" to "Espace islamique", "LILI AI" to "Assistant intelligent", "SETTINGS" to "Réglages & abonnements"
     )
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
