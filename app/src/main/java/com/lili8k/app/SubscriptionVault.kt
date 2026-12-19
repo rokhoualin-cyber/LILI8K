@@ -32,8 +32,14 @@ internal object SubscriptionVault {
         val iv = payload.copyOfRange(0, IV_LENGTH)
         val encrypted = payload.copyOfRange(IV_LENGTH, payload.size)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, iv))
+        cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(128, iv))
         return String(cipher.doFinal(encrypted), Charsets.UTF_8)
+    }
+
+    private fun getExistingKey(): SecretKey {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        return keyStore.getKey(KEY_ALIAS, null) as? SecretKey
+            ?: throw IllegalStateException("La clé de sécurité d'origine est introuvable. Les données chiffrées sont conservées ; restaurez une sauvegarde ou récupérez la clé d'origine.")
     }
 
     private fun getOrCreateKey(): SecretKey {

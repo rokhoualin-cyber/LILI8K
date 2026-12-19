@@ -175,11 +175,19 @@ object M3uImporter {
             val type = channel.contentType.trim().lowercase()
             return type.isNotEmpty() && terms.any { type.contains(it, ignoreCase = true) }
         }
-        val seriesItems = channels.filter { explicitTypeMatches(it, seriesTerms) || matches(it, seriesTerms) }
-        val movieItems = channels.filterNot { it in seriesItems }
-            .filter { explicitTypeMatches(it, movieTerms) || matches(it, movieTerms) }
-        val liveCount = (channels.size - seriesItems.size - movieItems.size).coerceAtLeast(0)
-        return M3uImportResult(channels, liveCount, movieItems.size, seriesItems.size)
+        // Classify each entry once. Using "it in seriesItems" on a List made
+        // large playlists quadratic (60k entries could require billions of comparisons).
+        var liveCount = 0
+        var movieCount = 0
+        var seriesCount = 0
+        for (channel in channels) {
+            when {
+                explicitTypeMatches(channel, seriesTerms) || matches(channel, seriesTerms) -> seriesCount++
+                explicitTypeMatches(channel, movieTerms) || matches(channel, movieTerms) -> movieCount++
+                else -> liveCount++
+            }
+        }
+        return M3uImportResult(channels, liveCount, movieCount, seriesCount)
     }
 
     internal fun resolvePlaylistEntryUrl(baseUrl: String?, entry: String): String? {

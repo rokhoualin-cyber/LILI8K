@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [ "main", "update-005-internet-qr-relay", "redesign-premium-ui-dec-2026", "fix/multi-subscription-source-playback", "fix/lili8k-0.5.2-review" ]
+    branches: [ "main", "update-005-internet-qr-relay", "redesign-premium-ui-dec-2026", "fix/multi-subscription-source-playback", "fix/lili8k-0.5.2-review", "feat/lili8k-smart-core" ]
   workflow_dispatch:
 
 permissions:
