@@ -72,7 +72,7 @@ object LiliSmartEngine {
         }
     }
 
-    /** Missing, zero, or unknown expiry is not grounds to reject an imported subscription. */
-    fun subscriptionExpiryIsBlocking(expiryTimestamp: Long?): Boolean =
-        expiryTimestamp != null && expiryTimestamp > 0L && expiryTimestamp < System.currentTimeMillis()
+    /** Expiry metadata never blocks saving; only an explicit provider authentication rejection does. */
+    @Suppress("UNUSED_PARAMETER")
+    fun subscriptionExpiryIsBlocking(expiryTimestamp: Long?): Boolean = false
 }
