@@ -24,6 +24,10 @@ class LiliSmartEngineTest {
         assertEquals(SmartArea.WORLD, LiliSmartEngine.understand("افتح قنوات مجانية").area)
     }
 
+    @Test fun understandsCultureRequests() {
+        assertEquals(SmartArea.CULTURE, LiliSmartEngine.understand("أريد كتب وموسيقى").area)
+    }
+
     @Test fun diagnosesTemporaryServerErrorsAsRetryable() {
         val diagnostic = LiliSmartEngine.diagnoseNetworkError(503)
         assertTrue(diagnostic.retryable)
