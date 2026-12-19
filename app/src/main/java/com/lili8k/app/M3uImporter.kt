@@ -96,7 +96,7 @@ object M3uImporter {
         var currentUrl = playlistUrl
         var redirects = 0
         while (true) {
-            val connection = openWithRedirects(currentUrl) {
+            val connection = openWithRedirects(currentUrl, allowCrossHost = false) {
                 connectTimeout = 30000
                 readTimeout = 20000
                 requestMethod = "GET"
