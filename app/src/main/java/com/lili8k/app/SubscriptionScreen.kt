@@ -207,6 +207,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var editingSubscriptionKey by remember { mutableStateOf<String?>(null) }
     var pendingDeleteSubscription by remember { mutableStateOf<SavedSubscription?>(null) }
     var subscriptions by remember { mutableStateOf(loadSubscriptions(context)) }
+    var subscriptionStorageError by remember { mutableStateOf(readSubscriptionStorageError(context)) }
     var activeServer by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_server", "").orEmpty()) }
     var activeSubscriptionKey by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_subscription_key", "").orEmpty()) }
     var isImporting by remember { mutableStateOf(false) }
@@ -511,6 +512,9 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 SettingsSectionHeader(settingsCopy(language, "GESTION DES ABONNEMENTS"), SettingsRoyalBlue, large = true)
+        if (subscriptionStorageError != null) {
+            Text("PROTECTION DES DONNÉES : $subscriptionStorageError Aucune modification ne sera enregistrée afin de préserver les données existantes. Restaurez une sauvegarde ou récupérez la clé d'origine.", color = Color(0xFFC83D52), fontSize = 12.sp)
+        }
         Text(settingsCopy(language, "Ajoutez une source IPTV que vous êtes autorisé à utiliser."), color = SettingsWhite.copy(alpha = .7f), fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("M3U", "M3U8", "XTREAM", "STALKER").forEach { option ->
@@ -613,7 +617,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }
             }
         }
-        Button(onClick = {
+        Button(enabled = subscriptionStorageError == null, onClick = {
             val fixed = normalizeSubscriptionInput(type, server, username, password, mac)
             val validation = validateSubscriptionFields(type, name, fixed.server, fixed.username, fixed.password, fixed.mac)
             if (validation != null) {
@@ -1206,7 +1210,22 @@ private fun loadSubscriptions(context: Context): List<SavedSubscription> {
     } catch (_: Exception) { emptyList() }
 }
 
+private fun readSubscriptionStorageError(context: Context): String? {
+    val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+    val encrypted = prefs.getString("items_secure", null) ?: return null
+    return runCatching {
+        val raw = SubscriptionVault.decrypt(context, encrypted)
+        JSONArray(raw)
+    }.exceptionOrNull()?.let { it.message ?: "تعذرت قراءة بيانات الاشتراكات المشفرة." }
+}
+
 private fun saveSubscriptions(context: Context, items: List<SavedSubscription>) {
+    val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
+    // Never replace an existing encrypted payload unless it can first be decrypted and parsed.
+    prefs.getString("items_secure", null)?.let { existing ->
+        val existingJson = SubscriptionVault.decrypt(context, existing)
+        JSONArray(existingJson)
+    }
     val array = JSONArray()
     items.forEach { item ->
         array.put(JSONObject().apply {
