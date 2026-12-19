@@ -13,6 +13,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val SmartBlue = Color(0xFF4B8DFF)
 private val SmartSurface = Color(0xFF101D32)
@@ -21,6 +24,28 @@ private val SmartMuted = Color(0xFFB8C4D4)
 
 @Composable
 fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
+    val context = LocalContext.current
+    var recommendations by remember { mutableStateOf<List<SmartContent>>(emptyList()) }
+    LaunchedEffect(context) {
+        val catalog = withContext(Dispatchers.IO) {
+            val films = runCatching { loadHomeCatalog(context, "FILMS") }.getOrDefault(emptyList())
+                .map { SmartContent(it.streamUrl, it.name, category = it.group, tags = setOf("FILMS", it.group)) }
+            val series = runCatching { loadHomeCatalog(context, "SERIES") }.getOrDefault(emptyList())
+                .map { SmartContent(it.streamUrl, it.name, category = it.group, tags = setOf("SERIES", it.group)) }
+            films + series
+        }
+        val history = context.getSharedPreferences("lili8k_playback_history", android.content.Context.MODE_PRIVATE).all
+        val watched = catalog.filter { history.containsKey("position_${it.id.hashCode()}") }
+        val taste = SmartTaste(
+            preferredCategories = watched.map { it.category }.filter { it.isNotBlank() }.toSet(),
+            preferredTags = watched.flatMap { it.tags }.toSet()
+        )
+        recommendations = LiliSmartEngine.recommend(
+            catalog.map { item ->
+                if (history.containsKey("position_${item.id.hashCode()}")) item.copy(watchedCount = 1) else item
+            }, taste, 8
+        )
+    }
     var prompt by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf("Bonjour ! Je suis LILI AI. Posez une question sur vos abonnements, les chaînes, les films, les séries, la lecture ou les réglages.") }
     var intent by remember { mutableStateOf<SmartIntent?>(null) }
@@ -62,6 +87,17 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                                     else -> "OUVRIR LES SÉRIES"
                                 })
                             }
+                        }
+                    }
+                }
+                if (recommendations.isNotEmpty()) {
+                    item {
+                        Text("RECOMMANDATIONS INTELLIGENTES", color = SmartBlue, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text("Suggestions calculées localement à partir de vos reprises de lecture et des catégories regardées.", color = SmartMuted, fontSize = 11.sp)
+                        recommendations.forEach { item ->
+                            val target = if ("SERIES" in item.tags) "SERIES" else "FILMS"
+                            Text("▶  ${item.title}  •  ${item.category}", color = SmartText, fontSize = 12.sp,
+                                modifier = Modifier.fillMaxWidth().clickable { onNavigate(target) }.padding(vertical = 6.dp))
                         }
                     }
                 }
