@@ -47,6 +47,29 @@ object LiliSmartEngine {
         return SmartIntent(area, text, normalized, normalized.replace(matched, "").trim(), confidence)
     }
 
+    /** Searches the locally loaded catalog by title and ranks exact/prefix/token matches. */
+    fun searchCatalog(items: List<SmartContent>, query: String, limit: Int = 30): List<SmartContent> {
+        val normalizedQuery = normalize(query)
+        if (normalizedQuery.isBlank() || limit <= 0) return emptyList()
+        val queryTokens = normalizedQuery.split(' ').filter { it.isNotBlank() }.toSet()
+        return items.asSequence().distinctBy { it.id }.mapNotNull { item ->
+            val title = normalize(item.title)
+            val description = normalize(item.description)
+            val titleTokens = title.split(' ').filter { it.isNotBlank() }.toSet()
+            val matchedTokens = queryTokens.intersect(titleTokens).size
+            val score = when {
+                title == normalizedQuery -> 100
+                title.startsWith(normalizedQuery) -> 80
+                title.contains(normalizedQuery) -> 65
+                matchedTokens == queryTokens.size -> 50 + matchedTokens
+                matchedTokens > 0 -> 20 + matchedTokens
+                description.contains(normalizedQuery) -> 10
+                else -> 0
+            }
+            if (score == 0) null else item to score
+        }.sortedWith(compareByDescending<Pair<SmartContent, Int>> { it.second }.thenBy { normalize(it.first.title) })
+            .take(limit).map { it.first }.toList()
+    }
     fun recommend(items: List<SmartContent>, taste: SmartTaste, limit: Int = 20): List<SmartContent> {
         if (limit <= 0) return emptyList()
         val categories = taste.preferredCategories.map(::normalize).toSet()
