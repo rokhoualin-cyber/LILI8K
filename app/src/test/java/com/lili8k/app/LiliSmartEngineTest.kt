@@ -1,0 +1,45 @@
+package com.lili8k.app
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class LiliSmartEngineTest {
+    @Test fun understandsArabicSubscriptionRequest() {
+        val intent = LiliSmartEngine.understand("عندي مشكل في الاشتراك")
+        assertEquals(SmartArea.SUBSCRIPTIONS, intent.area)
+        assertTrue(intent.confidence >= 0.9f)
+    }
+
+    @Test fun understandsFrenchPlayerRequest() {
+        assertEquals(SmartArea.PLAYER, LiliSmartEngine.understand("Le lecteur coupe pendant la lecture").area)
+    }
+
+    @Test fun diagnosesTemporaryServerErrorsAsRetryable() {
+        val diagnostic = LiliSmartEngine.diagnoseNetworkError(503)
+        assertTrue(diagnostic.retryable)
+        assertTrue(diagnostic.explanation.contains("503"))
+    }
+
+    @Test fun diagnosesAuthenticationErrorsWithoutCallingThemExpired() {
+        val diagnostic = LiliSmartEngine.diagnoseNetworkError(401)
+        assertFalse(diagnostic.retryable)
+        assertTrue(diagnostic.title.contains("Accès"))
+    }
+
+    @Test fun ranksRecommendationsAndExcludesCompletedOrBlockedItems() {
+        val items = listOf(
+            SmartContent("1", "Action A", category = "Action", language = "French"),
+            SmartContent("2", "Drama B", category = "Drama", language = "Arabic"),
+            SmartContent("3", "Action C", category = "Action", language = "French", completed = true),
+            SmartContent("4", "Action D", category = "Action", language = "French")
+        )
+        val ranked = LiliSmartEngine.recommend(items, SmartTaste(preferredCategories = setOf("Action"), preferredLanguages = setOf("French"), excludedIds = setOf("4")))
+        assertEquals(listOf("1"), ranked.map { it.id })
+    }
+
+    @Test fun unknownExpiryIsNotBlocking() {
+        assertFalse(LiliSmartEngine.subscriptionExpiryIsBlocking(null))
+        assertFalse(LiliSmartEngine.subscriptionExpiryIsBlocking(0L))
+        assertFalse(LiliSmartEngine.subscriptionExpiryIsBlocking(-1L))
+    }
+}
