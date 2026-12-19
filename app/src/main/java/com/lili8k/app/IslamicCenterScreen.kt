@@ -40,10 +40,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val IslamBg = Color(0xFFF5F1E8)
-private val IslamInk = Color(0xFF24372F)
-private val IslamGreen = Color(0xFF28634C)
-private val IslamGold = Color(0xFFB58A45)
+private val IslamBg = Color(0xFF0B1427)
+private val IslamInk = Color(0xFFF0F6FF)
+private val IslamGreen = Color(0xFF35D5E8)
+private val IslamGold = Color(0xFF9B8CFF)
 
 private data class QuranSurah(val number: Int, val name: String, val englishName: String, val verses: Int)
 private data class QuranAyah(val number: Int, val text: String)
@@ -173,7 +173,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
         ).drawBehind {
             // Subtle eight-point arabesque geometry: decorative, never competing with text.
             val step = 58.dp.toPx()
-            val motif = Color(0xFF28634C).copy(alpha = 0.075f)
+            val motif = Color(0xFF35D5E8).copy(alpha = 0.075f)
             var y = 0f
             while (y < size.height + step) {
                 var x = 0f
@@ -189,7 +189,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                 y += step
             }
             // Faint mosque silhouette at the lower edge, blended into the parchment backdrop.
-            val mosque = Color(0xFF28634C).copy(alpha = 0.055f)
+            val mosque = Color(0xFF35D5E8).copy(alpha = 0.055f)
             val centerX = size.width * 0.5f
             val baseY = size.height + 18.dp.toPx()
             drawRect(mosque, topLeft = androidx.compose.ui.geometry.Offset(centerX - 112.dp.toPx(), baseY - 94.dp.toPx()),
@@ -240,12 +240,12 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                             textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f)
                                 .background(
-                                    if (selected) Color(0xFF28634C) else Color(0xFFFDFBF5).copy(alpha = .92f),
+                                    if (selected) Color(0xFF35D5E8) else Color(0xFFFDFBF5).copy(alpha = .92f),
                                     RoundedCornerShape(50)
                                 )
                                 .border(
                                     1.dp,
-                                    if (selected) Color(0xFFD8B66E) else Color(0xFFB58A45).copy(alpha = .48f),
+                                    if (selected) Color(0xFFD8B66E) else Color(0xFF9B8CFF).copy(alpha = .48f),
                                     RoundedCornerShape(50)
                                 )
                                 .clickable { tab = label }
