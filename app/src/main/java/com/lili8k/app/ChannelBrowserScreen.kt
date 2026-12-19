@@ -51,9 +51,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.security.MessageDigest
 
-private val BrowserBg = Color(0xFF07101F)
-private val BrowserText = Color(0xFFF1F5FA)
-private val BrowserAccent = Color(0xFF4B8DFF)
+private val BrowserBg = Color(0xFF0B111B)
+private val BrowserText = Color(0xFFF3F0FA)
+private val BrowserAccent = Color(0xFF9A7BFF)
 
 private fun sectionPhoto(section: String): String = when (section.uppercase()) {
     "LIVE TV", "TV LIVE", "LIVE" ->
@@ -69,12 +69,12 @@ private fun sectionPhoto(section: String): String = when (section.uppercase()) {
 }
 
 private fun sectionBackground(section: String): List<Color> = when (section.uppercase()) {
-    "LIVE TV", "LIVE" -> listOf(Color(0xFF071B2B), Color(0xFF102F46), Color(0xFF07101F))
-    "FILMS" -> listOf(Color(0xFF24101C), Color(0xFF4A1D31), Color(0xFF07101F))
-    "SERIES" -> listOf(Color(0xFF17132F), Color(0xFF30245B), Color(0xFF07101F))
-    "KIDS" -> listOf(Color(0xFF102A2A), Color(0xFF1E5147), Color(0xFF07101F))
-    "SPORT" -> listOf(Color(0xFF182B18), Color(0xFF31512B), Color(0xFF07101F))
-    "REPLAY" -> listOf(Color(0xFF252014), Color(0xFF514126), Color(0xFF07101F))
+    "LIVE TV", "LIVE" -> listOf(Color(0xFF0A2028), Color(0xFF1D5149), Color(0xFF0B111B))
+    "FILMS" -> listOf(Color(0xFF21152E), Color(0xFF563B68), Color(0xFF0B111B))
+    "SERIES" -> listOf(Color(0xFF17142B), Color(0xFF40346B), Color(0xFF0B111B))
+    "KIDS" -> listOf(Color(0xFF102A25), Color(0xFF28604D), Color(0xFF0B111B))
+    "SPORT" -> listOf(Color(0xFF142A20), Color(0xFF3B6240), Color(0xFF0B111B))
+    "REPLAY" -> listOf(Color(0xFF241B2A), Color(0xFF57435E), Color(0xFF0B111B))
     else -> listOf(BrowserBg, Color(0xFF17132F), BrowserBg)
 }
 
