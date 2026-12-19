@@ -152,7 +152,7 @@ private fun LiliHome() {
         backgroundIndex = savedIndex.mod(backgrounds.size)
     }
     LaunchedEffect(Unit) {
-        delay(7000)
+        delay(2800)
         intro = false
     }
     LaunchedEffect(backgroundImages) {
