@@ -93,6 +93,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
     var loading by remember { mutableStateOf(true) }
     var platformCatalogFallback by remember { mutableStateOf(false) }
     var playbackError by remember { mutableStateOf("") }
+    var playbackDiagnostic by remember { mutableStateOf<SmartDiagnostic?>(null) }
     var showFullScreenPlayer by remember { mutableStateOf(false) }
     var fullScreenControlsVisible by remember { mutableStateOf(true) }
     var lastStreamUrl by remember { mutableStateOf("") }
@@ -198,6 +199,9 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                         "Flux multimédia invalide ou format non pris en charge."
                     else -> "Lecture impossible (" + error.errorCodeName + "). Vérifiez le lien ou contactez le fournisseur."
                 }
+                val detail = "${error.errorCodeName} ${error.message.orEmpty()}"
+                val httpCode = Regex("\\b(401|403|404|408|425|429|500|502|503|504)\\b").find(detail)?.value?.toIntOrNull()
+                playbackDiagnostic = LiliSmartEngine.diagnoseNetworkError(httpCode, detail)
             }
         }
         player.addListener(listener)
@@ -225,6 +229,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
 
     fun playSelectedStream(streamUrl: String, historyKey: String = streamUrl) {
         playbackError = ""
+        playbackDiagnostic = null
         lastStreamUrl = streamUrl
         lastHistoryKey = historyKey
         player.setMediaItem(MediaItem.fromUri(streamUrl))
@@ -451,6 +456,11 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             if (playbackError.isNotBlank()) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Text(playbackError, color = Color(0xFFFFC4C4), fontSize = 12.sp)
+                    playbackDiagnostic?.let { diagnostic ->
+                        Text(diagnostic.title, color = BrowserAccent, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        Text(diagnostic.explanation, color = BrowserText.copy(alpha = .82f), fontSize = 11.sp)
+                        Text(diagnostic.suggestedAction, color = BrowserText.copy(alpha = .72f), fontSize = 11.sp)
+                    }
                     TextButton(onClick = {
                         if (lastStreamUrl.isNotBlank()) playSelectedStream(lastStreamUrl, lastHistoryKey)
                     }) { Text("RÉESSAYER LA LECTURE", color = BrowserAccent) }
