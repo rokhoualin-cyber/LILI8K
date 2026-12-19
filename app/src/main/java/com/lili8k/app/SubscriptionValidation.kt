@@ -1,6 +1,6 @@
 package com.lili8k.app
 
-import java.net.URI
+import java.net.URL
 
 /**
  * Shared validation for subscription forms and phone-to-TV QR transfers.
@@ -19,12 +19,12 @@ internal fun validateSubscriptionFields(
     if (server.trim().isBlank()) return "Veuillez saisir l'adresse du serveur ou de la playlist."
     if (server.trim().length > 2048) return "L'adresse du serveur est trop longue."
 
-    val uri = runCatching { URI(server.trim()) }.getOrNull()
+    val uri = runCatching { URL(server.trim()) }.getOrNull()
         ?: return "Adresse invalide. Vérifiez le lien du serveur."
-    if (!uri.scheme.equals("http", true) && !uri.scheme.equals("https", true)) {
+    if (!uri.protocol.equals("http", true) && !uri.protocol.equals("https", true)) {
         return "L'adresse doit commencer par http:// ou https://."
     }
-    if (uri.host.isNullOrBlank() || uri.rawUserInfo != null ||
+    if (uri.host.isNullOrBlank() || uri.userInfo != null ||
         (uri.port != -1 && uri.port !in 1..65535)
     ) {
         return "Adresse du serveur invalide. Vérifiez le nom d'hôte et le port."
@@ -39,7 +39,7 @@ internal fun validateSubscriptionFields(
             else -> null
         }
         "STALKER" -> when {
-            !Regex("(?i)^([0-9a-f]{2}:){5}[0-9a-f]{2}$").matches(mac.trim()) ->
+            !Regex("(?i)^([0-9a-f]{2}:){5}[0-9a-f]{2}$").matches(normalizeMacAddress(mac)) ->
                 "Adresse MAC invalide. Format attendu : 00:1A:79:XX:XX:XX."
             else -> null
         }

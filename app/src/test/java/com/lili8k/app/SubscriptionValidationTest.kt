@@ -49,7 +49,7 @@ class SubscriptionValidationTest {
             validateStalkerAccount(StalkerAccount("https://user:pass@portal.example.com", "00:1A:79:12:34:56"))
         )
         assertEquals(
-            "Adresse invalide. Vérifiez le lien du serveur.",
+            "Adresse du serveur invalide. Vérifiez le nom d'hôte et le port.",
             validateStalkerAccount(StalkerAccount("https://", "00:1A:79:12:34:56"))
         )
     }

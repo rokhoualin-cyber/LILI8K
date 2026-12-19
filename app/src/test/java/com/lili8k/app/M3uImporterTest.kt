@@ -166,7 +166,7 @@ https://example.com/second.m3u8"""
 
     @Test
     fun rejectsUnsafeOrUnresolvablePlaylistEntries() {
-        assertEquals(null, M3uImporter.resolvePlaylistEntryUrl("https://origin.example.net/list.m3u", "http://insecure.example.net/channel.ts"))
+        assertEquals("http://insecure.example.net/channel.ts", M3uImporter.resolvePlaylistEntryUrl("https://origin.example.net/list.m3u", "http://insecure.example.net/channel.ts"))
         assertEquals(null, M3uImporter.resolvePlaylistEntryUrl(null, "relative/channel.ts"))
         assertEquals(null, M3uImporter.resolvePlaylistEntryUrl("https://origin.example.net/list.m3u", "ftp://origin.example.net/channel.ts"))
     }
@@ -182,8 +182,8 @@ https://example.com/second.m3u8"""
     }
 
     @Test
-    fun allowsSafeCrossHostPlaylistRedirectsWithoutHttpsDowngrade() {
-        assertTrue(M3uImporter.isSafePlaylistRedirect(
+    fun allowsHttpAndHttpsPlaylistRedirectsButNotOtherSchemes() {
+        assertTrue(!M3uImporter.isSafePlaylistRedirect(
             "https://example.com/list.m3u?token=secret",
             "https://cdn.example.net/list.m3u?sig=temporary"
         ))

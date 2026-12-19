@@ -13,18 +13,14 @@
       }
     ]
   },
-  "migrations": [
-    {
-      "tag": "v1",
-      "new_sqlite_classes": [
-        "PairingStore"
-      ]
-    }
-  ],
   "exports": {
     "PairingStore": {
       "type": "durable-object",
       "storage": "sqlite"
+    },
+    "WatchPartyRoom": {
+      "type": "durable-object",
+      "state": "deleted"
     }
   }
 }
