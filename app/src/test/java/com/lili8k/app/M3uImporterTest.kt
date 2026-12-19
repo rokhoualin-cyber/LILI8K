@@ -228,16 +228,17 @@ https://example.com/second.m3u8"""
     @Test
     fun classifiesSixtyThousandEntriesWithoutQuadraticListMembership() {
         val playlist = StringBuilder()
-        playlist.append("#EXTM3U\n")
+        playlist.append("#EXTM3U").append(10.toChar())
         repeat(60_000) { index ->
             val group = when (index % 3) {
                 0 -> "Live"
                 1 -> "Movies"
                 else -> "Series"
             }
-            playlist.append("#EXTINF:-1 group-title=\"")
-                .append(group).append("\",Channel ").append(index).append('\n')
-                .append("https://example.com/stream/").append(index).append(".ts").append('\n')
+            playlist.append("""#EXTINF:-1 group-title="$group",Channel $index""")
+                .append(10.toChar())
+                .append("https://example.com/stream/").append(index).append(".ts")
+                .append(10.toChar())
         }
 
         val result = M3uImporter.parse(playlist.toString())
