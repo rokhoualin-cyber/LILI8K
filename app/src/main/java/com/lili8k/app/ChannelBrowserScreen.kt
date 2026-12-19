@@ -79,7 +79,7 @@ private fun sectionBackground(section: String): List<Color> = when (section.uppe
 }
 
 @Composable
-fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: String? = null) {
+fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: String? = null, initialQuery: String = "") {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var channels by remember { mutableStateOf<List<M3uChannel>>(emptyList()) }
@@ -152,14 +152,14 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
 
     LaunchedEffect(Unit) { browserFocusRequester.requestFocus() }
 
-    LaunchedEffect(section, platformBrand, selectedSubscriptionKey) {
+    LaunchedEffect(section, platformBrand, selectedSubscriptionKey, initialQuery) {
         loading = true
         channels = emptyList()
         parentChannels = null
         platformCatalogFallback = false
         selectedIndex = -1
         selectedGroup = null
-        query = ""
+        query = initialQuery
         showFavorites = false
         epgPrograms = emptyList()
         epgStatus = ""
