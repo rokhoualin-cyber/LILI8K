@@ -94,7 +94,7 @@ function page(token) {
     "<label>Type</label><select name=\"type\"><option>M3U</option><option>M3U8</option><option>XTREAM</option><option>STALKER</option></select>" +
     "<label>URL du serveur / playlist / portail</label><input name=\"server\" maxlength=\"2048\" type=\"text\" inputmode=\"url\" autocomplete=\"url\" placeholder=\"https:// or host:port\" required>" +
     "<label>Nom d'utilisateur (Xtream)</label><input name=\"username\" maxlength=\"256\" autocomplete=\"off\">" +
-    "<label>Mot de passe (Xtream)</label><input name=\"password\" maxlength=\"256\" type=\"text\" autocomplete=\"new-password\">" +
+    "<label>Mot de passe (Xtream)</label><input name=\"password\" maxlength=\"256\" type=\"password\" autocomplete=\"new-password\">" +
     "<label>Adresse MAC (Stalker)</label><input name=\"mac\" maxlength=\"32\" placeholder=\"00:1A:79:XX:XX:XX\">" +
     "<button type=\"submit\">Envoyer vers le téléviseur</button></form>" +
     "<style>input,select,button{box-sizing:border-box;width:100%;padding:12px;margin:7px 0 15px;border-radius:10px;border:1px solid #C49A35}button{background:#C49A35;color:#100d08;font-weight:bold}label{display:block;color:#d5cdbb}</style></body></html>";
