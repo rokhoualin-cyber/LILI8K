@@ -143,9 +143,24 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String, String?) -
                 val parsed = LiliSmartEngine.understand(prompt)
                 intent = parsed
                 diagnostic = null
-                searchResults = if (parsed.area == SmartArea.SEARCH) LiliSmartEngine.searchCatalog(localCatalog, parsed.query.ifBlank { parsed.normalizedText }, 20) else emptyList()
-                answer = if (parsed.area == SmartArea.SEARCH && searchResults.isNotEmpty()) {
-                    "J'ai trouvé ${searchResults.size} résultat(s) dans les films et séries déjà chargés. Choisissez un titre pour ouvrir sa rubrique."
+                val catalogQuery = when (parsed.area) {
+                    SmartArea.FILMS, SmartArea.SERIES -> parsed.normalizedText
+                        .replace(Regex("\\b(je cherche|cherche|je veux|trouve|recherche|films?|movies?|cinema|series?|séries?|افلام|مسلسلات)\\b"), " ")
+                        .replace(Regex("\\s+"), " ").trim()
+                    SmartArea.SEARCH -> parsed.query.ifBlank { parsed.normalizedText }
+                    else -> ""
+                }
+                val scopedCatalog = when (parsed.area) {
+                    SmartArea.FILMS -> localCatalog.filter { "FILMS" in it.tags }
+                    SmartArea.SERIES -> localCatalog.filter { "SERIES" in it.tags }
+                    else -> localCatalog
+                }
+                searchResults = if (catalogQuery.isNotBlank() &&
+                    parsed.area in setOf(SmartArea.SEARCH, SmartArea.FILMS, SmartArea.SERIES)) {
+                    LiliSmartEngine.searchCatalog(scopedCatalog, catalogQuery, 20)
+                } else emptyList()
+                answer = if (searchResults.isNotEmpty()) {
+                    "J'ai trouvé ${searchResults.size} résultat(s) dans le catalogue local. Choisissez un titre pour ouvrir sa rubrique."
                 } else when (parsed.area) {
                     SmartArea.SUBSCRIPTIONS -> "Je peux vous aider à diagnostiquer un abonnement. Ne partagez jamais votre mot de passe ici. Ouvrez Réglages & abonnements pour vérifier le compte. Saisissez le code HTTP ou le message d'erreur pour obtenir une explication."
                     SmartArea.LIVE_TV -> "Je détecte une demande liée aux chaînes en direct. Ouvrez LIVE TV pour parcourir les chaînes chargées depuis vos sources."
