@@ -42,5 +42,6 @@ class LiliSmartEngineTest {
         assertFalse(LiliSmartEngine.subscriptionExpiryIsBlocking(null))
         assertFalse(LiliSmartEngine.subscriptionExpiryIsBlocking(0L))
         assertFalse(LiliSmartEngine.subscriptionExpiryIsBlocking(-1L))
+        assertFalse(LiliSmartEngine.subscriptionExpiryIsBlocking(System.currentTimeMillis() - 86_400_000L))
     }
 }
