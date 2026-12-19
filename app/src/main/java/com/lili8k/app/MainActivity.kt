@@ -310,13 +310,13 @@ private fun LiliCinemaHome(
     )
     val platforms = listOf("NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV", "PARAMOUNT+", "HULU", "OSN+", "CANAL+")
     val scenes = listOf(
-        "https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=1920&q=90",
-        "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=1920&q=90",
-        "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?w=1920&q=90",
-        "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1920&q=90",
         "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=1920&q=90",
-        "https://images.unsplash.com/photo-1500534623283-312aade485b7?w=1920&q=90",
-        "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=1920&q=90",
+        "https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?w=1920&q=90",
+        "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1920&q=90",
+        "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=1920&q=90",
+        "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=1920&q=90",
+        "https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=1920&q=90",
+        "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1920&q=90",
         "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?w=1920&q=90"
     )
     var sceneIndex by remember { mutableIntStateOf(0) }
@@ -369,7 +369,7 @@ private fun LiliCinemaHome(
                 )
                 Spacer(Modifier.width(13.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text("LILI8K", color = Color(0xFFFFE3A0), fontSize = 23.sp,
+                    Text("LILI8K", color = Color(0xFFBDEEFF), fontSize = 23.sp,
                         fontWeight = FontWeight.Black, letterSpacing = 3.sp)
                     Text("SMART CINEMA EXPERIENCE", color = Color(0xFFE1E8F2),
                         fontSize = 8.sp, letterSpacing = 2.2.sp, fontWeight = FontWeight.Bold)
@@ -389,7 +389,7 @@ private fun LiliCinemaHome(
                     Modifier.width(220.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(15.dp)
                 ) {
-                    Text("DÉCOUVRIR", color = Color(0xFFFFD98B), fontSize = 9.sp,
+                    Text("DÉCOUVRIR", color = Color(0xFF42D9F5), fontSize = 9.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                     sections.forEach { (key, label) ->
                         val active = focusedItem == key
@@ -406,12 +406,12 @@ private fun LiliCinemaHome(
                         ) {
                             if (active) {
                                 Box(Modifier.width(3.dp).height(22.dp)
-                                    .background(Color(0xFFFFD98B), RoundedCornerShape(2.dp)))
+                                    .background(Color(0xFF42D9F5), RoundedCornerShape(2.dp)))
                                 Spacer(Modifier.width(12.dp))
                             } else {
                                 Spacer(Modifier.width(15.dp))
                             }
-                            Text(label, color = if (active) Color(0xFFFFE4AA) else Color(0xFFE4E9F1),
+                            Text(label, color = if (active) Color(0xFFE4F7FF) else Color(0xFFE4E9F1),
                                 fontSize = if (active) 15.sp else 13.sp,
                                 fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Medium,
                                 letterSpacing = if (active) 1.2.sp else .5.sp,
@@ -424,7 +424,7 @@ private fun LiliCinemaHome(
                     Modifier.weight(1f).fillMaxHeight(),
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text("VOTRE UNIVERS. EN GRAND FORMAT.", color = Color(0xFFFFD98B),
+                    Text("VOTRE UNIVERS. EN GRAND FORMAT.", color = Color(0xFF42D9F5),
                         fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                     Spacer(Modifier.height(17.dp))
                     Text("LE GRAND\nÉCRAN CHEZ VOUS", color = Color.White,
@@ -442,13 +442,13 @@ private fun LiliCinemaHome(
                             .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("EXPLORER LE CINÉMA", color = Color(0xFFFFE2A0),
+                        Text("EXPLORER LE CINÉMA", color = Color(0xFFA98BFF),
                             fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.7.sp)
                         Spacer(Modifier.width(12.dp))
-                        Text("›", color = Color(0xFFFFE2A0), fontSize = 25.sp)
+                        Text("›", color = Color(0xFFA98BFF), fontSize = 25.sp)
                     }
                     Spacer(Modifier.height(30.dp))
-                    Text("PLATEFORMES", color = Color(0xFFFFD98B), fontSize = 9.sp,
+                    Text("PLATEFORMES", color = Color(0xFF42D9F5), fontSize = 9.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp)
                     Spacer(Modifier.height(10.dp))
                     Row(
