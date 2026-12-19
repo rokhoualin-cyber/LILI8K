@@ -28,6 +28,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.paint
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import coil.compose.rememberAsyncImagePainter
 import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalContext
@@ -310,6 +313,12 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
         animationSpec = androidx.compose.animation.core.infiniteRepeatable(
             animation = androidx.compose.animation.core.tween(18000, easing = androidx.compose.animation.core.LinearEasing)
         ), label = "lili-tv-wave"
+    )
+    val focusGlowAngle by motion.animateFloat(
+        initialValue = 0f, targetValue = 360f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(2200, easing = androidx.compose.animation.core.LinearEasing)
+        ), label = "lili-gold-focus-rotation"
     )
     val baseColors = sectionBackground(section)
     val animatedColors = listOf(
@@ -627,22 +636,45 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(visibleChannels) { channel ->
                     val isPosterSection = section.uppercase() in listOf("FILMS", "SERIES")
+                    val isRemoteFocused = channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl
+                    val isPlaying = channel.streamUrl == channels.getOrNull(selectedIndex)?.streamUrl
                     Row(
                         Modifier.fillMaxWidth()
+                            .drawBehind {
+                                if (isRemoteFocused) {
+                                    rotate(focusGlowAngle) {
+                                        drawRoundRect(
+                                            brush = Brush.sweepGradient(
+                                                listOf(
+                                                    Color.Transparent,
+                                                    Color(0x22FFD76A),
+                                                    Color(0xFFFFD76A),
+                                                    Color(0xFFFFF1B8),
+                                                    Color(0x22FFD76A),
+                                                    Color.Transparent
+                                                )
+                                            ),
+                                            style = Stroke(width = 4.dp.toPx())
+                                        )
+                                    }
+                                    drawRoundRect(
+                                        color = Color(0x66FFD76A),
+                                        style = Stroke(width = 1.dp.toPx())
+                                    )
+                                }
+                            }
                             .background(
                                 when {
-                                    channel.streamUrl == channels.getOrNull(selectedIndex)?.streamUrl -> Color(0x664B9FFF)
-                                    channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl -> Color(0x55D9B45B)
+                                    isPlaying -> Color(0x664B9FFF)
+                                    isRemoteFocused -> Color(0x55D9B45B)
                                     else -> Color.Transparent
                                 },
                                 CircleShape
                             )
                             .then(
                                 when {
-                                    channel.streamUrl == channels.getOrNull(selectedIndex)?.streamUrl ->
-                                        Modifier.border(1.5.dp, Color(0xFF72B8FF), CircleShape)
-                                    channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl ->
-                                        Modifier.border(1.5.dp, Color(0xFFE5BE62), CircleShape)
+                                    isPlaying -> Modifier.border(1.5.dp, Color(0xFF72B8FF), CircleShape)
+                                    isRemoteFocused -> Modifier.border(1.dp, Color(0x99FFD76A), CircleShape)
                                     else -> Modifier
                                 }
                             )
