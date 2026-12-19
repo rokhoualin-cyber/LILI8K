@@ -212,6 +212,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var isImporting by remember { mutableStateOf(false) }
     var isTestingConnection by remember { mutableStateOf(false) }
     var connectionMessage by remember { mutableStateOf("") }
+    var connectionDiagnostic by remember { mutableStateOf<SmartDiagnostic?>(null) }
     var importSummary by remember { mutableStateOf<M3uImportResult?>(null) }
     var parentalPin by remember { mutableStateOf("") }
     var parentalNewPin by remember { mutableStateOf("") }
@@ -566,6 +567,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             onClick = {
                 isTestingConnection = true
                 connectionMessage = ""
+                connectionDiagnostic = null
                 val fixed = normalizeSubscriptionInput(type, server, username, password, mac)
                 server = fixed.server
                 if (type == "XTREAM") { username = fixed.username; password = fixed.password }
@@ -590,7 +592,10 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         }
                         connectionMessage = result
                     } catch (error: Exception) {
-                        connectionMessage = "Échec du test : ${error.message ?: "serveur inaccessible"}"
+                        val detail = error.message ?: "serveur inaccessible"
+                        connectionMessage = "Échec du test : $detail"
+                        val httpCode = Regex("\\b(401|403|404|408|425|429|500|502|503|504)\\b").find(detail)?.value?.toIntOrNull()
+                        connectionDiagnostic = LiliSmartEngine.diagnoseNetworkError(httpCode, detail)
                     } finally {
                         isTestingConnection = false
                     }
@@ -600,6 +605,13 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         ) { Text(if (isTestingConnection) "TEST EN COURS…" else "TESTER LA CONNEXION") }
         if (connectionMessage.isNotBlank()) {
             Text(connectionMessage, color = if (connectionMessage.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsBlue, fontSize = 11.sp)
+            connectionDiagnostic?.let { diagnostic ->
+                Column(Modifier.fillMaxWidth().background(Color(0xFFEAF0FA), RoundedCornerShape(10.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("LILI AI • ${diagnostic.title}", color = SettingsRoyalBlue, fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    Text(diagnostic.explanation, color = SettingsWhite, fontSize = 11.sp)
+                    Text(diagnostic.suggestedAction, color = SettingsBlue, fontSize = 11.sp)
+                }
+            }
         }
         Button(onClick = {
             val fixed = normalizeSubscriptionInput(type, server, username, password, mac)
