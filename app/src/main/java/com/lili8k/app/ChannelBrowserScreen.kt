@@ -65,7 +65,7 @@ private fun sectionPhoto(section: String): String = when (section.uppercase()) {
     "KIDS" ->
         "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&fm=jpg&q=90&w=2560"
     "SPORT" ->
-        "https://images.unsplash.com/photo-146%2F149?auto=format&fit=crop&fm=jpg&q=90&w=2560"
+        "https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?auto=format&fit=crop&fm=jpg&q=90&w=2560"
     "REPLAY" ->
         "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&fm=jpg&q=90&w=2560"
     else ->
