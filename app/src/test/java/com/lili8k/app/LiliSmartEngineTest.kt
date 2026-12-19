@@ -34,7 +34,8 @@ class LiliSmartEngineTest {
             SmartContent("4", "Action D", category = "Action", language = "French")
         )
         val ranked = LiliSmartEngine.recommend(items, SmartTaste(preferredCategories = setOf("Action"), preferredLanguages = setOf("French"), excludedIds = setOf("4")))
-        assertEquals(listOf("1"), ranked.map { it.id })
+        assertEquals(listOf("1", "2"), ranked.map { it.id })
+        assertFalse(ranked.any { it.id == "3" || it.id == "4" })
     }
 
     @Test fun unknownExpiryIsNotBlocking() {
