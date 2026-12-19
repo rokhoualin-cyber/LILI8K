@@ -124,6 +124,16 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
     val browserFocusRequester = remember { FocusRequester() }
     val savedBrowserSources = remember(context) { allBrowserSubscriptions(context) }
     var selectedSubscriptionKey by remember { mutableStateOf("ALL") }
+    val showSubscriptionRail = savedBrowserSources.size > 1 && section.uppercase() in listOf("LIVE TV", "LIVE")
+    val subscriptionOptions = remember(savedBrowserSources) {
+        listOf("ALL" to "TOUS LES ABONNEMENTS") + savedBrowserSources.map { source ->
+            source.key to source.name.ifBlank {
+                source.type + " · " + source.server.substringAfterLast('/').ifBlank { source.server }
+            }
+        }
+    }
+    var remoteSubscriptionIndex by remember { mutableIntStateOf(0) }
+    var subscriptionFocusMode by remember { mutableStateOf(showSubscriptionRail) }
 
     BackHandler {
         when {
@@ -340,15 +350,40 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
                     Key.DirectionDown -> {
-                        remoteSelectionIndex = moveBrowserSelection(remoteSelectionIndex, 1, visibleChannels.size)
+                        if (showSubscriptionRail && subscriptionFocusMode) {
+                            remoteSubscriptionIndex = moveBrowserSelection(remoteSubscriptionIndex, 1, subscriptionOptions.size)
+                        } else {
+                            remoteSelectionIndex = moveBrowserSelection(remoteSelectionIndex, 1, visibleChannels.size)
+                        }
                         true
                     }
                     Key.DirectionUp -> {
-                        remoteSelectionIndex = moveBrowserSelection(remoteSelectionIndex, -1, visibleChannels.size)
+                        if (showSubscriptionRail && subscriptionFocusMode) {
+                            remoteSubscriptionIndex = moveBrowserSelection(remoteSubscriptionIndex, -1, subscriptionOptions.size)
+                        } else {
+                            remoteSelectionIndex = moveBrowserSelection(remoteSelectionIndex, -1, visibleChannels.size)
+                        }
                         true
                     }
+                    Key.DirectionRight -> {
+                        if (showSubscriptionRail && subscriptionFocusMode) {
+                            subscriptionFocusMode = false
+                            true
+                        } else false
+                    }
+                    Key.DirectionLeft -> {
+                        if (showSubscriptionRail && !subscriptionFocusMode) {
+                            subscriptionFocusMode = true
+                            true
+                        } else false
+                    }
                     Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
-                        if (visibleChannels.isNotEmpty()) {
+                        if (showSubscriptionRail && subscriptionFocusMode) {
+                            val target = remoteSubscriptionIndex.coerceIn(0, subscriptionOptions.lastIndex)
+                            selectedSubscriptionKey = subscriptionOptions[target].first
+                            subscriptionFocusMode = false
+                            remoteSelectionIndex = 0
+                        } else if (visibleChannels.isNotEmpty()) {
                             val target = remoteSelectionIndex.coerceIn(0, visibleChannels.lastIndex)
                             val item = visibleChannels[target]
                             val absoluteIndex = channels.indexOfFirst { it.streamUrl == item.streamUrl }
@@ -559,18 +594,78 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 label = { Text(if (sortAlphabetically) "TRI A-Z" else "ORDRE SOURCE") }
             )
         }
-        if (savedBrowserSources.size > 1) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                item {
-                    FilterChip(selected = selectedSubscriptionKey == "ALL", onClick = { selectedSubscriptionKey = "ALL" },
-                        shape = CircleShape, label = { Text("TOUS LES ABONNEMENTS") })
-                }
-                items(savedBrowserSources) { source ->
-                    val label = source.name.ifBlank { source.type + " · " + source.server.substringAfterLast('/').ifBlank { source.server } }
-                    FilterChip(selected = selectedSubscriptionKey == source.key, onClick = { selectedSubscriptionKey = source.key },
-                        shape = CircleShape, label = { Text(label, maxLines = 1) })
+        if (showSubscriptionRail) {
+            Text(
+                "ABONNEMENTS · ${subscriptionOptions.size}",
+                color = BrowserText.copy(alpha = .72f),
+                fontSize = 10.sp,
+                letterSpacing = 1.2.sp,
+                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+            )
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 116.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                items(subscriptionOptions, key = { it.first }) { option ->
+                    val isSelected = selectedSubscriptionKey == option.first
+                    val optionIndex = subscriptionOptions.indexOf(option)
+                    val isFocused = subscriptionFocusMode && remoteSubscriptionIndex == optionIndex
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .drawBehind {
+                                if (isFocused) {
+                                    rotate(focusGlowAngle) {
+                                        drawRoundRect(
+                                            brush = Brush.sweepGradient(
+                                                listOf(Color.Transparent, Color(0x22FFD76A), Color(0xFFFFD76A), Color(0xFFFFF1B8), Color.Transparent)
+                                            ),
+                                            style = Stroke(width = 4.dp.toPx())
+                                        )
+                                    }
+                                }
+                            }
+                            .background(
+                                when {
+                                    isFocused -> Color(0x55D9B45B)
+                                    isSelected -> Color(0x554B9FFF)
+                                    else -> Color(0x22101828)
+                                },
+                                RoundedCornerShape(12.dp)
+                            )
+                            .then(
+                                when {
+                                    isFocused -> Modifier.border(1.5.dp, Color(0xFFFFD76A), RoundedCornerShape(12.dp))
+                                    isSelected -> Modifier.border(1.dp, Color(0xFF72B8FF), RoundedCornerShape(12.dp))
+                                    else -> Modifier.border(1.dp, Color(0x227F9AB8), RoundedCornerShape(12.dp))
+                                }
+                            )
+                            .clickable {
+                                selectedSubscriptionKey = option.first
+                                remoteSubscriptionIndex = optionIndex
+                                subscriptionFocusMode = false
+                            }
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        Text(
+                            if (isSelected) "●" else "○",
+                            color = if (isSelected) BrowserAccent else BrowserText.copy(alpha = .55f),
+                            fontSize = 12.sp
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(option.second, color = BrowserText, fontSize = 12.sp, maxLines = 1)
+                        Spacer(Modifier.weight(1f))
+                        if (isFocused) Text("OK", color = Color(0xFFFFD76A), fontSize = 9.sp)
+                    }
                 }
             }
+            Text(
+                if (subscriptionFocusMode) "↑ ↓ اختيار الاشتراك · OK تأكيد · → القنوات"
+                else "← الرجوع إلى قائمة الاشتراكات",
+                color = BrowserText.copy(alpha = .48f),
+                fontSize = 9.sp,
+                modifier = Modifier.padding(top = 3.dp, bottom = 3.dp)
+            )
         }
         if (groups.isNotEmpty()) {
             androidx.compose.foundation.lazy.LazyRow(
@@ -995,139 +1090,4 @@ private fun loadChannelsForSource(source: BrowserSubscription, section: String):
         else -> loaded
     }
     return source.tag(filtered)
-}
-
-internal suspend fun loadHomeCatalog(context: Context, section: String): List<M3uChannel> = withContext(Dispatchers.IO) {
-    val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).getBoolean("adult_block", false)
-    allBrowserSubscriptions(context).flatMap { source -> runCatching { loadChannelsForSource(source, section) }.getOrDefault(emptyList()) }
-        .distinctBy { browserChannelIdentity(it) }
-        .let { filterHomeSection(it, section, blockAdult) }
-}
-internal fun filterHomeSection(
-    channels: List<M3uChannel>,
-    section: String,
-    blockAdult: Boolean
-): List<M3uChannel> {
-    val safeCatalog = filterAdultContent(channels, blockAdult)
-    return when (section.uppercase()) {
-        "SPORT" -> safeCatalog.filter { isSportContent(it) }
-        "KIDS" -> safeCatalog.filter { isKidsContent(it) }
-        else -> safeCatalog
-    }
-}
-
-private fun isFilm(channel: M3uChannel): Boolean {
-    val type = channel.contentType.trim().lowercase()
-    if (type in listOf("movie", "movies", "film", "films", "vod", "video")) return true
-    if (type in listOf("series", "serie", "tv", "show", "episode")) return false
-    return (channel.group + " " + channel.name).contains(
-        Regex("movie|movies|film|vod|cinéma|cinema|أفلام|افلام|فيلم", RegexOption.IGNORE_CASE)
-    )
-}
-
-private fun isSeries(channel: M3uChannel): Boolean {
-    val type = channel.contentType.trim().lowercase()
-    if (type in listOf("series", "serie", "tv show", "shows", "episode")) return true
-    if (type in listOf("movie", "movies", "film", "films", "vod", "video")) return false
-    return (channel.group + " " + channel.name).contains(
-        Regex("series|serie|tv show|saison|season|episode|مسلسل|مسلسلات|موسم|حلقة", RegexOption.IGNORE_CASE)
-    )
-}
-
-internal fun filterAdultContent(channels: List<M3uChannel>, blockAdult: Boolean): List<M3uChannel> =
-    if (blockAdult) channels.filterNot { isAdultContent(it) } else channels
-
-internal fun isAdultContent(channel: M3uChannel): Boolean {
-    // Filtrage basé sur les libellés fournis par la playlist uniquement.
-    val label = (channel.name + " " + channel.group).lowercase()
-        .replace('_', ' ')
-        .replace('-', ' ')
-    val markers = listOf(
-        "adult", "adults", "adult channel", "adult only", "18+", "18 plus",
-        "18 ans", "18 years", "xxx", "porn", "porno", "pornographic",
-        "erotic", "erotique", "erotica", "hentai", "playboy", "blue movie",
-        "uncensored", "mature content", "explicit content",
-        "contenu adulte", "pour adultes", "réservé aux adultes",
-        "interdit aux moins de 18", "déconseillé aux moins de 18",
-        "للكبار", "للبالغين", "للكبار فقط", "للبالغين فقط",
-        "ممنوع للاطفال", "ممنوع للأطفال", "افلام للكبار",
-        "أفلام للكبار", "اباحي", "إباحي", "جنس", "سكس"
-    )
-    if (markers.any { marker -> label.contains(marker) }) return true
-    return Regex("""(^|\s)(x{2,}|18\s*\+|xxx)(\s|$)""", RegexOption.IGNORE_CASE)
-        .containsMatchIn(label)
-}
-
- 
-internal fun isKidsContent(channel: M3uChannel): Boolean {
-    val label = (channel.name + " " + channel.group).lowercase()
-        .replace('_', ' ')
-        .replace('-', ' ')
-    return listOf(
-        "kids", "kid", "children", "cartoon", "animation", "jeunesse", "enfant",
-        "dessin animé", "dessins animés", "child", "junior", "disney junior",
-        "أطفال", "اطفال", "للأطفال", "للاطفال", "طفل", "كرتون", "رسوم متحركة",
-        "براعم", "طيور الجنة", "ماجد"
-    ).any { label.contains(it) }
-}
-
-internal fun isSportContent(channel: M3uChannel): Boolean {
-    val label = (channel.name + " " + channel.group).lowercase()
-        .replace('_', ' ')
-        .replace('-', ' ')
-    return listOf(
-        "sport", "sports", "football", "soccer", "tennis", "basket", "basketball",
-        "rugby", "formula 1", "formula1", "f1", "motorsport", "cricket", "volleyball",
-        "رياضة", "رياضية", "رياضي", "كرة القدم", "كرة السلة", "كرة اليد",
-        "كرة الطائرة", "تنس", "مصارعة", "سباق", "فورمولا"
-    ).any { label.contains(it) }
-}
-
-
-internal fun playbackPositionStorageKey(streamKey: String): String =
-    "position_v2_" + MessageDigest.getInstance("SHA-256")
-        .digest(streamKey.toByteArray(Charsets.UTF_8))
-        .joinToString("") { "%02x".format(it) }
-
-private fun legacyPlaybackPositionStorageKey(streamKey: String): String =
-    "position_${streamKey.hashCode()}"
-
-private fun loadPlaybackPosition(context: Context, streamKey: String): Long {
-    val prefs = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
-    val key = playbackPositionStorageKey(streamKey)
-    val saved = prefs.getLong(key, -1L)
-    if (saved >= 0L) return saved
-    val legacyKey = legacyPlaybackPositionStorageKey(streamKey)
-    val legacyPosition = prefs.getLong(legacyKey, 0L)
-    if (legacyPosition > 0L) {
-        prefs.edit().putLong(key, legacyPosition).remove(legacyKey).apply()
-    }
-    return legacyPosition
-}
-
-private fun savePlaybackPosition(context: Context, streamKey: String, position: Long, duration: Long) {
-    val prefs = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
-    val key = playbackPositionStorageKey(streamKey)
-    val legacyKey = legacyPlaybackPositionStorageKey(streamKey)
-    val editor = prefs.edit().remove(legacyKey)
-    if (duration > 0 && position >= duration - 10_000) {
-        editor.remove(key).apply()
-    } else {
-        editor.putLong(key, position).apply()
-    }
-}
-
-private fun clearPlaybackPosition(context: Context, streamKey: String) {
-    val prefs = context.getSharedPreferences("lili8k_playback_history", Context.MODE_PRIVATE)
-    prefs.edit()
-        .remove(playbackPositionStorageKey(streamKey))
-        .remove(legacyPlaybackPositionStorageKey(streamKey))
-        .apply()
-}
-
-
-internal fun moveBrowserSelection(currentIndex: Int, delta: Int, itemCount: Int): Int {
-    if (itemCount <= 0) return -1
-    if (currentIndex !in 0 until itemCount) return if (delta < 0) itemCount - 1 else 0
-    return (currentIndex + delta).coerceIn(0, itemCount - 1)
 }
