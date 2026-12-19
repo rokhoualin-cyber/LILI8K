@@ -50,11 +50,9 @@ object M3uImporter {
         return try {
             val from = URL(fromUrl)
             val to = URL(toUrl)
-            val fromHttp = from.protocol.equals("http", true) || from.protocol.equals("https", true)
-            val toHttp = to.protocol.equals("http", true) || to.protocol.equals("https", true)
-            fromHttp && toHttp &&
+            sameHttpOrigin(from, to) &&
                 !(from.protocol.equals("https", true) && to.protocol.equals("http", true)) &&
-                to.host.isNotBlank() && to.userInfo == null
+                to.userInfo == null
         } catch (_: Exception) {
             false
         }
