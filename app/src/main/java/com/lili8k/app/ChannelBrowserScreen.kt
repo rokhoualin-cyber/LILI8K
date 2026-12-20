@@ -179,30 +179,38 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 // Network access and all large-list merging/filtering run off the UI thread.
                 // This prevents Compose from freezing while providers return very large catalogues.
                 val processed = withContext(Dispatchers.IO) {
-                    val results = sources.map { source ->
-                        source to runCatching { loadChannelsForSource(source, section) }
-                    }
-                    val merged = results.asSequence()
-                        .flatMap { (_, result) -> result.getOrDefault(emptyList()).asSequence() }
-                        .distinctBy { browserChannelIdentity(it) }
-                        .toList()
-                    val platformFiltered = if (platformBrand != null) {
-                        merged.filter { isPlatformCatalogMatch(it, platformBrand) }
-                    } else merged
+                    // Keep only the final catalogue in memory. Retaining every source Result
+                    // while also building merged/filtered copies doubled or tripled peak RAM
+                    // on large IPTV playlists and could crash lower-memory Android devices.
+                    val unique = LinkedHashMap<String, M3uChannel>()
+                    var failedSources = 0
+                    var firstFailure = ""
                     val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
                         .getBoolean("adult_block", false)
-                    val safeChannels = filterAdultContent(platformFiltered, blockAdult)
-                    Triple(results, safeChannels, results.count { it.second.isFailure })
+                    for (source in sources) {
+                        try {
+                            val sourceChannels = loadChannelsForSource(source, section)
+                            for (channel in sourceChannels) {
+                                if (platformBrand != null && !isPlatformCatalogMatch(channel, platformBrand)) continue
+                                if (blockAdult && isAdultContent(channel)) continue
+                                unique.putIfAbsent(browserChannelIdentity(channel), channel)
+                            }
+                        } catch (error: Exception) {
+                            failedSources++
+                            if (firstFailure.isBlank()) firstFailure = error.message ?: "erreur inconnue"
+                        }
+                    }
+                    Triple(unique.values.toList(), failedSources, firstFailure)
                 }
-                val results = processed.first
-                channels = processed.second
+                channels = processed.first
                 if (platformBrand != null) platformCatalogFallback = false
-                val failedSources = processed.third
+                val failedSources = processed.second
+                val firstFailure = processed.third
                 status = when {
                     channels.isEmpty() && platformBrand != null -> "Aucun contenu identifié pour $platformBrand dans votre abonnement."
                     channels.isEmpty() && section == "REPLAY" && sources.none { it.type == "XTREAM" } -> "Le Replay nécessite un abonnement Xtream compatible."
                     channels.isEmpty() && section == "REPLAY" -> "Aucune chaîne avec Replay activé sur les abonnements sélectionnés."
-                    channels.isEmpty() && failedSources == sources.size -> "Impossible de charger les abonnements sélectionnés : " + (results.firstOrNull()?.second?.exceptionOrNull()?.message ?: "erreur inconnue")
+                    channels.isEmpty() && failedSources == sources.size -> "Impossible de charger les abonnements sélectionnés : " + firstFailure
                     channels.isEmpty() -> "Aucun élément dans cette catégorie."
                     failedSources > 0 -> "${channels.size} éléments disponibles — $failedSources source(s) indisponible(s)"
                     else -> "${channels.size} éléments disponibles"
