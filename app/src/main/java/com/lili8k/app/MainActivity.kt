@@ -152,15 +152,12 @@ private fun LiliHome() {
     var backgroundIndex by remember { mutableIntStateOf(0) }
     val backgrounds = remember { lili8kBackgroundPalettes() }
     LaunchedEffect(Unit) {
+        // Do not download entire IPTV VOD/series catalogues just to decorate the home screen.
+        // Large provider lists can contain tens of thousands of entries and must only load
+        // when the user opens the corresponding section.
         backgroundImages = withContext(Dispatchers.IO) {
-            val subscribedArtwork = runCatching {
-                (loadHomeCatalog(context, "FILMS") + loadHomeCatalog(context, "SERIES"))
-                    .mapNotNull { channel -> channel.logo.takeIf { it.startsWith("http", ignoreCase = true) } }
-            }.getOrDefault(emptyList())
-            val seriesArtwork = runCatching {
-                loadWorldEpisodes().mapNotNull { it.imageUrl }
-            }.getOrDefault(emptyList())
-            (subscribedArtwork + seriesArtwork)
+            runCatching { loadWorldEpisodes().mapNotNull { it.imageUrl } }
+                .getOrDefault(emptyList())
                 .filter { it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true) }
                 .distinct()
         }
