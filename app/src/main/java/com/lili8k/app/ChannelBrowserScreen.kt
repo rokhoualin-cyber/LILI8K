@@ -176,20 +176,28 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             if (sources.isEmpty()) {
                 status = "Aucun abonnement enregistré. Ajoutez une source dans les paramètres."
             } else {
-                val results = withContext(Dispatchers.IO) {
-                    sources.map { source -> source to runCatching { loadChannelsForSource(source, section) } }
+                // Network access and all large-list merging/filtering run off the UI thread.
+                // This prevents Compose from freezing while providers return very large catalogues.
+                val processed = withContext(Dispatchers.IO) {
+                    val results = sources.map { source ->
+                        source to runCatching { loadChannelsForSource(source, section) }
+                    }
+                    val merged = results.asSequence()
+                        .flatMap { (_, result) -> result.getOrDefault(emptyList()).asSequence() }
+                        .distinctBy { browserChannelIdentity(it) }
+                        .toList()
+                    val platformFiltered = if (platformBrand != null) {
+                        merged.filter { isPlatformCatalogMatch(it, platformBrand) }
+                    } else merged
+                    val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
+                        .getBoolean("adult_block", false)
+                    val safeChannels = filterAdultContent(platformFiltered, blockAdult)
+                    Triple(results, safeChannels, results.count { it.second.isFailure })
                 }
-                val loadedChannels = results.flatMap { (_, result) -> result.getOrDefault(emptyList()) }
-                    .distinctBy { browserChannelIdentity(it) }
-                channels = loadedChannels
-                if (platformBrand != null) {
-                    channels = channels.filter { isPlatformCatalogMatch(it, platformBrand) }
-                    platformCatalogFallback = false
-                }
-                val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
-                    .getBoolean("adult_block", false)
-                channels = filterAdultContent(channels, blockAdult)
-                val failedSources = results.count { it.second.isFailure }
+                val results = processed.first
+                channels = processed.second
+                if (platformBrand != null) platformCatalogFallback = false
+                val failedSources = processed.third
                 status = when {
                     channels.isEmpty() && platformBrand != null -> "Aucun contenu identifié pour $platformBrand dans votre abonnement."
                     channels.isEmpty() && section == "REPLAY" && sources.none { it.type == "XTREAM" } -> "Le Replay nécessite un abonnement Xtream compatible."
