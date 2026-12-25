@@ -170,14 +170,15 @@ object StalkerImporter {
     }
 
     private fun requestJson(account: StalkerAccount, token: String, query: String): JSONObject {
-        val portal = account.portal.trim().trimEnd('/')
-        val base = when {
-            portal.endsWith("/load.php", ignoreCase = true) -> portal
-            portal.endsWith("/c", ignoreCase = true) -> portal.removeSuffix("/c") + "/server/load.php"
-            else -> portal + "/server/load.php"
-        }
+        val portal = ensureUrlScheme(account.portal).trimEnd('/')
+        val base = stalkerApiEndpoint(portal)
         val separator = if (base.contains("?")) "&" else "?"
         val url = "${base}${separator}${query}&JsHttpRequest=1-xml"
+        val referer = stalkerRefererUrl(portal)
+        val origin = runCatching {
+            val parsed = URL(portal)
+            "${parsed.protocol}://${parsed.authority}"
+        }.getOrDefault(portal)
         return retryTransientNetworkRequest {
             val connection = openWithRedirects(url, allowCrossHost = false) {
                 connectTimeout = 30000
@@ -185,7 +186,11 @@ object StalkerImporter {
                 requestMethod = "GET"
                 setRequestProperty("User-Agent", "Mozilla/5.0 (QtEmbedded; U; Linux; C) MAG254")
                 setRequestProperty("X-User-Agent", "Model: MAG254; Link: Ethernet")
-                setRequestProperty("Cookie", "mac=${account.mac}; stb_lang=en; timezone=GMT")
+                setRequestProperty("Accept", "application/json, text/javascript, */*; q=0.01")
+                setRequestProperty("Referer", referer)
+                setRequestProperty("Origin", origin)
+                setRequestProperty("Connection", "keep-alive")
+                setRequestProperty("Cookie", "mac=${normalizeMacAddress(account.mac)}; stb_lang=en; timezone=GMT")
                 if (token.isNotBlank()) setRequestProperty("Authorization", "Bearer $token")
                 // Never forward the MAC cookie or bearer token to a redirected host.
             }
@@ -212,6 +217,21 @@ object StalkerImporter {
     private fun encode(value: String): String = URLEncoder.encode(value, Charsets.UTF_8.name())
 }
 
+
+internal fun stalkerApiEndpoint(portalInput: String): String {
+    val portal = ensureUrlScheme(portalInput).trimEnd('/')
+    return when {
+        portal.endsWith("/load.php", ignoreCase = true) -> portal
+        portal.endsWith("/c", ignoreCase = true) -> portal.removeSuffix("/c") + "/server/load.php"
+        else -> portal + "/server/load.php"
+    }
+}
+
+internal fun stalkerRefererUrl(portalInput: String): String {
+    val portal = ensureUrlScheme(portalInput).trimEnd('/')
+    return if (portal.endsWith("/c", ignoreCase = true)) "$portal/"
+    else "$portal/c/"
+}
 
 internal fun calculateStalkerPageCount(totalItems: Int, pageSize: Int): Int {
     if (totalItems <= 0) return 1

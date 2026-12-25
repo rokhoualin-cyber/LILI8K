@@ -98,4 +98,18 @@ class SubscriptionValidationTest {
         )
     }
 
+
+    @Test
+    fun acceptsTheConfiguredSilverVpnStalkerPortalAndMac() {
+        assertNull(
+            validateSubscriptionFields(
+                "STALKER",
+                "SilverVPN",
+                SILVERVPN_PORTAL_URL,
+                "",
+                "",
+                SILVERVPN_MAC_ADDRESS
+            )
+        )
+    }
 }
