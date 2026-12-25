@@ -112,7 +112,7 @@ private fun settingsCopy(language: String, french: String): String {
         "Nouveau PIN (4 à 8 chiffres)" to ("رمز PIN جديد (4 إلى 8 أرقام)" to "New PIN (4 to 8 digits)"),
         "PIN actuel / vérification" to ("رمز PIN الحالي / التحقق" to "Current PIN / verification"),
         "Aucun abonnement enregistré" to ("لا يوجد اشتراك محفوظ" to "No subscription saved"),
-        "Les abonnements sont présents, mais leur déchiffrement a échoué. Ne désinstallez pas l’application et n’effacez pas ses données ; vérifiez la sauvegarde ou restaurez-la." to ("الاشتراكات موجودة لكن تعذر فك تشفيرها. لا تحذف التطبيق ولا تمسح بياناته؛ تحقق من النسخة الاحتياطية أو استعدها." to "Saved subscriptions are present, but decryption failed. Do not uninstall the app or clear its data; check or restore a backup."),
+        "Impossible de lire les abonnements enregistrés. Les données existantes sont conservées ; ne désinstallez pas l’application et n’effacez pas ses données. Vérifiez la sauvegarde ou restaurez-la." to ("تعذرت قراءة الاشتراكات المحفوظة. البيانات الحالية محفوظة؛ لا تحذف التطبيق ولا تمسح بياناته. تحقق من النسخة الاحتياطية أو استعدها." to "Saved subscriptions could not be read. Existing data is preserved; do not uninstall the app or clear its data. Check or restore a backup."),
         "Connexion Wi-Fi" to ("اتصال Wi-Fi" to "Wi-Fi connection"),
         "Préférence enregistrée. La traduction complète et le RTL nécessitent encore l'intégration des ressources multilingues." to ("تم حفظ تفضيل اللغة. بعض الرسائل الإضافية ما زالت قيد الترجمة." to "Language preference saved. Some additional messages are still being translated."),
         "Exportez les abonnements et préférences dans un fichier JSON. Les identifiants des abonnements sont inclus." to ("صدّر الاشتراكات والتفضيلات في ملف JSON. يتضمن الملف بيانات تسجيل الدخول." to "Export subscriptions and preferences to a JSON file. Subscription credentials are included."),
@@ -1184,7 +1184,7 @@ private fun loadSubscriptions(context: Context): List<SavedSubscription> {
     val encrypted = prefs.getString("items_secure", null)
     val raw = if (encrypted != null) {
         runCatching { SubscriptionVault.decrypt(context, encrypted) }.getOrElse {
-            prefs.edit().putString("storage_load_error", "Les abonnements sont présents, mais leur déchiffrement a échoué. Ne désinstallez pas l’application et n’effacez pas ses données ; vérifiez la sauvegarde ou restaurez-la.").apply()
+            prefs.edit().putString("storage_load_error", "Impossible de lire les abonnements enregistrés. Les données existantes sont conservées ; ne désinstallez pas l’application et n’effacez pas ses données. Vérifiez la sauvegarde ou restaurez-la.").apply()
             return emptyList()
         }
     } else {
@@ -1220,7 +1220,7 @@ private fun loadSubscriptions(context: Context): List<SavedSubscription> {
         prefs.edit().remove("storage_load_error").apply()
         items
     } catch (_: Exception) {
-        prefs.edit().putString("storage_load_error", "Les abonnements sont présents, mais leur déchiffrement a échoué. Ne désinstallez pas l’application et n’effacez pas ses données ; vérifiez la sauvegarde ou restaurez-la.").apply()
+        prefs.edit().putString("storage_load_error", "Impossible de lire les abonnements enregistrés. Les données existantes sont conservées ; ne désinstallez pas l’application et n’effacez pas ses données. Vérifiez la sauvegarde ou restaurez-la.").apply()
         emptyList()
     }
 }
