@@ -112,6 +112,7 @@ private fun settingsCopy(language: String, french: String): String {
         "Nouveau PIN (4 à 8 chiffres)" to ("رمز PIN جديد (4 إلى 8 أرقام)" to "New PIN (4 to 8 digits)"),
         "PIN actuel / vérification" to ("رمز PIN الحالي / التحقق" to "Current PIN / verification"),
         "Aucun abonnement enregistré" to ("لا يوجد اشتراك محفوظ" to "No subscription saved"),
+        "Impossible de lire les abonnements enregistrés. Les données existantes sont conservées ; ne désinstallez pas l’application et n’effacez pas ses données. Vérifiez la sauvegarde ou restaurez-la." to ("تعذرت قراءة الاشتراكات المحفوظة. البيانات الحالية محفوظة؛ لا تحذف التطبيق ولا تمسح بياناته. تحقق من النسخة الاحتياطية أو استعدها." to "Saved subscriptions could not be read. Existing data is preserved; do not uninstall the app or clear its data. Check or restore a backup."),
         "Connexion Wi-Fi" to ("اتصال Wi-Fi" to "Wi-Fi connection"),
         "Préférence enregistrée. La traduction complète et le RTL nécessitent encore l'intégration des ressources multilingues." to ("تم حفظ تفضيل اللغة. بعض الرسائل الإضافية ما زالت قيد الترجمة." to "Language preference saved. Some additional messages are still being translated."),
         "Exportez les abonnements et préférences dans un fichier JSON. Les identifiants des abonnements sont inclus." to ("صدّر الاشتراكات والتفضيلات في ملف JSON. يتضمن الملف بيانات تسجيل الدخول." to "Export subscriptions and preferences to a JSON file. Subscription credentials are included."),
@@ -207,6 +208,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var editingSubscriptionKey by remember { mutableStateOf<String?>(null) }
     var pendingDeleteSubscription by remember { mutableStateOf<SavedSubscription?>(null) }
     var subscriptions by remember { mutableStateOf(loadSubscriptions(context)) }
+    var subscriptionStorageWarning by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("storage_load_error", "").orEmpty()) }
     var activeServer by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_server", "").orEmpty()) }
     var activeSubscriptionKey by remember { mutableStateOf(context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).getString("active_subscription_key", "").orEmpty()) }
     var isImporting by remember { mutableStateOf(false) }
@@ -915,6 +917,10 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingsSectionHeader("MES ABONNEMENTS (${subscriptions.size})", SettingsRoyalBlue)
+        if (subscriptionStorageWarning.isNotBlank()) {
+            Text(settingsCopy(language, subscriptionStorageWarning), color = Color(0xFFC83D52), fontSize = 11.sp,
+                modifier = Modifier.fillMaxWidth().background(Color(0xFFFFF1F1), RoundedCornerShape(8.dp)).padding(10.dp))
+        }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (subscriptions.isEmpty()) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFFFFFFFF), RoundedCornerShape(10.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1177,7 +1183,10 @@ private fun loadSubscriptions(context: Context): List<SavedSubscription> {
     val prefs = context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
     val encrypted = prefs.getString("items_secure", null)
     val raw = if (encrypted != null) {
-        runCatching { SubscriptionVault.decrypt(context, encrypted) }.getOrElse { return emptyList() }
+        runCatching { SubscriptionVault.decrypt(context, encrypted) }.getOrElse {
+            prefs.edit().putString("storage_load_error", "Impossible de lire les abonnements enregistrés. Les données existantes sont conservées ; ne désinstallez pas l’application et n’effacez pas ses données. Vérifiez la sauvegarde ou restaurez-la.").apply()
+            return emptyList()
+        }
     } else {
         prefs.getString("items", "[]") ?: "[]"
     }
@@ -1208,8 +1217,12 @@ private fun loadSubscriptions(context: Context): List<SavedSubscription> {
             }
             prefs.edit().putBoolean(SILVERVPN_SEED_PREF_KEY, true).apply()
         }
+        prefs.edit().remove("storage_load_error").apply()
         items
-    } catch (_: Exception) { emptyList() }
+    } catch (_: Exception) {
+        prefs.edit().putString("storage_load_error", "Impossible de lire les abonnements enregistrés. Les données existantes sont conservées ; ne désinstallez pas l’application et n’effacez pas ses données. Vérifiez la sauvegarde ou restaurez-la.").apply()
+        emptyList()
+    }
 }
 
 private fun saveSubscriptions(context: Context, items: List<SavedSubscription>) {
@@ -1224,6 +1237,7 @@ private fun saveSubscriptions(context: Context, items: List<SavedSubscription>) 
     context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE).edit()
         .putString("items_secure", encrypted)
         .remove("items")
+        .remove("storage_load_error")
         .apply()
 }
 
