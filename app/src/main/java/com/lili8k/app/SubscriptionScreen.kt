@@ -185,7 +185,7 @@ private fun SettingsSectionHeader(
         )
     }
 }
-private data class SavedSubscription(
+internal data class SavedSubscription(
     val name: String, val type: String, val server: String,
     val username: String, val password: String, val mac: String
 )
@@ -1183,13 +1183,31 @@ private fun loadSubscriptions(context: Context): List<SavedSubscription> {
     }
     return try {
         val array = JSONArray(raw)
-        val items = (0 until array.length()).map { i ->
+        val storedItems = (0 until array.length()).map { i ->
             val item = array.getJSONObject(i)
             SavedSubscription(item.optString("name"), item.optString("type"), item.optString("server"),
                 item.optString("username"), item.optString("password"), item.optString("mac"))
         }
         // One-time migration: encrypt credentials already stored by older app versions.
-        if (encrypted == null) saveSubscriptions(context, items)
+        if (encrypted == null) saveSubscriptions(context, storedItems)
+
+        // Install SilverVPN as a preconfigured Stalker source exactly once. Existing
+        // subscriptions and the user's current active selection are preserved.
+        val seeded = !prefs.getBoolean(SILVERVPN_SEED_PREF_KEY, false)
+        val items = if (seeded) ensureSilverVpnSubscription(storedItems) else storedItems
+        if (seeded) {
+            if (items != storedItems) saveSubscriptions(context, items)
+            val activeKey = prefs.getString("active_subscription_key", "").orEmpty()
+            val activeServer = prefs.getString("active_server", "").orEmpty()
+            if (shouldActivateSilverVpn(activeKey, activeServer)) {
+                val silverVpn = items.first { isSilverVpnSubscription(it) }
+                prefs.edit()
+                    .putString("active_server", silverVpn.server)
+                    .putString("active_subscription_key", subscriptionKey(silverVpn))
+                    .apply()
+            }
+            prefs.edit().putBoolean(SILVERVPN_SEED_PREF_KEY, true).apply()
+        }
         items
     } catch (_: Exception) { emptyList() }
 }
