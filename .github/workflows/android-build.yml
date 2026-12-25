@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [ "main", "update-005-internet-qr-relay", "redesign-premium-ui-dec-2026", "fix/multi-subscription-source-playback", "fix/lili8k-0.5.2-review", "fix/lili8k-silvervpn-integration-audit" ]
+    branches: [ "main", "update-005-internet-qr-relay", "redesign-premium-ui-dec-2026", "fix/multi-subscription-source-playback", "fix/lili8k-0.5.2-review", "fix/lili8k-silvervpn-integration-audit", "fix/lili8k-subscription-vault-recovery-warning" ]
   workflow_dispatch:
 
 permissions:
