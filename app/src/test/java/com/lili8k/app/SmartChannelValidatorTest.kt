@@ -183,6 +183,10 @@ class SmartChannelValidatorTest {
     @Test fun classifiesPlayablePayloadsAndPlaylistHelpers() {
         val ts = ByteArray(376).also { it[0] = 0x47; it[188] = 0x47 }
         assertEquals(StreamPayload.TS, classifyStreamPayload(ts, ts.size, "video/mp2t"))
+        assertEquals(StreamPayload.TS, classifyStreamPayload(ts, ts.size, "text/plain"))
+        val bomPlaylist = "\uFEFF#EXTM3U\n#EXTINF:4,\nseg.ts\n"
+        assertEquals(StreamPayload.HLS, classifyStreamPayload(bomPlaylist.toByteArray(), bomPlaylist.toByteArray().size))
+        assertEquals("seg.ts", firstPlaylistUri(bomPlaylist))
         val mp4 = ByteArray(16).also { "ftyp".toByteArray().copyInto(it, 4) }
         assertEquals(StreamPayload.MP4, classifyStreamPayload(mp4, mp4.size, "video/mp4"))
         val hls = "#EXTM3U\n#EXTINF:4,\nseg.ts\n".toByteArray()

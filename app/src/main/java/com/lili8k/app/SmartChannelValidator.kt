@@ -131,9 +131,8 @@ internal fun classifyStreamPayload(sample: ByteArray, length: Int, contentType: 
     if (len == 0) return StreamPayload.EMPTY
     val type = contentType.lowercase()
     val text = String(sample, 0, minOf(len, 1024), Charsets.UTF_8).trimStart().removePrefix("\uFEFF").trimStart()
+    // Binary container signatures are checked before trusting a possibly wrong Content-Type.
     if (text.startsWith("#EXTM3U")) return StreamPayload.HLS
-    if (text.startsWith("<")) return StreamPayload.HTML
-    if (type.contains("html") || type.contains("text/")) return StreamPayload.HTML
     // MPEG-TS: sync byte 0x47 every 188 bytes.
     if (len >= 189 && sample[0].toInt() and 0xFF == 0x47 && sample[188].toInt() and 0xFF == 0x47) return StreamPayload.TS
     if (len >= 1 && sample[0].toInt() and 0xFF == 0x47 && type.contains("mpeg")) return StreamPayload.TS
@@ -142,6 +141,8 @@ internal fun classifyStreamPayload(sample: ByteArray, length: Int, contentType: 
         val box = String(sample, 4, 4, Charsets.US_ASCII)
         if (box in setOf("ftyp", "styp", "moof", "moov", "sidx", "free", "mdat")) return StreamPayload.MP4
     }
+    if (text.startsWith("<")) return StreamPayload.HTML
+    if (type.contains("html") || type.contains("text/")) return StreamPayload.HTML
     return StreamPayload.UNKNOWN
 }
 
