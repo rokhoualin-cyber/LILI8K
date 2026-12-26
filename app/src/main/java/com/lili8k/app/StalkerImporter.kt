@@ -170,24 +170,46 @@ object StalkerImporter {
     }
 
     private fun requestJson(account: StalkerAccount, token: String, query: String): JSONObject {
-        val portal = account.portal.trim().trimEnd('/')
-        val base = when {
-            portal.endsWith("/load.php", ignoreCase = true) -> portal
-            portal.endsWith("/c", ignoreCase = true) -> portal.removeSuffix("/c") + "/server/load.php"
-            else -> portal + "/server/load.php"
+        val portal = ensureUrlScheme(account.portal).trimEnd('/')
+        var lastRouteError: Exception? = null
+        for (base in stalkerApiEndpoints(portal)) {
+            try {
+                return requestJsonAtEndpoint(account, token, query, portal, base)
+            } catch (error: Exception) {
+                if (!isStalkerRouteFallbackError(error)) throw error
+                lastRouteError = error
+            }
         }
+        throw lastRouteError ?: IllegalStateException("Aucun endpoint Stalker utilisable.")
+    }
+
+    private fun requestJsonAtEndpoint(
+        account: StalkerAccount,
+        token: String,
+        query: String,
+        portal: String,
+        base: String
+    ): JSONObject {
         val separator = if (base.contains("?")) "&" else "?"
         val url = "${base}${separator}${query}&JsHttpRequest=1-xml"
+        val referer = stalkerRefererUrl(portal)
+        val origin = runCatching {
+            val parsed = URL(portal)
+            "${parsed.protocol}://${parsed.authority}"
+        }.getOrDefault(portal)
         return retryTransientNetworkRequest {
             val connection = openWithRedirects(url, allowCrossHost = false) {
-                connectTimeout = 30000
-                readTimeout = 25000
+                connectTimeout = 20000
+                readTimeout = 20000
                 requestMethod = "GET"
                 setRequestProperty("User-Agent", "Mozilla/5.0 (QtEmbedded; U; Linux; C) MAG254")
                 setRequestProperty("X-User-Agent", "Model: MAG254; Link: Ethernet")
-                setRequestProperty("Cookie", "mac=${account.mac}; stb_lang=en; timezone=GMT")
+                setRequestProperty("Accept", "application/json, text/javascript, */*; q=0.01")
+                setRequestProperty("Referer", referer)
+                setRequestProperty("Origin", origin)
+                setRequestProperty("Connection", "keep-alive")
+                setRequestProperty("Cookie", "mac=${normalizeMacAddress(account.mac)}; stb_lang=en; timezone=GMT")
                 if (token.isNotBlank()) setRequestProperty("Authorization", "Bearer $token")
-                // Never forward the MAC cookie or bearer token to a redirected host.
             }
             try {
                 val code = connection.responseCode
@@ -212,6 +234,38 @@ object StalkerImporter {
     private fun encode(value: String): String = URLEncoder.encode(value, Charsets.UTF_8.name())
 }
 
+
+internal fun stalkerApiEndpoints(portalInput: String): List<String> {
+    val portal = ensureUrlScheme(portalInput).trimEnd('/')
+    val parsed = URL(portal)
+    val origin = "${parsed.protocol}://${parsed.authority}"
+    return listOf(
+        stalkerApiEndpoint(portal),
+        "$origin/portal.php",
+        "$origin/c/portal.php"
+    ).distinct()
+}
+
+internal fun isStalkerRouteFallbackError(error: Exception): Boolean = when (error) {
+    is TransientHttpStatusException -> error.statusCode in setOf(404, 405, 410)
+    is IllegalStateException -> error.message == "Réponse JSON Stalker invalide."
+    else -> false
+}
+
+internal fun stalkerApiEndpoint(portalInput: String): String {
+    val portal = ensureUrlScheme(portalInput).trimEnd('/')
+    return when {
+        portal.endsWith("/load.php", ignoreCase = true) -> portal
+        portal.endsWith("/c", ignoreCase = true) -> portal.removeSuffix("/c") + "/server/load.php"
+        else -> portal + "/server/load.php"
+    }
+}
+
+internal fun stalkerRefererUrl(portalInput: String): String {
+    val portal = ensureUrlScheme(portalInput).trimEnd('/')
+    return if (portal.endsWith("/c", ignoreCase = true)) "$portal/"
+    else "$portal/c/"
+}
 
 internal fun calculateStalkerPageCount(totalItems: Int, pageSize: Int): Int {
     if (totalItems <= 0) return 1
