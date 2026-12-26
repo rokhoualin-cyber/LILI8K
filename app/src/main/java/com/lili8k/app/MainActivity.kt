@@ -98,7 +98,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun LiliHome() {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val uiLanguage = remember { context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty() }
+    var uiLanguage by remember { mutableStateOf(context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty()) }
     val brandImageLoader = remember(context) {
         ImageLoader.Builder(context).components { add(SvgDecoder.Factory()) }.build()
     }
@@ -234,7 +234,7 @@ private fun LiliHome() {
         } else if (selected == "ISLAM") {
             IslamicCenterScreen(onBack = { selected = "HOME" })
         } else if (selected == "SETTINGS") {
-            SubscriptionScreen(onBack = { selected = "HOME" })
+            SubscriptionScreen(onBack = { uiLanguage = context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty(); selected = "HOME" })
         } else if (selected == "SPORT") {
             SportCenterScreen(
                 onBack = { selected = "HOME" },
