@@ -67,4 +67,28 @@ class StalkerPaginationTest {
         assertTrue(stalkerRefererUrl("http://portal.example/c/") == "http://portal.example/c/")
         assertTrue(normalizeMacAddress("00-1a-79-e9-7f-28") == "00:1A:79:E9:7F:28")
     }
+    @Test
+    fun offersStandardStalkerEndpointsWithoutDuplicates() {
+        assertTrue(stalkerApiEndpoints("http://Silvervpn.me:80") == listOf(
+            "http://Silvervpn.me:80/server/load.php",
+            "http://Silvervpn.me:80/portal.php",
+            "http://Silvervpn.me:80/c/portal.php"
+        ))
+        assertTrue(stalkerApiEndpoints("http://portal.example/c/") == listOf(
+            "http://portal.example/server/load.php",
+            "http://portal.example/portal.php",
+            "http://portal.example/c/portal.php"
+        ))
+    }
+
+    @Test
+    fun onlyRouteNotFoundAndInvalidJsonAllowEndpointFallback() {
+        assertTrue(isStalkerRouteFallbackError(TransientHttpStatusException(404, "not found")))
+        assertTrue(isStalkerRouteFallbackError(TransientHttpStatusException(405, "method")))
+        assertTrue(isStalkerRouteFallbackError(IllegalStateException("Réponse JSON Stalker invalide.")))
+        assertFalse(isStalkerRouteFallbackError(TransientHttpStatusException(401, "unauthorized")))
+        assertFalse(isStalkerRouteFallbackError(TransientHttpStatusException(403, "forbidden")))
+        assertFalse(isStalkerRouteFallbackError(IllegalStateException("other failure")))
+    }
+
 }
