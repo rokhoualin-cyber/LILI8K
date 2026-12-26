@@ -155,6 +155,70 @@ class SmartChannelValidatorTest {
         assertTrue("peak=$peak", peak.get() in 1..3)
     }
 
+    @Test fun connectionOnlyOutcomeIsNeverWorking() = runBlocking {
+        val channels = listOf(
+            channel("HTML", "http://example.com/a"),
+            channel("ConnectedUnverified", "http://example.com/b"),
+            channel("ClaimedHealthyNotPlayable", "http://example.com/c"),
+            channel("Verified", "http://example.com/d")
+        )
+        val probe = object : ChannelProbe {
+            override suspend fun test(url: String, config: ChannelTestConfig): ChannelProbeOutcome = when {
+                url.endsWith("/a") -> ChannelProbeOutcome(false, httpCode = 200, reason = "HTML", connected = true, playbackVerified = false)
+                url.endsWith("/b") -> ChannelProbeOutcome(false, unverified = true, httpCode = 200, reason = "format inconnu", connected = true, playbackVerified = false)
+                url.endsWith("/c") -> ChannelProbeOutcome(true, connected = true, playbackVerified = false)
+                else -> ChannelProbeOutcome(true, connected = true, playbackVerified = true)
+            }
+        }
+        val reports = SmartChannelValidator.validate(channels, ChannelTestConfig(maxRetries = 0), probe)
+        assertEquals(
+            listOf(ChannelHealth.FAILED, ChannelHealth.UNVERIFIED, ChannelHealth.FAILED, ChannelHealth.WORKING),
+            reports.map { it.health }
+        )
+        assertTrue(reports[0].connected)
+        assertFalse(reports[0].playbackVerified)
+        assertEquals(1, reports.count { it.health == ChannelHealth.WORKING })
+    }
+
+    @Test fun classifiesPlayablePayloadsAndPlaylistHelpers() {
+        val ts = ByteArray(376).also { it[0] = 0x47; it[188] = 0x47 }
+        assertEquals(StreamPayload.TS, classifyStreamPayload(ts, ts.size, "video/mp2t"))
+        val mp4 = ByteArray(16).also { "ftyp".toByteArray().copyInto(it, 4) }
+        assertEquals(StreamPayload.MP4, classifyStreamPayload(mp4, mp4.size, "video/mp4"))
+        val hls = "#EXTM3U\n#EXTINF:4,\nseg.ts\n".toByteArray()
+        assertEquals(StreamPayload.HLS, classifyStreamPayload(hls, hls.size, "application/vnd.apple.mpegurl"))
+        assertEquals(StreamPayload.EMPTY, classifyStreamPayload(ByteArray(0), 0))
+        val html = "<!doctype html><html>login</html>".toByteArray()
+        assertEquals(StreamPayload.HTML, classifyStreamPayload(html, html.size, "text/html"))
+        assertEquals(StreamPayload.UNKNOWN, classifyStreamPayload(ByteArray(32) { 1 }, 32, "application/octet-stream"))
+        assertEquals("seg.ts", firstPlaylistUri("#EXTM3U\n#EXTINF:4,\nseg.ts\n#EXT-X-ENDLIST"))
+        assertEquals(
+            "media.m3u8",
+            firstPlaylistUriForTag("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nmedia.m3u8", "#EXT-X-STREAM-INF")
+        )
+        assertTrue(playlistIsEncrypted("#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"key\""))
+        assertFalse(playlistIsEncrypted("#EXTM3U\n#EXT-X-KEY:METHOD=NONE"))
+    }
+
+    @Test fun reportKeepsResolvedUrlOnlyForPlayableLinks() = runBlocking {
+        val channels = listOf(
+            channel("Series", "xtream-series://42", type = "series"),
+            channel("Live", "https://cdn.example/live/7.ts", type = "live")
+        )
+        val reports = SmartChannelValidator.validate(
+            channels = channels,
+            config = ChannelTestConfig(maxRetries = 0),
+            probe = object : ChannelProbe {
+                override suspend fun test(url: String, config: ChannelTestConfig) =
+                    ChannelProbeOutcome(true, httpCode = 200, elapsedMs = 20, connected = true, playbackVerified = true)
+            },
+            resolveUrl = { if (it.streamUrl.startsWith("xtream-series://")) "https://cdn.example/series/42/e1.mp4" else it.streamUrl }
+        )
+        assertEquals("https://cdn.example/series/42/e1.mp4", reports[0].resolvedUrl)
+        assertEquals("https://cdn.example/live/7.ts", reports[1].resolvedUrl)
+        assertTrue(reports.all { it.playbackVerified && it.health == ChannelHealth.WORKING })
+    }
+
     @Test fun classifyHttpStatusErrorsWithoutTreatingThemAsExpiry() {
         val status = ChannelProbeOutcome(false, httpCode = 503, reason = "Erreur serveur temporaire HTTP 503.", transient = true)
         assertFalse(status.healthy)

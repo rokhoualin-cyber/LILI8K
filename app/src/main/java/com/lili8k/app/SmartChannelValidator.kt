@@ -32,13 +32,19 @@ data class ChannelTestConfig(
 )
 
 data class ChannelProbeOutcome(
+    /** Connection + first bytes success. It does NOT imply playback works. */
     val healthy: Boolean,
     val slow: Boolean = false,
+    /** True when the input could not be tested at all (unsupported/encrypted). */
     val unverified: Boolean = false,
     val httpCode: Int? = null,
     val elapsedMs: Long = 0L,
     val reason: String = "",
-    val transient: Boolean = false
+    val transient: Boolean = false,
+    /** HTTP connection and payload started arriving. */
+    val connected: Boolean = healthy,
+    /** The payload was positively identified as a playable TS/MP4/HLS stream. */
+    val playbackVerified: Boolean = healthy && !unverified
 )
 
 interface ChannelProbe {
@@ -52,7 +58,11 @@ data class ChannelTestReport(
     val httpCode: Int? = null,
     val attempts: Int = 0,
     val elapsedMs: Long = 0L,
-    val reason: String = ""
+    val reason: String = "",
+    val connected: Boolean = false,
+    val playbackVerified: Boolean = false,
+    /** HTTP URL actually probed; used for direct playback of verified channels. */
+    val resolvedUrl: String? = null
 )
 
 data class ChannelTestSummary(
@@ -62,6 +72,8 @@ data class ChannelTestSummary(
     val failed: Int,
     val unverified: Int
 )
+
+enum class StreamPayload { TS, MP4, HLS, HTML, UNKNOWN, EMPTY }
 
 /**
  * Classifies a channel from explicit metadata when present, then from its URL shape and group/name.
@@ -113,13 +125,189 @@ internal fun classifyProbeException(error: Throwable, config: ChannelTestConfig)
     }
 }
 
+/** Identifies the actual stream payload. A 200 response alone is never considered playable. */
+internal fun classifyStreamPayload(sample: ByteArray, length: Int, contentType: String = ""): StreamPayload {
+    val len = length.coerceIn(0, sample.size)
+    if (len == 0) return StreamPayload.EMPTY
+    val type = contentType.lowercase()
+    val text = String(sample, 0, minOf(len, 1024), Charsets.UTF_8).trimStart().removePrefix("\uFEFF").trimStart()
+    if (text.startsWith("#EXTM3U")) return StreamPayload.HLS
+    if (text.startsWith("<")) return StreamPayload.HTML
+    if (type.contains("html") || type.contains("text/")) return StreamPayload.HTML
+    // MPEG-TS: sync byte 0x47 every 188 bytes.
+    if (len >= 189 && sample[0].toInt() and 0xFF == 0x47 && sample[188].toInt() and 0xFF == 0x47) return StreamPayload.TS
+    if (len >= 1 && sample[0].toInt() and 0xFF == 0x47 && type.contains("mpeg")) return StreamPayload.TS
+    // ISO BMFF (MP4/fMP4): box type at offset 4.
+    if (len >= 12) {
+        val box = String(sample, 4, 4, Charsets.US_ASCII)
+        if (box in setOf("ftyp", "styp", "moof", "moov", "sidx", "free", "mdat")) return StreamPayload.MP4
+    }
+    return StreamPayload.UNKNOWN
+}
+
+/** Returns the first non-comment URI line of an M3U8 playlist. */
+internal fun firstPlaylistUri(playlist: String): String? =
+    playlist.lineSequence().map { it.trim().removePrefix("\uFEFF").trim() }
+        .firstOrNull { it.isNotEmpty() && !it.startsWith("#") }
+
+internal fun firstPlaylistUriForTag(playlist: String, tag: String): String? {
+    val lines = playlist.lineSequence().map { it.trim().removePrefix("\uFEFF").trim() }.filter { it.isNotEmpty() }.toList()
+    val index = lines.indexOfFirst { it.startsWith(tag) }
+    if (index < 0) return null
+    return lines.drop(index + 1).firstOrNull { !it.startsWith("#") }
+}
+
+internal fun playlistIsEncrypted(playlist: String): Boolean =
+    Regex("#EXT-X-(?:SESSION-)?KEY:[^\\r\\n]*METHOD=([A-Za-z0-9-]+)").findAll(playlist)
+        .any { it.groupValues[1].equals("AES-128", true) || it.groupValues[1].equals("SAMPLE-AES", true) }
+
 /**
- * Probes only the beginning of a stream: HTTP status, first bytes, HLS header when applicable.
- * A streaming channel is never downloaded in full and receives no Range assumption.
+ * Probes the beginning of a stream. It never downloads a full channel:
+ * HTTP status -> first bytes -> container/HLS validation -> first HLS segment sample.
  */
 object SmartHttpChannelProbe : ChannelProbe {
+    private const val MAX_PLAYLIST_BYTES = 65_536
+    private const val MAX_SEGMENT_SAMPLE = 8_192
+
     override suspend fun test(url: String, config: ChannelTestConfig): ChannelProbeOutcome = withContext(Dispatchers.IO) {
         val started = System.nanoTime()
+        try {
+            val path = runCatching { URL(url).path }.getOrDefault(url).lowercase()
+            val expectsHls = path.endsWith(".m3u8")
+            val initialLimit = config.sampleBytes.coerceIn(1, 65_536)
+            val first = readSample(url, if (expectsHls) MAX_PLAYLIST_BYTES else initialLimit, config, allowPlaylistContinuation = true)
+            if (first.code !in 200..299) {
+                val transient = first.code == 408 || first.code == 425 || first.code == 429 || first.code in 500..599
+                return@withContext ChannelProbeOutcome(
+                    healthy = false,
+                    httpCode = first.code,
+                    elapsedMs = elapsedMillis(started),
+                    reason = if (transient) "Erreur serveur temporaire HTTP ${first.code}." else "Le serveur a refusé le flux (HTTP ${first.code}).",
+                    transient = transient,
+                    connected = false,
+                    playbackVerified = false
+                )
+            }
+            if (first.length <= 0) {
+                return@withContext ChannelProbeOutcome(
+                    healthy = false,
+                    httpCode = first.code,
+                    elapsedMs = elapsedMillis(started),
+                    reason = "Flux vide : le serveur n'a envoyé aucune donnée.",
+                    transient = true,
+                    connected = false,
+                    playbackVerified = false
+                )
+            }
+            val payload = classifyStreamPayload(first.bytes, first.length, first.contentType)
+            when {
+                payload == StreamPayload.HTML -> ChannelProbeOutcome(
+                    healthy = false, httpCode = first.code, elapsedMs = elapsedMillis(started),
+                    reason = "Le serveur a renvoyé une page HTML au lieu d'un flux vidéo.", transient = false,
+                    connected = true, playbackVerified = false
+                )
+                payload == StreamPayload.HLS -> {
+                    val firstPlaylist = String(first.bytes, 0, first.length, Charsets.UTF_8)
+                    if (!firstPlaylist.contains("#EXTM3U")) {
+                        ChannelProbeOutcome(
+                            healthy = false, httpCode = first.code, elapsedMs = elapsedMillis(started),
+                            reason = "Playlist HLS/M3U8 invalide : en-tête #EXTM3U absent.", transient = false,
+                            connected = true, playbackVerified = false
+                        )
+                    } else {
+                        verifyHls(url, firstPlaylist, config, started)
+                    }
+                }
+                expectsHls -> ChannelProbeOutcome(
+                    healthy = false, httpCode = first.code, elapsedMs = elapsedMillis(started),
+                    reason = "Playlist HLS/M3U8 invalide : #EXTM3U absent.", transient = false,
+                    connected = true, playbackVerified = false
+                )
+                payload == StreamPayload.TS || payload == StreamPayload.MP4 -> finishSuccess(first.code, started, config, payload)
+                else -> ChannelProbeOutcome(
+                    healthy = false, httpCode = first.code, elapsedMs = elapsedMillis(started),
+                    reason = "Connecté, mais le flux n'est pas un TS, MP4 ou HLS identifiable.", transient = false,
+                    unverified = true, connected = true, playbackVerified = false
+                )
+            }
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            classifyProbeException(error, config)
+        }
+    }
+
+    private suspend fun verifyHls(baseUrl: String, initialPlaylist: String, config: ChannelTestConfig, started: Long): ChannelProbeOutcome {
+        var playlist = initialPlaylist
+        var playlistUrl = baseUrl
+        val elapsedStart = elapsedMillis(started)
+        if (playlist.contains("#EXT-X-STREAM-INF")) {
+            val variant = firstPlaylistUriForTag(playlist, "#EXT-X-STREAM-INF")
+                ?: return hlsFailure(elapsedStart, "Playlist maître HLS sans variante.")
+            val variantUrl = resolveUrl(playlistUrl, variant) ?: return hlsFailure(elapsedStart, "URL de variante HLS invalide.")
+            val variantSample = readSample(variantUrl, MAX_PLAYLIST_BYTES, config, allowPlaylistContinuation = true)
+            if (variantSample.code !in 200..299 || variantSample.length <= 0) {
+                return hlsFailure(elapsedStart, "Variante HLS indisponible (HTTP ${variantSample.code}).", transient = variantSample.code in 500..599 || variantSample.code == 408 || variantSample.code == 429)
+            }
+            playlist = String(variantSample.bytes, 0, variantSample.length, Charsets.UTF_8)
+            playlistUrl = variantUrl
+        }
+        if (!playlist.contains("#EXTM3U")) return hlsFailure(elapsedStart, "Playlist HLS invalide (#EXTM3U absent).")
+        if (playlist.contains("#EXT-X-ENDLIST") && !playlist.contains("#EXTINF")) {
+            return hlsFailure(elapsedStart, "Playlist HLS vide : aucun segment.")
+        }
+        val media = firstPlaylistUri(playlist)
+            ?: return hlsFailure(elapsedStart, "Playlist HLS sans segment média.")
+        val segmentUrl = resolveUrl(playlistUrl, media) ?: return hlsFailure(elapsedStart, "URL de segment HLS invalide.")
+        val segment = readSample(segmentUrl, MAX_SEGMENT_SAMPLE, config, allowPlaylistContinuation = false)
+        if (segment.code !in 200..299 || segment.length <= 0) {
+            return hlsFailure(
+                elapsedStart,
+                if (segment.code !in 200..299) "Segment HLS refusé (HTTP ${segment.code})." else "Segment HLS vide.",
+                transient = segment.code in 500..599 || segment.code == 408 || segment.code == 429
+            )
+        }
+        val segmentType = classifyStreamPayload(segment.bytes, segment.length, segment.contentType)
+        if (segmentType == StreamPayload.HTML) return hlsFailure(elapsedStart, "Le segment HLS est une page HTML, pas une vidéo.")
+        if (segmentType != StreamPayload.TS && segmentType != StreamPayload.MP4 && segmentType != StreamPayload.HLS) {
+            if (playlistIsEncrypted(playlist)) {
+                return ChannelProbeOutcome(
+                    healthy = false, elapsedMs = elapsedStart,
+                    reason = "Segment HLS chiffré (AES) : lecture non vérifiable hors lecteur.", transient = false,
+                    unverified = true, connected = true, playbackVerified = false
+                )
+            }
+            return ChannelProbeOutcome(
+                healthy = false, elapsedMs = elapsedStart,
+                reason = "Segment HLS reçu mais format vidéo non reconnu.", transient = false,
+                unverified = true, connected = true, playbackVerified = false
+            )
+        }
+        return finishSuccess(200, started, config, StreamPayload.HLS)
+    }
+
+    private fun hlsFailure(elapsedMs: Long, reason: String, transient: Boolean = false): ChannelProbeOutcome =
+        ChannelProbeOutcome(
+            healthy = false, elapsedMs = elapsedMs, reason = reason, transient = transient,
+            connected = true, playbackVerified = false
+        )
+
+    private fun finishSuccess(httpCode: Int, started: Long, config: ChannelTestConfig, payload: StreamPayload): ChannelProbeOutcome {
+        val elapsed = elapsedMillis(started)
+        val slow = elapsed > config.slowThresholdMs
+        return ChannelProbeOutcome(
+            healthy = true,
+            slow = slow,
+            httpCode = httpCode,
+            elapsedMs = elapsed,
+            reason = if (slow) "Flux ${payload.name} lisible mais lent (${elapsed} ms)." else "",
+            connected = true,
+            playbackVerified = true
+        )
+    }
+
+    private data class Sample(val code: Int, val bytes: ByteArray, val length: Int, val contentType: String)
+
+    private fun readSample(url: String, limit: Int, config: ChannelTestConfig, allowPlaylistContinuation: Boolean): Sample {
         var connection: HttpURLConnection? = null
         try {
             connection = openWithRedirects(url, maxRedirects = 4, allowCrossHost = true) {
@@ -132,78 +320,37 @@ object SmartHttpChannelProbe : ChannelProbe {
                 setRequestProperty("Connection", "close")
             }
             val code = connection.responseCode
-            if (code !in 200..299) {
-                val transient = code == 408 || code == 425 || code == 429 || code in 500..599
-                return@withContext ChannelProbeOutcome(
-                    healthy = false,
-                    httpCode = code,
-                    elapsedMs = elapsedMillis(started),
-                    reason = if (transient) "Erreur serveur temporaire HTTP $code." else "Le serveur a refusé le flux (HTTP $code).",
-                    transient = transient
-                )
-            }
-            val limit = config.sampleBytes.coerceIn(1, 65_536)
+            val contentType = connection.contentType.orEmpty()
+            if (code !in 200..299) return Sample(code, ByteArray(0), 0, contentType)
             val buffer = ByteArray(limit)
             var total = 0
-            var firstByteAt = 0L
-            try {
-                connection.inputStream.use { input ->
-                    while (total < limit) {
-                        val count = input.read(buffer, total, limit - total)
-                        if (count <= 0) break
-                        if (total == 0) firstByteAt = elapsedMillis(started)
-                        total += count
+            connection.inputStream.use { input ->
+                val initialTarget = minOf(limit, maxOf(config.sampleBytes.coerceIn(1, 65_536), 1024))
+                while (total < initialTarget) {
+                    val count = input.read(buffer, total, initialTarget - total)
+                    if (count <= 0) break
+                    total += count
+                }
+                if (allowPlaylistContinuation && total >= 7) {
+                    val start = String(buffer, 0, minOf(total, 8), Charsets.UTF_8)
+                    if (start.startsWith("#EXTM3U")) {
+                        while (total < limit) {
+                            val count = input.read(buffer, total, limit - total)
+                            if (count <= 0) break
+                            total += count
+                        }
                     }
                 }
-            } catch (_: SocketTimeoutException) {
-                if (total == 0) {
-                    return@withContext ChannelProbeOutcome(
-                        healthy = false,
-                        httpCode = code,
-                        elapsedMs = elapsedMillis(started),
-                        reason = "Le serveur a répondu mais aucun octet de flux n'est arrivé à temps.",
-                        transient = true
-                    )
-                }
             }
-            val elapsed = elapsedMillis(started)
-            if (total == 0) {
-                return@withContext ChannelProbeOutcome(
-                    healthy = false,
-                    httpCode = code,
-                    elapsedMs = elapsed,
-                    reason = "Flux vide : le serveur n'a envoyé aucune donnée.",
-                    transient = true
-                )
-            }
-            val sample = String(buffer, 0, total, Charsets.UTF_8)
-            val path = runCatching { URL(url).path }.getOrDefault(url).lowercase()
-            val looksLikeHls = path.endsWith(".m3u8") || sample.trimStart().startsWith("#EXTM3U")
-            if (looksLikeHls && !sample.contains("#EXTM3U")) {
-                return@withContext ChannelProbeOutcome(
-                    healthy = false,
-                    httpCode = code,
-                    elapsedMs = elapsed,
-                    reason = "Playlist HLS/M3U8 invalide : en-tête #EXTM3U absent.",
-                    transient = false
-                )
-            }
-            val slow = (if (firstByteAt > 0L) firstByteAt else elapsed) > config.slowThresholdMs
-            ChannelProbeOutcome(
-                healthy = true,
-                slow = slow,
-                unverified = false,
-                httpCode = code,
-                elapsedMs = elapsed,
-                reason = if (slow) "Flux lent : premiers octets reçus après le seuil." else "",
-                transient = false
-            )
-        } catch (error: Throwable) {
-            if (error is kotlinx.coroutines.CancellationException) throw error
-            classifyProbeException(error, config)
+            return Sample(code, buffer, total, contentType)
         } finally {
             runCatching { connection?.disconnect() }
         }
+    }
+
+    private fun resolveUrl(base: String, reference: String): String? {
+        val resolved = runCatching { URL(URL(base), reference).toExternalForm() }.getOrNull() ?: return null
+        return resolved.takeIf(::isHttpStreamUrl)
     }
 
     private fun elapsedMillis(startedNanos: Long): Long =
@@ -212,7 +359,8 @@ object SmartHttpChannelProbe : ChannelProbe {
 
 /**
  * Tests every channel with bounded concurrency. Results keep the original channel order and list size.
- * Failed channels are reported, never removed. Transient failures are retried.
+ * Failed/slow channels are reported, never removed. Transient failures are retried.
+ * WORKING/SLOW require BOTH successful connection and a verified playable payload.
  */
 object SmartChannelValidator {
     suspend fun validate(
@@ -237,7 +385,7 @@ object SmartChannelValidator {
         val total = channels.size
 
         val results = ArrayList<ChannelTestReport>(total)
-        // Launch in moderately sized batches so a huge catalogue never creates tens of thousands of coroutines at once.
+        // Process in bounded batches so huge catalogues never create tens of thousands of coroutines at once.
         val batchSize = safeConfig.maxConcurrency * 4
         var index = 0
         while (index < testable.size) {
@@ -264,7 +412,10 @@ object SmartChannelValidator {
                 channel = channel,
                 category = detectChannelCategory(channel),
                 health = ChannelHealth.UNVERIFIED,
-                reason = "Non testée : limite de l'échantillon (${safeConfig.maxChannels} chaînes)."
+                reason = "Non testée : limite de l'échantillon (${safeConfig.maxChannels} chaînes).",
+                connected = false,
+                playbackVerified = false,
+                resolvedUrl = null
             )
         }
         return results
@@ -279,6 +430,7 @@ object SmartChannelValidator {
         val category = detectChannelCategory(channel)
         val maxAttempts = config.maxRetries + 1
         var attempts = 0
+        var playableUrl: String? = null
         var outcome = ChannelProbeOutcome(healthy = false, unverified = true, reason = "Lien non testable.")
         while (attempts < maxAttempts) {
             attempts++
@@ -286,6 +438,7 @@ object SmartChannelValidator {
             var resolutionError: Throwable? = null
             try {
                 resolvedUrl = if (resolveUrl != null) resolveUrl(channel) else channel.streamUrl.trim()
+                if (isHttpStreamUrl(resolvedUrl.orEmpty())) playableUrl = resolvedUrl
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 resolutionError = error
@@ -296,7 +449,9 @@ object SmartChannelValidator {
                     ChannelProbeOutcome(
                         healthy = false,
                         unverified = true,
-                        reason = "Lien non résolu ou protocole non testable directement (${channel.streamUrl.substringBefore("://").ifBlank { "inconnu" }})."
+                        reason = "Lien non résolu ou protocole non testable directement (${channel.streamUrl.substringBefore("://").ifBlank { "inconnu" }}).",
+                        connected = false,
+                        playbackVerified = false
                     )
                 else -> try {
                     probe.test(resolvedUrl, config)
@@ -313,7 +468,8 @@ object SmartChannelValidator {
         }
         val health = when {
             outcome.unverified -> ChannelHealth.UNVERIFIED
-            !outcome.healthy -> ChannelHealth.FAILED
+            !outcome.connected -> ChannelHealth.FAILED
+            !outcome.playbackVerified -> ChannelHealth.FAILED
             outcome.slow -> ChannelHealth.SLOW
             else -> ChannelHealth.WORKING
         }
@@ -324,7 +480,10 @@ object SmartChannelValidator {
             httpCode = outcome.httpCode,
             attempts = attempts,
             elapsedMs = outcome.elapsedMs,
-            reason = outcome.reason
+            reason = outcome.reason,
+            connected = outcome.connected,
+            playbackVerified = outcome.playbackVerified,
+            resolvedUrl = playableUrl
         )
     }
 
