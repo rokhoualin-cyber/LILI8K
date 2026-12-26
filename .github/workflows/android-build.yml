@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [ "main", "update-005-internet-qr-relay", "redesign-premium-ui-dec-2026", "fix/multi-subscription-source-playback", "fix/lili8k-0.5.2-review", "fix/lili8k-silvervpn-integration-audit", "fix/lili8k-subscription-vault-recovery-warning", "fix/lili8k-stalker-route-fallback" ]
+    branches: [ "**" ]
   workflow_dispatch:
 
 permissions:
@@ -35,14 +35,14 @@ jobs:
           java-version: "17"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
       - name: Check Cloudflare Worker JavaScript syntax
         run: node --check cloudflare/lili8k-subscription-relay/worker.js
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
       - name: Run unit tests
-        run: gradle testDebugUnitTest
+        run: ./gradlew testDebugUnitTest
       - name: Build debug APK
-        run: gradle assembleDebug
+        run: ./gradlew assembleDebug
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -51,7 +51,7 @@ jobs:
           if-no-files-found: error
       - name: Build signed release APK
         if: ${{ env.LILI8K_KEYSTORE_BASE64 != '' && env.LILI8K_KEYSTORE_PASSWORD != '' && env.LILI8K_KEY_ALIAS != '' && env.LILI8K_KEY_PASSWORD != '' }}
-        run: gradle assembleRelease
+        run: ./gradlew assembleRelease
       - name: Upload signed release APK
         if: ${{ env.LILI8K_KEYSTORE_BASE64 != '' && env.LILI8K_KEYSTORE_PASSWORD != '' && env.LILI8K_KEY_ALIAS != '' && env.LILI8K_KEY_PASSWORD != '' }}
         uses: actions/upload-artifact@v4
@@ -78,6 +78,7 @@ jobs:
 
   deploy-qr-relay:
     name: Deploy Internet QR relay
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
