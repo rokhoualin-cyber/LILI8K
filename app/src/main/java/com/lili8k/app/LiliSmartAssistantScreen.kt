@@ -24,7 +24,7 @@ private val SmartText = Color(0xFFF4F0FA)
 private val SmartMuted = Color(0xFFC8C3D5)
 
 @Composable
-fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String, String?) -> Unit) {
+fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String, String?) -> Unit, onOpenDiagnostics: () -> Unit = {}) {
     val context = LocalContext.current
     var recommendations by remember { mutableStateOf<List<SmartContent>>(emptyList()) }
     var localCatalog by remember { mutableStateOf<List<SmartContent>>(emptyList()) }
@@ -65,6 +65,9 @@ fun LiliSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String, String?) -
             Text("LILI AI", color = SmartText, fontSize = 22.sp, fontWeight = FontWeight.Black)
         }
         Text("ASSISTANT INTELLIGENT • AR / FR / EN • MODE LOCAL", color = SmartBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Button(onClick = onOpenDiagnostics, modifier = Modifier.fillMaxWidth()) {
+            Text("DIAGNOSTIC DES ABONNEMENTS ET TEST DE TOUTES LES CHAÎNES")
+        }
         Surface(color = SmartSurface, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().weight(1f)) {
             LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {

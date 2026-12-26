@@ -250,11 +250,13 @@ private fun LiliHome() {
             DocumentaryScreen(onBack = { selected = "HOME" })
         } else if (selected == "ISLAM") {
             IslamicCenterScreen(onBack = { selected = "HOME" })
+        } else if (selected == "SMART DIAG") {
+            SmartDiagnosticsScreen(onBack = { selected = "LILI AI" })
         } else if (selected == "LILI AI") {
             LiliSmartAssistantScreen(onBack = { selected = "HOME" }, onNavigate = { destination, contentQuery ->
                 pendingBrowserQuery = contentQuery
                 selected = destination
-            })
+            }, onOpenDiagnostics = { selected = "SMART DIAG" })
         } else if (selected == "SETTINGS") {
             SubscriptionScreen(onBack = { selected = "HOME" })
         } else if (selected == "SPORT") {
