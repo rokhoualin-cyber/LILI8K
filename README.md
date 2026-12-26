@@ -72,6 +72,17 @@ Cette feuille de route est planifiée ; les intégrations ne sont pas encore imp
 
 GitHub Actions exécute les tests unitaires puis construit un APK debug Android. Lorsqu'une clé de signature permanente est configurée, le workflow construit également un APK release signé et publie les deux artefacts.
 
+### Construction locale
+
+Le dépôt inclut le Gradle Wrapper (Gradle 8.9). Prérequis : JDK 17 et Android SDK avec `compileSdk 35`.
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew assembleDebug
+```
+
+L'APK debug est généré dans `app/build/outputs/apk/debug/app-debug.apk`.
+
 ### Mise à jour par-dessus la version installée
 
 L'identifiant Android reste `com.lili8k.app`. Pour garantir les mises à jour sans désinstallation, toutes les versions distribuées doivent être signées avec **la même clé privée permanente** et utiliser un `versionCode` croissant.
