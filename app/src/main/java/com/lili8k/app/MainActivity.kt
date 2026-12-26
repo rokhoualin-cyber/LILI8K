@@ -39,6 +39,10 @@ import androidx.compose.material.icons.filled.MovieFilter
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.focusable
 import coil.ImageLoader
 import coil.decode.SvgDecoder
@@ -72,11 +76,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val Night = Color(0xFF07101F)
-private val RoyalBlue = Color(0xFF2864D8)
-private val BlueGlow = Color(0xFF4B8DFF)
-private val Silver = Color(0xFFC7D0DC)
-private val SoftWhite = Color(0xFFF1F5FA)
+private val Night = Color(0xFF05070B)
+private val RoyalBlue = Color(0xFF3B82F6)
+private val BlueGlow = Color(0xFFF59E0B)
+private val Silver = Color(0xFFB8C4D6)
+private val SoftWhite = Color(0xFFF4F7FC)
 
 private data class LiliUpdateInfo(val version: String, val downloadUrl: String)
 
@@ -94,6 +98,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun LiliHome() {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val uiLanguage = remember { context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty() }
     val brandImageLoader = remember(context) {
         ImageLoader.Builder(context).components { add(SvgDecoder.Factory()) }.build()
     }
@@ -139,7 +144,7 @@ private fun LiliHome() {
         }
         val savedIndex = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
             .getInt("background_index", 0)
-        backgroundIndex = if (backgroundImages.isEmpty()) 0 else savedIndex.mod(backgroundImages.size)
+        backgroundIndex = if (backgroundImages.isEmpty()) savedIndex.mod(backgrounds.size) else savedIndex.mod(backgroundImages.size)
     }
     LaunchedEffect(Unit) {
         delay(7000)
@@ -193,9 +198,10 @@ private fun LiliHome() {
         )
     }
 
+    CompositionLocalProvider(LocalLayoutDirection provides if (uiLanguage == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
     Box(
         modifier = Modifier.fillMaxSize()
-            .background(Brush.linearGradient(backgrounds[backgroundIndex % backgrounds.size]))
+            .background(Brush.linearGradient(backgrounds[backgroundIndex.mod(backgrounds.size)]))
     ) {
         backgroundImages.getOrNull(backgroundIndex)?.let { artworkUrl ->
             AsyncImage(
@@ -250,6 +256,7 @@ private fun LiliHome() {
             )
         }
     }
+    }
 }
 
 @Composable
@@ -259,11 +266,18 @@ private fun LiliTopNavItem(
     section: String,
     onSelectSection: (String) -> Unit
 ) {
+    var focused by remember(section) { mutableStateOf(false) }
+    val focusShape = RoundedCornerShape(9.dp)
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(9.dp))
+            .graphicsLayer { val scale = if (focused) 1.04f else 1f; scaleX = scale; scaleY = scale }
+            .clip(focusShape)
+            .background(if (focused) Color(0x553B82F6) else Color.Transparent)
+            .border(if (focused) 2.dp else 1.dp, if (focused) Color(0xFFF59E0B) else Color(0x334B8DFF), focusShape)
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
             .clickable { onSelectSection(section) }
-            .padding(horizontal = 5.dp, vertical = 4.dp),
+            .padding(horizontal = 9.dp, vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
@@ -355,8 +369,16 @@ private fun LiliCinemaHome(
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(24.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         items(platforms) { platform ->
+                            var platformFocused by remember(platform) { mutableStateOf(false) }
+                            val platformShape = RoundedCornerShape(12.dp)
                             Box(
-                                Modifier.width(94.dp).height(56.dp)
+                                Modifier.width(104.dp).height(62.dp)
+                                    .graphicsLayer { val scale = if (platformFocused) 1.04f else 1f; scaleX = scale; scaleY = scale }
+                                    .clip(platformShape)
+                                    .background(Color(0x66141B2D))
+                                    .border(if (platformFocused) 2.dp else 1.dp, if (platformFocused) Color(0xFFF59E0B) else Color(0x334B8DFF), platformShape)
+                                    .onFocusChanged { platformFocused = it.isFocused }
+                                    .focusable()
                                     .clickable { onSelectPlatform(platform) },
                                 contentAlignment = Alignment.Center
                             ) {
@@ -656,17 +678,26 @@ internal fun isSupportedNetworkConnected(
 
 
 /** Home backgrounds are loaded from real series artwork returned by the TV schedule feed. */
-internal fun lili8kHomeBackgroundImages(): List<String> = emptyList()
+internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
+    "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=960&q=80",
+    "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=960&q=80",
+    "https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=960&q=80",
+    "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=960&q=80",
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=960&q=80",
+    "https://images.unsplash.com/photo-1500534623283-312aade485b7?w=960&q=80"
+)
 
-/** Color palettes follow the wallpaper catalogue so every saved index remains safe. */
-internal fun lili8kBackgroundPalettes(): List<List<Color>> {
-    return (0 until 8).map { index ->
-        val shift = (index % 5) * 2
-        val deep = android.graphics.Color.HSVToColor(floatArrayOf(218f + shift, 0.76f, 0.12f + shift / 100f))
-        val glow = android.graphics.Color.HSVToColor(floatArrayOf(211f + shift, 0.62f, 0.28f + shift / 100f))
-        listOf(Color(deep), Color(glow))
-    }
-}
+/** Offline-safe cinematic gradients; used whenever subscription artwork is unavailable. */
+internal fun lili8kBackgroundPalettes(): List<List<Color>> = listOf(
+    listOf(Color(0xFF05070B), Color(0xFF0A0F1C), Color(0xFF17243A)),
+    listOf(Color(0xFF05070B), Color(0xFF101827), Color(0xFF1B2638)),
+    listOf(Color(0xFF06080D), Color(0xFF0B1424), Color(0xFF142D49)),
+    listOf(Color(0xFF05070B), Color(0xFF111827), Color(0xFF282018)),
+    listOf(Color(0xFF05070B), Color(0xFF0C1729), Color(0xFF1B2B45)),
+    listOf(Color(0xFF05070B), Color(0xFF101522), Color(0xFF202B3D)),
+    listOf(Color(0xFF05070B), Color(0xFF0A0F1C), Color(0xFF263044)),
+    listOf(Color(0xFF05070B), Color(0xFF111827), Color(0xFF243044))
+)
 
 
 private fun fetchLatestLiliUpdate(currentVersion: String): LiliUpdateInfo? {
