@@ -1,6 +1,5 @@
 package com.lili8k.app
 
-import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -8,7 +7,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.net.InetSocketAddress
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 /**
@@ -16,54 +18,91 @@ import java.util.concurrent.Executors
  * payload success and playback verification are tested together without an external provider.
  */
 class SmartHttpChannelProbeTest {
-    private lateinit var server: HttpServer
+    private data class Route(val status: Int, val contentType: String, val body: ByteArray)
+
+    private lateinit var serverSocket: ServerSocket
     private val executor = Executors.newCachedThreadPool()
+    private val routes = ConcurrentHashMap<String, Route>()
     private var base = ""
     private val tsBytes = ByteArray(376).also { it[0] = 0x47; it[188] = 0x47 }
     private val config = ChannelTestConfig(connectTimeoutMs = 3_000, readTimeoutMs = 3_000, maxRetries = 0)
 
     @Before fun setUp() {
-        server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        respond("/live.ts", 200, "video/mp2t", tsBytes)
-        respond("/page.ts", 200, "text/html; charset=utf-8", "<html><body>login required</body></html>".toByteArray())
-        respond(
+        route("/live.ts", 200, "video/mp2t", tsBytes)
+        route("/page.ts", 200, "text/html; charset=utf-8", "<html><body>login required</body></html>".toByteArray())
+        route(
             "/master.m3u8", 200, "application/vnd.apple.mpegurl",
             "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nmedia.m3u8\n".toByteArray()
         )
-        respond(
+        route(
             "/media.m3u8", 200, "application/vnd.apple.mpegurl",
             "#EXTM3U\n#EXTINF:4,\nseg.ts\n#EXT-X-ENDLIST\n".toByteArray()
         )
-        respond("/seg.ts", 200, "video/mp2t", tsBytes)
-        respond(
+        route("/seg.ts", 200, "video/mp2t", tsBytes)
+        route(
             "/missing-seg.m3u8", 200, "application/vnd.apple.mpegurl",
             "#EXTM3U\n#EXTINF:4,\nmissing.ts\n#EXT-X-ENDLIST\n".toByteArray()
         )
-        respond(
+        route(
             "/encrypted.m3u8", 200, "application/vnd.apple.mpegurl",
             "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"key\"\n#EXTINF:4,\nenc.bin\n#EXT-X-ENDLIST\n".toByteArray()
         )
-        respond("/enc.bin", 200, "application/octet-stream", ByteArray(400) { 7 })
-        respond("/garbage.ts", 200, "application/octet-stream", ByteArray(64) { 1 })
-        server.createContext("/notfound.ts") { exchange ->
-            exchange.sendResponseHeaders(404, -1)
-            exchange.close()
+        route("/enc.bin", 200, "application/octet-stream", ByteArray(400) { 7 })
+        route("/garbage.ts", 200, "application/octet-stream", ByteArray(64) { 1 })
+
+        serverSocket = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
+        executor.execute {
+            while (!serverSocket.isClosed) {
+                val socket = try {
+                    serverSocket.accept()
+                } catch (_: Exception) {
+                    break
+                }
+                executor.execute { handle(socket) }
+            }
         }
-        server.executor = executor
-        server.start()
-        base = "http://127.0.0.1:${server.address.port}"
+        base = "http://127.0.0.1:${serverSocket.localPort}"
     }
 
     @After fun tearDown() {
-        server.stop(0)
+        runCatching { serverSocket.close() }
         executor.shutdownNow()
     }
 
-    private fun respond(path: String, status: Int, contentType: String, body: ByteArray) {
-        server.createContext(path) { exchange ->
-            exchange.responseHeaders.add("Content-Type", contentType)
-            exchange.sendResponseHeaders(status, body.size.toLong())
-            exchange.responseBody.use { it.write(body) }
+    private fun route(path: String, status: Int, contentType: String, body: ByteArray) {
+        routes[path] = Route(status, contentType, body)
+    }
+
+    private fun handle(socket: Socket) {
+        socket.use { client ->
+            try {
+                client.soTimeout = 3_000
+                val reader = client.getInputStream().bufferedReader(Charsets.ISO_8859_1)
+                val requestLine = reader.readLine() ?: return
+                while (true) {
+                    val header = reader.readLine() ?: break
+                    if (header.isEmpty()) break
+                }
+                val path = requestLine.split(" ").getOrNull(1)?.substringBefore('?') ?: "/"
+                val output = client.getOutputStream()
+                val response = routes[path]
+                if (response == null) {
+                    val headers = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                    output.write(headers.toByteArray(Charsets.ISO_8859_1))
+                    output.flush()
+                    return
+                }
+                val reason = if (response.status == 200) "OK" else "Error"
+                val headers = "HTTP/1.1 ${response.status} $reason\r\n" +
+                    "Content-Type: ${response.contentType}\r\n" +
+                    "Content-Length: ${response.body.size}\r\n" +
+                    "Connection: close\r\n\r\n"
+                output.write(headers.toByteArray(Charsets.ISO_8859_1))
+                output.write(response.body)
+                output.flush()
+            } catch (_: Exception) {
+                // The probe may close a connection early after reading its sample.
+            }
         }
     }
 
