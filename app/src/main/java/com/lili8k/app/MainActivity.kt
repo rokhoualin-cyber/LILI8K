@@ -11,11 +11,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,6 +39,10 @@ import androidx.compose.material.icons.filled.MovieFilter
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.focusable
 import coil.ImageLoader
 import coil.decode.SvgDecoder
@@ -55,10 +54,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -81,28 +76,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val Night = Color(0xFF07101F)
-private val RoyalBlue = Color(0xFF7652C8)
-private val BlueGlow = Color(0xFF9A7BFF)
-private val Silver = Color(0xFFC7D0DC)
-private val SoftWhite = Color(0xFFF1F5FA)
-
-/** Shared streaming-service identity colors used by the redesigned catalog headers. */
-internal fun streamingBrandColor(platform: String): Color = when (platform.trim().uppercase()) {
-    "NETFLIX" -> Color(0xFFE50914)
-    "PRIME VIDEO" -> Color(0xFF55B8FF)
-    "DISNEY+" -> Color(0xFF75A7FF)
-    "MAX" -> Color(0xFF9B7CFF)
-    "APPLE TV" -> Color(0xFFEAF2FF)
-    "PARAMOUNT+" -> Color(0xFF78B8FF)
-    "OSN+" -> Color(0xFF8E7BFF)
-    "CANAL+" -> Color(0xFF65DDF2)
-    "HULU" -> Color(0xFF5CE0A1)
-    "PEACOCK" -> Color(0xFFFFA6D6)
-    "CRUNCHYROLL" -> Color(0xFFFFA45B)
-    "YOUTUBE" -> Color(0xFFFF5A5A)
-    else -> Color(0xFF65DDF2)
-}
+private val Night = Color(0xFF05070B)
+private val RoyalBlue = Color(0xFF3B82F6)
+private val BlueGlow = Color(0xFFF59E0B)
+private val Silver = Color(0xFFB8C4D6)
+private val SoftWhite = Color(0xFFF4F7FC)
 
 private data class LiliUpdateInfo(val version: String, val downloadUrl: String)
 
@@ -120,6 +98,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun LiliHome() {
     val context = androidx.compose.ui.platform.LocalContext.current
+    var uiLanguage by remember { mutableStateOf(context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty()) }
     val brandImageLoader = remember(context) {
         ImageLoader.Builder(context).components { add(SvgDecoder.Factory()) }.build()
     }
@@ -152,10 +131,8 @@ private fun LiliHome() {
     var backgroundIndex by remember { mutableIntStateOf(0) }
     val backgrounds = remember { lili8kBackgroundPalettes() }
     LaunchedEffect(Unit) {
-        // Do not download entire IPTV VOD/series catalogues just to decorate the home screen.
-        // Large provider lists can contain tens of thousands of entries and must only load
-        // when the user opens the corresponding section.
         backgroundImages = withContext(Dispatchers.IO) {
+            // Home decoration must never load full IPTV catalogues: only lightweight world artwork.
             runCatching { loadWorldEpisodes().mapNotNull { it.imageUrl } }
                 .getOrDefault(emptyList())
                 .filter { it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true) }
@@ -163,10 +140,10 @@ private fun LiliHome() {
         }
         val savedIndex = context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
             .getInt("background_index", 0)
-        backgroundIndex = savedIndex.mod(backgrounds.size)
+        backgroundIndex = if (backgroundImages.isEmpty()) savedIndex.mod(backgrounds.size) else savedIndex.mod(backgroundImages.size)
     }
     LaunchedEffect(Unit) {
-        delay(2800)
+        delay(7000)
         intro = false
     }
     LaunchedEffect(backgroundImages) {
@@ -216,11 +193,12 @@ private fun LiliHome() {
         )
     }
 
+    CompositionLocalProvider(LocalLayoutDirection provides if (uiLanguage == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
     Box(
         modifier = Modifier.fillMaxSize()
-            .background(Brush.linearGradient(backgrounds[backgroundIndex % backgrounds.size]))
+            .background(Brush.linearGradient(backgrounds[backgroundIndex.mod(backgrounds.size)]))
     ) {
-        backgroundImages.getOrNull(if (backgroundImages.isEmpty()) -1 else backgroundIndex % backgroundImages.size)?.let { artworkUrl ->
+        backgroundImages.getOrNull(backgroundIndex)?.let { artworkUrl ->
             AsyncImage(
                 model = artworkUrl,
                 contentDescription = null,
@@ -253,12 +231,16 @@ private fun LiliHome() {
         } else if (selected == "SMART DIAG") {
             SmartDiagnosticsScreen(onBack = { selected = "LILI AI" })
         } else if (selected == "LILI AI") {
-            LiliSmartAssistantScreen(onBack = { selected = "HOME" }, onNavigate = { destination, contentQuery ->
-                pendingBrowserQuery = contentQuery
-                selected = destination
-            }, onOpenDiagnostics = { selected = "SMART DIAG" })
+            LiliSmartAssistantScreen(
+                onBack = { selected = "HOME" },
+                onNavigate = { destination, contentQuery ->
+                    pendingBrowserQuery = contentQuery
+                    selected = destination
+                },
+                onOpenDiagnostics = { selected = "SMART DIAG" }
+            )
         } else if (selected == "SETTINGS") {
-            SubscriptionScreen(onBack = { selected = "HOME" })
+            SubscriptionScreen(onBack = { uiLanguage = context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty(); selected = "HOME" })
         } else if (selected == "SPORT") {
             SportCenterScreen(
                 onBack = { selected = "HOME" },
@@ -270,10 +252,14 @@ private fun LiliHome() {
                 sportOnly = selected == "DOCUMENTAIRES SPORT"
             )
         } else if (selected in listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "REPLAY")) {
-            ChannelBrowserScreen(section = selected, initialQuery = pendingBrowserQuery.orEmpty(), onBack = {
-                pendingBrowserQuery = null
-                selected = "HOME"
-            })
+            ChannelBrowserScreen(
+                section = selected,
+                onBack = {
+                    pendingBrowserQuery = null
+                    selected = "HOME"
+                },
+                initialQuery = pendingBrowserQuery.orEmpty()
+            )
         } else {
             LiliCinemaHome(
                 currentTime = currentTime,
@@ -282,6 +268,7 @@ private fun LiliHome() {
                 onSelectPlatform = { selectedPlatform = it }
             )
         }
+    }
     }
 }
 
@@ -292,11 +279,18 @@ private fun LiliTopNavItem(
     section: String,
     onSelectSection: (String) -> Unit
 ) {
+    var focused by remember(section) { mutableStateOf(false) }
+    val focusShape = RoundedCornerShape(9.dp)
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(9.dp))
+            .graphicsLayer { val scale = if (focused) 1.04f else 1f; scaleX = scale; scaleY = scale }
+            .clip(focusShape)
+            .background(if (focused) Color(0x553B82F6) else Color.Transparent)
+            .border(if (focused) 2.dp else 1.dp, if (focused) Color(0xFFF59E0B) else Color(0x334B8DFF), focusShape)
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
             .clickable { onSelectSection(section) }
-            .padding(horizontal = 5.dp, vertical = 4.dp),
+            .padding(horizontal = 9.dp, vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
@@ -314,143 +308,205 @@ private fun LiliCinemaHome(
     onSelectSection: (String) -> Unit,
     onSelectPlatform: (String) -> Unit
 ) {
+    var showSections by remember { mutableStateOf(false) }
+    val platforms = listOf("NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV", "PARAMOUNT+", "HULU", "PEACOCK", "CRUNCHYROLL", "YOUTUBE", "OSN+", "CANAL+")
     val sections = listOf(
-        "HOME" to "ACCUEIL", "LIVE TV" to "DIRECT", "FILMS" to "CINÉMA",
-        "SERIES" to "SÉRIES", "SPORT" to "SPORT", "REPLAY" to "REPLAY",
-        "KIDS" to "ENFANTS", "WORLD" to "LILI WORLD", "ISLAM" to "LILI ISLAMIC",
-        "DOCS" to "DOCUMENTAIRES", "CULTURE" to "CULTURE", "LIVRES" to "LIVRES",
-        "MUSIQUE" to "MUSIQUE", "ACTUS" to "ACTUALITÉS", "JEUX" to "JEUX & QUIZ",
-        "FAMILLE" to "ESPACE FAMILLE", "LILI AI" to "LILI AI", "SETTINGS" to "ABONNEMENTS"
+        "LIVE TV" to "Télévision en direct", "CHAÎNES OUVERTES" to "Chaînes gratuites sans abonnement", "FILMS" to "Films", "SERIES" to "Séries",
+        "SPORT" to "Sport", "REPLAY" to "Replay", "KIDS" to "Enfants & famille",
+        "CINÉMA" to "Découverte du cinéma", "DOCS" to "Documentaires",
+        "CULTURE" to "Culture & connaissances", "LIVRES" to "Livres & bibliothèque",
+        "MUSIQUE" to "Musique & podcasts", "ACTUS" to "Actualités",
+        "JEUX" to "Jeux & quiz", "FAMILLE" to "Espace famille",
+        "ISLAM" to "Espace islamique",
+        "LILI AI" to "LILI AI — assistant intelligent",
+        "SMART DIAG" to "Diagnostic abonnements & chaînes",
+        "SETTINGS" to "Réglages & abonnements"
     )
-    val platforms = listOf("NETFLIX", "PRIME VIDEO", "DISNEY+", "MAX", "APPLE TV", "PARAMOUNT+", "OSN+", "CANAL+")
-    val scenes = listOf(
-        "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=1920&q=90",
-        "https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?w=1920&q=90",
-        "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1920&q=90",
-        "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=1920&q=90",
-        "https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=1920&q=90",
-        "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1920&q=90",
-        "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?w=1920&q=90"
-    )
-    var sceneIndex by remember { mutableIntStateOf(0) }
-    var selectedMenu by remember { mutableStateOf("LIVE TV") }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(35_000)
-            sceneIndex = (sceneIndex + 1) % scenes.size
-        }
-    }
-
-    Box(Modifier.fillMaxSize().background(Color(0xFF07101F))) {
-        AsyncImage(
-            model = scenes[sceneIndex],
-            contentDescription = "LILI8K cinematic background",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-        Box(Modifier.fillMaxSize().background(
-            Brush.horizontalGradient(
-                0f to Color(0xF5071020), 0.30f to Color(0xC9071020),
-                0.68f to Color(0x44071020), 1f to Color(0x88071020)
-            )
-        ))
-        Box(Modifier.fillMaxSize().background(
-            Brush.verticalGradient(0f to Color(0x77030A16), 0.48f to Color.Transparent, 1f to Color(0xE8071020))
-        ))
-
-        Row(Modifier.fillMaxSize().padding(start = 38.dp, end = 42.dp, top = 26.dp, bottom = 24.dp)) {
-            Column(Modifier.width(205.dp).fillMaxHeight()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(painter = painterResource(id = R.drawable.lili8k_logo_mark),
-                        contentDescription = "LILI8K", modifier = Modifier.size(43.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text("LILI8K", color = Color(0xFFEAF8FF), fontSize = 22.sp,
-                            fontWeight = FontWeight.Black, letterSpacing = 2.5.sp)
-                        Text("ENTERTAINMENT", color = Color(0xFF53DDF2), fontSize = 8.sp,
-                            fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                    }
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
+            0f to Color(0xB807101F), 0.48f to Color(0x3307101F), 1f to Color(0xA807101F)
+        )))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+            0f to Color(0x6607101F), 0.48f to Color.Transparent, 1f to Color(0xD907101F)
+        )))
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 34.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Image(painter = painterResource(id = R.drawable.lili8k_logo_mark),
+                    contentDescription = "LILI8K", modifier = Modifier.size(42.dp))
+                Spacer(Modifier.width(9.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    Text("LILI 8K", color = Color(0xFFF0D08A), fontSize = 19.sp,
+                        fontWeight = FontWeight.Black, letterSpacing = 2.2.sp, maxLines = 1)
+                    Text("C I N E M A", color = Color(0xFFD6B36A), fontSize = 6.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, maxLines = 1)
                 }
-                Spacer(Modifier.height(34.dp))
-                Text("EXPLORER", color = Color(0xFF7D91AA), fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp)
-                Spacer(Modifier.height(13.dp))
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    sections.filter { it.first != "HOME" }.forEach { item ->
-                        val active = selectedMenu == item.first
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
-                                .background(if (active) Color(0x3347D9F1) else Color.Transparent)
-                                .clickable {
-                                    selectedMenu = item.first
-                                    onSelectSection(item.first)
-                                }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            if (active) Box(Modifier.width(3.dp).height(18.dp)
-                                .background(Color(0xFF53DDF2), RoundedCornerShape(3.dp)))
-                            else Spacer(Modifier.width(3.dp))
-                            Spacer(Modifier.width(10.dp))
-                            Text(item.second, color = if (active) Color(0xFF7DEBFA) else Color(0xFFE3EAF3),
-                                fontSize = 11.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                letterSpacing = 1.sp)
-                        }
-                    }
+                Spacer(Modifier.weight(1f))
+                Icon(Icons.Filled.Wifi, contentDescription = "Wi-Fi",
+                    tint = if (networkConnected) Color(0xFF63D6A2) else Silver.copy(alpha = .65f),
+                    modifier = Modifier.size(19.dp))
+                Spacer(Modifier.width(13.dp))
+                Text(currentTime, color = SoftWhite, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.width(14.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    LiliTopNavItem(Icons.Filled.LiveTv, "LIVE", "LIVE TV", onSelectSection)
+                    LiliTopNavItem(Icons.Filled.Movie, "FILMS", "FILMS", onSelectSection)
+                    LiliTopNavItem(Icons.Filled.Tv, "SÉRIES", "SERIES", onSelectSection)
+                    LiliTopNavItem(Icons.Filled.ChildCare, "KIDS", "KIDS", onSelectSection)
+                    LiliTopNavItem(Icons.Filled.SportsSoccer, "SPORT", "SPORT", onSelectSection)
+                    LiliTopNavItem(Icons.Filled.MovieFilter, "LIRI WORLD", "WORLD", onSelectSection)
+                    LiliTopNavItem(Icons.Filled.MenuBook, "LILI ISLAMIC", "ISLAM", onSelectSection)
                 }
-                Text(if (networkConnected) "● CONNECTÉ" else "● HORS LIGNE",
-                    color = if (networkConnected) Color(0xFF7BE0B1) else Color(0xFFFFC078),
-                    fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0x66202D45))
+                    .border(1.dp, SoftWhite.copy(alpha = .25f), CircleShape)
+                    .clickable { showSections = !showSections }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Menu, contentDescription = "Toutes les rubriques",
+                        tint = SoftWhite, modifier = Modifier.size(20.dp))
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0x66202D45))
+                    .border(1.dp, SoftWhite.copy(alpha = .25f), CircleShape)
+                    .clickable { onSelectSection("SETTINGS") }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Settings, contentDescription = "Réglages",
+                        tint = SoftWhite, modifier = Modifier.size(19.dp))
+                }
             }
-
-            Spacer(Modifier.width(44.dp))
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("VOTRE UNIVERS, SANS LIMITES", color = Color(0xFFD9E8F6),
-                        fontSize = 10.sp, letterSpacing = 2.2.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.weight(1f))
-                    Text(currentTime, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Light)
-                }
-                Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.Center) {
-                    Text("L’EXPÉRIENCE", color = Color(0xFFB7D8E8), fontSize = 13.sp,
-                        letterSpacing = 4.sp, fontWeight = FontWeight.Medium)
-                    Text("CINÉMA\nTOTALE", color = Color.White, fontSize = 54.sp,
-                        lineHeight = 57.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                    Spacer(Modifier.height(16.dp))
-                    Text("Films • Séries • Sport • Direct • Découvertes",
-                        color = Color(0xFFD5E2EF), fontSize = 14.sp, letterSpacing = 0.4.sp)
-                    Spacer(Modifier.height(27.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("DÉCOUVRIR LE DIRECT  ›", color = Color(0xFF68E5F4),
-                            fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp,
-                            modifier = Modifier.clickable { onSelectSection("LIVE TV") }.padding(vertical = 10.dp))
-                        Spacer(Modifier.width(28.dp))
-                        Text("PARCOURIR LES FILMS  ›", color = Color.White,
-                            fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
-                            modifier = Modifier.clickable { onSelectSection("FILMS") }.padding(vertical = 10.dp))
-                    }
-                }
-                Column {
-                    Text("VOS PLATEFORMES", color = Color(0xFF91A8BF), fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp)
-                    Spacer(Modifier.height(13.dp))
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(25.dp)) {
-                        platforms.forEach { platform ->
-                            Text(platform, color = Color(0xFFEAF3FC), fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
-                                modifier = Modifier.clickable { onSelectPlatform(platform) }.padding(vertical = 8.dp))
+            Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("VOS PLATEFORMES", color = SoftWhite.copy(alpha = .9f), fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(24.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        items(platforms) { platform ->
+                            var platformFocused by remember(platform) { mutableStateOf(false) }
+                            val platformShape = RoundedCornerShape(12.dp)
+                            Box(
+                                Modifier.width(104.dp).height(62.dp)
+                                    .graphicsLayer { val scale = if (platformFocused) 1.04f else 1f; scaleX = scale; scaleY = scale }
+                                    .clip(platformShape)
+                                    .background(Color(0x66141B2D))
+                                    .border(if (platformFocused) 2.dp else 1.dp, if (platformFocused) Color(0xFFF59E0B) else Color(0x334B8DFF), platformShape)
+                                    .onFocusChanged { platformFocused = it.isFocused }
+                                    .focusable()
+                                    .clickable { onSelectPlatform(platform) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                AsyncImage(
+                                    model = streamingLogoUrl(platform),
+                                    contentDescription = platform,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                                )
+                            }
                         }
                     }
-                    Spacer(Modifier.height(13.dp))
-                    Text("NOUVEAUTÉS  •  DIRECT  •  VOTRE BIBLIOTHÈQUE",
-                        color = Color(0xFF9FB4C9), fontSize = 9.sp, letterSpacing = 1.7.sp)
+                }
+                HomeContentRow(title = "DERNIERS FILMS", subtitle = "", section = "FILMS",
+                    onOpen = { onSelectSection("FILMS") })
+                HomeContentRow(title = "DERNIÈRES SÉRIES", subtitle = "", section = "SERIES",
+                    onOpen = { onSelectSection("SERIES") })
+            }
+        }
+        if (showSections) {
+            Box(Modifier.fillMaxSize().background(Color(0xAA050B16)).clickable { showSections = false })
+            Column(Modifier.align(Alignment.TopEnd).fillMaxHeight().widthIn(min = 270.dp, max = 390.dp)
+                .background(Color(0xF20C1729), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
+                .border(1.dp, Color(0x664B8DFF), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
+                .padding(20.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("TOUTES LES RUBRIQUES", color = SoftWhite, fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Spacer(Modifier.weight(1f))
+                    Text("✕", color = Silver, fontSize = 20.sp,
+                        modifier = Modifier.clickable { showSections = false }.padding(5.dp))
+                }
+                sections.forEach { (key, label) ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                        .background(Color(0x442D4568)).clickable {
+                            showSections = false
+                            onSelectSection(key)
+                        }.padding(horizontal = 13.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, color = SoftWhite, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Spacer(Modifier.weight(1f))
+                        Text("›", color = BlueGlow, fontSize = 20.sp)
+                    }
                 }
             }
         }
     }
 }
+
+private fun streamingLogoUrl(name: String): String {
+    val slug = when (name) {
+        "NETFLIX" -> "netflix"
+        "PRIME VIDEO" -> "primevideo"
+        "DISNEY+" -> "disneyplus"
+        "MAX" -> "max"
+        "APPLE TV" -> "appletv"
+        "PARAMOUNT+" -> "paramountplus"
+        "HULU" -> "hulu"
+        "PEACOCK" -> "peacock"
+        "CRUNCHYROLL" -> "crunchyroll"
+        "YOUTUBE" -> "youtube"
+        "OSN+" -> return "https://commons.wikimedia.org/wiki/Special:FilePath/OSN%2B_logo.svg"
+        "CANAL+" -> return "https://thumb.canalplus.pro/http/unsafe/%7BresolutionXY%7D/filters%3Aquality%28%7BimageQualityPercentage%7D%29/canalplus-cdn.canal-plus.io/p1/channel/40052/canal-ouah/CHN43FN/CHN43FN_301_29082023"
+        else -> return ""
+    }
+    val color = when (name) {
+        "NETFLIX" -> "E50914"
+        "PRIME VIDEO" -> "39A8FF"
+        "DISNEY+" -> "65AFFF"
+        "MAX" -> "8CB7FF"
+        "APPLE TV" -> "F1F5FA"
+        "PARAMOUNT+" -> "42A5F5"
+        "HULU" -> "1CE783"
+        "PEACOCK" -> "FFB44A"
+        "CRUNCHYROLL" -> "FF8A24"
+        else -> "FF3030"
+    }
+    return "https://cdn.simpleicons.org/$slug/$color"
+}
+
+private fun streamingLogoFallbackMark(name: String): String = when (name.uppercase()) {
+    "NETFLIX" -> "N"
+    "PRIME VIDEO" -> "➤"
+    "DISNEY+" -> "✦"
+    "MAX" -> "M"
+    "APPLE TV" -> ""
+    "PARAMOUNT+" -> "★"
+    "HULU" -> "H"
+    "PEACOCK" -> "●"
+    "CRUNCHYROLL" -> "◉"
+    "YOUTUBE" -> "▶"
+    "OSN+" -> "OSN+"
+    "CANAL+" -> "CANAL+"
+    else -> "•"
+}
+
+internal fun streamingBrandColor(name: String): Color = when (name.uppercase()) {
+    "NETFLIX" -> Color(0xFFE50914)
+    "PRIME VIDEO" -> Color(0xFF39A8FF)
+    "DISNEY+" -> Color(0xFF65AFFF)
+    "MAX" -> Color(0xFF8CB7FF)
+    "APPLE TV" -> Color(0xFFF1F5FA)
+    "PARAMOUNT+" -> Color(0xFF42A5F5)
+    "HULU" -> Color(0xFF1CE783)
+    "PEACOCK" -> Color(0xFFFFB44A)
+    "CRUNCHYROLL" -> Color(0xFFFF8A24)
+    "OSN+" -> Color(0xFFE600A9)
+    "CANAL+" -> Color(0xFFFFFFFF)
+    else -> Color(0xFFFF3030)
+}
+
 
 @Composable
 private fun LiliHomeFeatureCard(
@@ -638,20 +694,26 @@ internal fun isSupportedNetworkConnected(
 
 
 /** Home backgrounds are loaded from real series artwork returned by the TV schedule feed. */
-internal fun lili8kHomeBackgroundImages(): List<String> = emptyList()
+internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
+    "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=960&q=80",
+    "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=960&q=80",
+    "https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=960&q=80",
+    "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=960&q=80",
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=960&q=80",
+    "https://images.unsplash.com/photo-1500534623283-312aade485b7?w=960&q=80"
+)
 
-/** Color palettes follow the wallpaper catalogue so every saved index remains safe. */
-internal fun lili8kBackgroundPalettes(): List<List<Color>> {
-    // 60 cinematic palettes: midnight blue, electric cyan, violet, teal and aurora tones.
-    val families = listOf(214f, 190f, 263f, 174f, 228f, 285f, 202f, 155f)
-    return (0 until 60).map { index ->
-        val hue = families[index % families.size] + ((index / families.size) % 5) * 4.5f
-        val deep = android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.72f, 0.075f + (index % 4) * 0.012f))
-        val glow = android.graphics.Color.HSVToColor(floatArrayOf(hue + 18f, 0.78f, 0.22f + (index % 5) * 0.025f))
-        val accent = android.graphics.Color.HSVToColor(floatArrayOf(hue + 42f, 0.62f, 0.16f))
-        listOf(Color(deep), Color(glow), Color(accent), Color(0xFF050A16))
-    }
-}
+/** Offline-safe cinematic gradients; used whenever subscription artwork is unavailable. */
+internal fun lili8kBackgroundPalettes(): List<List<Color>> = listOf(
+    listOf(Color(0xFF05070B), Color(0xFF0A0F1C), Color(0xFF17243A)),
+    listOf(Color(0xFF05070B), Color(0xFF101827), Color(0xFF1B2638)),
+    listOf(Color(0xFF06080D), Color(0xFF0B1424), Color(0xFF142D49)),
+    listOf(Color(0xFF05070B), Color(0xFF111827), Color(0xFF282018)),
+    listOf(Color(0xFF05070B), Color(0xFF0C1729), Color(0xFF1B2B45)),
+    listOf(Color(0xFF05070B), Color(0xFF101522), Color(0xFF202B3D)),
+    listOf(Color(0xFF05070B), Color(0xFF0A0F1C), Color(0xFF263044)),
+    listOf(Color(0xFF05070B), Color(0xFF111827), Color(0xFF243044))
+)
 
 
 private fun fetchLatestLiliUpdate(currentVersion: String): LiliUpdateInfo? {
