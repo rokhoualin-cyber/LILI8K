@@ -104,6 +104,7 @@ private fun LiliHome() {
     }
     val sections = listOf("HOME", "LIVE TV", "FILMS", "SERIES", "KIDS", "SPORT", "REPLAY")
     var selected by remember { mutableStateOf("HOME") }
+    var pendingBrowserQuery by remember { mutableStateOf<String?>(null) }
     var selectedPlatform by remember { mutableStateOf<String?>(null) }
     var showExitConfirmation by remember { mutableStateOf(false) }
     var intro by remember { mutableStateOf(true) }
@@ -131,14 +132,9 @@ private fun LiliHome() {
     val backgrounds = remember { lili8kBackgroundPalettes() }
     LaunchedEffect(Unit) {
         backgroundImages = withContext(Dispatchers.IO) {
-            val subscribedArtwork = runCatching {
-                (loadHomeCatalog(context, "FILMS") + loadHomeCatalog(context, "SERIES"))
-                    .mapNotNull { channel -> channel.logo.takeIf { it.startsWith("http", ignoreCase = true) } }
-            }.getOrDefault(emptyList())
-            val seriesArtwork = runCatching {
-                loadWorldEpisodes().mapNotNull { it.imageUrl }
-            }.getOrDefault(emptyList())
-            (subscribedArtwork + seriesArtwork)
+            // Home decoration must never load full IPTV catalogues: only lightweight world artwork.
+            runCatching { loadWorldEpisodes().mapNotNull { it.imageUrl } }
+                .getOrDefault(emptyList())
                 .filter { it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true) }
                 .distinct()
         }
@@ -151,10 +147,9 @@ private fun LiliHome() {
         intro = false
     }
     LaunchedEffect(backgroundImages) {
-        if (backgroundImages.isEmpty()) return@LaunchedEffect
         while (true) {
             delay(60_000)
-            val nextIndex = (backgroundIndex + 1) % backgroundImages.size
+            val nextIndex = (backgroundIndex + 1) % backgrounds.size
             backgroundIndex = nextIndex
             context.getSharedPreferences("lili8k_appearance", Context.MODE_PRIVATE)
                 .edit().putInt("background_index", nextIndex).apply()
@@ -233,6 +228,17 @@ private fun LiliHome() {
             DocumentaryScreen(onBack = { selected = "HOME" })
         } else if (selected == "ISLAM") {
             IslamicCenterScreen(onBack = { selected = "HOME" })
+        } else if (selected == "SMART DIAG") {
+            SmartDiagnosticsScreen(onBack = { selected = "LILI AI" })
+        } else if (selected == "LILI AI") {
+            LiliSmartAssistantScreen(
+                onBack = { selected = "HOME" },
+                onNavigate = { destination, contentQuery ->
+                    pendingBrowserQuery = contentQuery
+                    selected = destination
+                },
+                onOpenDiagnostics = { selected = "SMART DIAG" }
+            )
         } else if (selected == "SETTINGS") {
             SubscriptionScreen(onBack = { uiLanguage = context.getSharedPreferences("lili8k_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty(); selected = "HOME" })
         } else if (selected == "SPORT") {
@@ -246,7 +252,14 @@ private fun LiliHome() {
                 sportOnly = selected == "DOCUMENTAIRES SPORT"
             )
         } else if (selected in listOf("LIVE TV", "FILMS", "SERIES", "KIDS", "REPLAY")) {
-            ChannelBrowserScreen(section = selected, onBack = { selected = "HOME" })
+            ChannelBrowserScreen(
+                section = selected,
+                onBack = {
+                    pendingBrowserQuery = null
+                    selected = "HOME"
+                },
+                initialQuery = pendingBrowserQuery.orEmpty()
+            )
         } else {
             LiliCinemaHome(
                 currentTime = currentTime,
@@ -304,7 +317,10 @@ private fun LiliCinemaHome(
         "CULTURE" to "Culture & connaissances", "LIVRES" to "Livres & bibliothèque",
         "MUSIQUE" to "Musique & podcasts", "ACTUS" to "Actualités",
         "JEUX" to "Jeux & quiz", "FAMILLE" to "Espace famille",
-        "ISLAM" to "Espace islamique", "SETTINGS" to "Réglages & abonnements"
+        "ISLAM" to "Espace islamique",
+        "LILI AI" to "LILI AI — assistant intelligent",
+        "SMART DIAG" to "Diagnostic abonnements & chaînes",
+        "SETTINGS" to "Réglages & abonnements"
     )
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(

@@ -62,9 +62,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val WorldBackground = Color(0xFF07101F)
-private val WorldAccent = Color(0xFF4B8DFF)
-private val WorldText = Color(0xFFF1F5FA)
+private val WorldBackground = Color(0xFF080F24)
+private val WorldAccent = Color(0xFF35D5E8)
+private val WorldText = Color(0xFFF4F7FF)
 private val worldPrimaryTabs = listOf("CHAÎNES", "FILMS", "SÉRIES", "ÉPISODES", "FAVORIS", "SOURCES")
 
 private fun worldPrimaryTab(tab: String): String = when (tab) {
