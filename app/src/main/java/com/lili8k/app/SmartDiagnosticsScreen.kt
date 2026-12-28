@@ -37,17 +37,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val DiagBgTop = Color(0xFF071326)
-private val DiagBgBottom = Color(0xFF141033)
-private val DiagCyan = Color(0xFF35D5E8)
-private val DiagViolet = Color(0xFF9B8CFF)
-private val DiagText = Color(0xFFF4F0FA)
-private val DiagMuted = Color(0xFFAEB5C8)
-private val DiagCard = Color(0xCC10203C)
-private val DiagOk = Color(0xFF4ADE80)
-private val DiagSlow = Color(0xFFFBBF24)
-private val DiagFail = Color(0xFFF87171)
-private val DiagUnknown = Color(0xFF94A3B8)
+private val DiagBgTop = Color(0xFF38142B)
+private val DiagBgBottom = Color(0xFF39142B)
+private val DiagCyan = Color(0xFF51D0B2)
+private val DiagViolet = Color(0xFFECACC4)
+private val DiagText = Color(0xFFE2C1D4)
+private val DiagMuted = Color(0xFFC5A8B7)
+private val DiagCard = Color(0xCC39142B)
+private val DiagOk = Color(0xFF5BCAAC)
+private val DiagSlow = Color(0xFFE1A15B)
+private val DiagFail = Color(0xFFEF8391)
+private val DiagUnknown = Color(0xFFB590A3)
 
 private fun statusColor(health: ChannelHealth): Color = when (health) {
     ChannelHealth.WORKING -> DiagOk
@@ -125,8 +125,8 @@ fun SmartDiagnosticsScreen(onBack: () -> Unit) {
                 val active = source.key == selectedKey
                 Row(
                     Modifier.fillMaxWidth().background(
-                        if (active) Color(0x3324C4D8) else DiagCard, RoundedCornerShape(14.dp)
-                    ).border(1.dp, if (active) DiagCyan else Color(0x22FFFFFF), RoundedCornerShape(14.dp))
+                        if (active) Color(0x3340C2A3) else DiagCard, RoundedCornerShape(14.dp)
+                    ).border(1.dp, if (active) DiagCyan else Color(0x22FFF4EE), RoundedCornerShape(14.dp))
                         .clickable(enabled = !busy) { selectedKey = source.key; reports = emptyList(); diagnosis = null }
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -190,7 +190,7 @@ fun SmartDiagnosticsScreen(onBack: () -> Unit) {
                     },
                     enabled = !busy && selected != null,
                     modifier = Modifier.fillMaxWidth().height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = DiagCyan, contentColor = Color(0xFF04101C)),
+                    colors = ButtonDefaults.buttonColors(containerColor = DiagCyan, contentColor = Color(0xFF1E0915)),
                     shape = RoundedCornerShape(16.dp)
                 ) { Text(if (busy) "ANALYSE EN COURS…" else "TESTER L'ABONNEMENT ET TOUTES SES CHAÎNES", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp) }
             }
@@ -202,7 +202,7 @@ fun SmartDiagnosticsScreen(onBack: () -> Unit) {
                 DiagCardView {
                     Text(phase, color = DiagViolet, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
-                    Box(Modifier.fillMaxWidth().height(8.dp).background(Color(0x33FFFFFF), RoundedCornerShape(8.dp))) {
+                    Box(Modifier.fillMaxWidth().height(8.dp).background(Color(0x33FFF4EE), RoundedCornerShape(8.dp))) {
                         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(8.dp).background(Brush.horizontalGradient(listOf(DiagCyan, DiagViolet)), RoundedCornerShape(8.dp)))
                     }
                     Text("$progressDone / $progressTotal chaînes testées", color = DiagMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
@@ -245,11 +245,11 @@ fun SmartDiagnosticsScreen(onBack: () -> Unit) {
                                 val active = filter == option
                                 Text(
                                     label,
-                                    color = if (active) Color(0xFF04101C) else DiagText,
+                                    color = if (active) Color(0xFF1E0915) else DiagText,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.background(
-                                        if (active) DiagCyan else Color(0x22FFFFFF), RoundedCornerShape(20.dp)
+                                        if (active) DiagCyan else Color(0x22FFF4EE), RoundedCornerShape(20.dp)
                                     ).clickable { filter = option }.padding(horizontal = 9.dp, vertical = 6.dp)
                                 )
                             }
@@ -275,7 +275,7 @@ fun SmartDiagnosticsScreen(onBack: () -> Unit) {
                                 !report.resolvedUrl.isNullOrBlank()) {
                                 Text(
                                     "▶ LIRE",
-                                    color = Color(0xFF04101C),
+                                    color = Color(0xFF1E0915),
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     modifier = Modifier.padding(top = 8.dp)
@@ -346,7 +346,7 @@ private fun SmartChannelPlayerDialog(title: String, streamUrl: String, onDismiss
                 modifier = Modifier.fillMaxSize()
             )
             Row(
-                Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0x99000000)).padding(12.dp),
+                Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0x9911060C)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(title, color = DiagText, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -354,7 +354,7 @@ private fun SmartChannelPlayerDialog(title: String, streamUrl: String, onDismiss
             }
             if (error.isNotBlank()) {
                 Column(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xCC000000)).padding(16.dp),
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xCC11060C)).padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(error, color = DiagFail, fontSize = 12.sp)
@@ -365,7 +365,7 @@ private fun SmartChannelPlayerDialog(title: String, streamUrl: String, onDismiss
                     Button(
                         onClick = { attempt++ },
                         modifier = Modifier.padding(top = 8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = DiagCyan, contentColor = Color(0xFF04101C)),
+                        colors = ButtonDefaults.buttonColors(containerColor = DiagCyan, contentColor = Color(0xFF1E0915)),
                         shape = RoundedCornerShape(14.dp)
                     ) { Text("RÉESSAYER", fontWeight = FontWeight.Bold, fontSize = 11.sp) }
                 }
@@ -385,7 +385,7 @@ private fun TextButtonDiag(text: String, onClick: () -> Unit) {
 private fun DiagCardView(content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth().background(DiagCard, RoundedCornerShape(16.dp))
-            .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(16.dp)).padding(13.dp),
+            .border(1.dp, Color(0x22FFF4EE), RoundedCornerShape(16.dp)).padding(13.dp),
         content = content
     )
 }

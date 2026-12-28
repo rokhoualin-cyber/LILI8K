@@ -51,9 +51,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.security.MessageDigest
 
-private val BrowserBg = Color(0xFF0B111B)
-private val BrowserText = Color(0xFFF3F0FA)
-private val BrowserAccent = Color(0xFF9A7BFF)
+private val BrowserBg = Color(0xFF331227)
+private val BrowserText = Color(0xFFF3E7EB)
+private val BrowserAccent = Color(0xFFECACC4)
 
 private fun sectionPhoto(section: String): String = when (section.uppercase()) {
     "LIVE TV", "TV LIVE", "LIVE" ->
@@ -73,13 +73,13 @@ private fun sectionPhoto(section: String): String = when (section.uppercase()) {
 }
 
 private fun sectionBackground(section: String): List<Color> = when (section.uppercase()) {
-    "LIVE TV", "LIVE" -> listOf(Color(0xFF0A2028), Color(0xFF1D5149), Color(0xFF0B111B))
-    "FILMS" -> listOf(Color(0xFF21152E), Color(0xFF563B68), Color(0xFF0B111B))
-    "SERIES" -> listOf(Color(0xFF17142B), Color(0xFF40346B), Color(0xFF0B111B))
-    "KIDS" -> listOf(Color(0xFF102A25), Color(0xFF28604D), Color(0xFF0B111B))
-    "SPORT" -> listOf(Color(0xFF142A20), Color(0xFF3B6240), Color(0xFF0B111B))
-    "REPLAY" -> listOf(Color(0xFF241B2A), Color(0xFF57435E), Color(0xFF0B111B))
-    else -> listOf(BrowserBg, Color(0xFF17132F), BrowserBg)
+    "LIVE TV", "LIVE" -> listOf(Color(0xFF39142B), Color(0xFF347967), Color(0xFF331227))
+    "FILMS" -> listOf(Color(0xFF914673), Color(0xFF914673), Color(0xFF331227))
+    "SERIES" -> listOf(Color(0xFF39142B), Color(0xFFBF4071), Color(0xFF331227))
+    "KIDS" -> listOf(Color(0xFF347967), Color(0xFF347967), Color(0xFF331227))
+    "SPORT" -> listOf(Color(0xFF347967), Color(0xFF347967), Color(0xFF331227))
+    "REPLAY" -> listOf(Color(0xFF914673), Color(0xFF914673), Color(0xFF331227))
+    else -> listOf(BrowserBg, Color(0xFF39142B), BrowserBg)
 }
 
 @Composable
@@ -353,9 +353,9 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
     )
     val baseColors = sectionBackground(section)
     val animatedColors = listOf(
-        androidx.compose.ui.graphics.lerp(baseColors[0], Color(0xFF174A72), wave),
-        androidx.compose.ui.graphics.lerp(baseColors[1], Color(0xFF283B78), 1f - wave),
-        androidx.compose.ui.graphics.lerp(baseColors[2], Color(0xFF0A3550), wave)
+        androidx.compose.ui.graphics.lerp(baseColors[0], Color(0xFFC53A6F), wave),
+        androidx.compose.ui.graphics.lerp(baseColors[1], Color(0xFFBF4071), 1f - wave),
+        androidx.compose.ui.graphics.lerp(baseColors[2], Color(0xFFD12E6D), wave)
     )
     Column(
         Modifier.fillMaxSize()
@@ -365,9 +365,9 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             )
             .background(Brush.verticalGradient(
                 colors = listOf(
-                    Color(0xC9081428),
-                    Color(0xA9081A32),
-                    Color(0xE6081020)
+                    Color(0xC939142B),
+                    Color(0xA939142B),
+                    Color(0xE6341228)
                 )
             ))
             .padding(16.dp)
@@ -445,8 +445,8 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Box(
                     Modifier.size(42.dp).clip(CircleShape)
-                        .background(Color(0x553A5360))
-                        .border(1.dp, Color(0x6688BFB0), CircleShape)
+                        .background(Color(0x5581566B))
+                        .border(1.dp, Color(0x667BC6B2), CircleShape)
                         .clickable { onBack() },
                     contentAlignment = androidx.compose.ui.Alignment.Center
                 ) { Text("‹", color = BrowserText, fontSize = 30.sp) }
@@ -487,8 +487,8 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             )
             IconButton(
                 onClick = { showFullScreenPlayer = true },
-                modifier = Modifier.size(42.dp).background(Color(0x553A5360), CircleShape)
-                    .border(1.dp, Color(0x6688BFB0), CircleShape)
+                modifier = Modifier.size(42.dp).background(Color(0x5581566B), CircleShape)
+                    .border(1.dp, Color(0x667BC6B2), CircleShape)
             ) { Text("⛶", color = BrowserAccent, fontSize = 22.sp) }
             if (showFullScreenPlayer) {
                 Dialog(
@@ -510,13 +510,13 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                             IconButton(
                                 onClick = { showFullScreenPlayer = false },
                                 modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(12.dp)
-                                    .size(44.dp).background(Color(0xAA17202A), CircleShape)
+                                    .size(44.dp).background(Color(0xAA81566B), CircleShape)
                                     .border(1.dp, BrowserAccent.copy(alpha = .75f), CircleShape)
                             ) { Text("×", color = BrowserAccent, fontSize = 25.sp) }
                             Row(
                             modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
                                 .padding(bottom = 22.dp)
-                                .background(Color(0xAA10141C), RoundedCornerShape(28.dp))
+                                .background(Color(0xAA81566B), RoundedCornerShape(28.dp))
                                 .border(1.dp, BrowserAccent.copy(alpha = .55f), RoundedCornerShape(28.dp))
                                 .padding(horizontal = 12.dp, vertical = 4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(18.dp),
@@ -538,7 +538,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             Text(channels[selectedIndex].name, color = BrowserText, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
             if (playbackError.isNotBlank()) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    Text(playbackError, color = Color(0xFFFFC4C4), fontSize = 12.sp)
+                    Text(playbackError, color = Color(0xFFF58493), fontSize = 12.sp)
                     playbackDiagnostic?.let { diagnostic ->
                         Text(diagnostic.title, color = BrowserAccent, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                         Text(diagnostic.explanation, color = BrowserText.copy(alpha = .82f), fontSize = 11.sp)
@@ -561,18 +561,18 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 IconButton(                    onClick = { if (selectedIndex > 0) playChannelAt(selectedIndex - 1) },
                     enabled = selectedIndex > 0,
-                    modifier = Modifier.size(44.dp).background(Color(0x553A5360), CircleShape)
-                        .border(1.dp, Color(0x6688BFB0), CircleShape)
+                    modifier = Modifier.size(44.dp).background(Color(0x5581566B), CircleShape)
+                        .border(1.dp, Color(0x667BC6B2), CircleShape)
                 ) { Text("‹", color = BrowserText, fontSize = 28.sp) }
                 IconButton(
                     onClick = { if (selectedIndex < channels.lastIndex) playChannelAt(selectedIndex + 1) },
                     enabled = selectedIndex < channels.lastIndex,
-                    modifier = Modifier.size(44.dp).background(Color(0x553A5360), CircleShape)
-                        .border(1.dp, Color(0x6688BFB0), CircleShape)
+                    modifier = Modifier.size(44.dp).background(Color(0x5581566B), CircleShape)
+                        .border(1.dp, Color(0x667BC6B2), CircleShape)
                 ) { Text("›", color = BrowserText, fontSize = 28.sp) }
                 IconButton(
                     onClick = { player.pause(); selectedIndex = -1; epgPrograms = emptyList() },
-                    modifier = Modifier.size(44.dp).background(Color(0x553A5360), CircleShape)
+                    modifier = Modifier.size(44.dp).background(Color(0x5581566B), CircleShape)
                         .border(1.dp, BrowserAccent.copy(alpha = .75f), CircleShape)
                 ) { Text("×", color = BrowserAccent, fontSize = 24.sp) }
             }
@@ -643,7 +643,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                     rotate(focusGlowAngle) {
                                         drawRoundRect(
                                             brush = Brush.sweepGradient(
-                                                listOf(Color.Transparent, Color(0x22FFD76A), Color(0xFFFFD76A), Color(0xFFFFF1B8), Color.Transparent)
+                                                listOf(Color.Transparent, Color(0x22EEC496), Color(0xFFEEC496), Color(0xFFF6E2CA), Color.Transparent)
                                             ),
                                             style = Stroke(width = 4.dp.toPx())
                                         )
@@ -652,17 +652,17 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                             }
                             .background(
                                 when {
-                                    isFocused -> Color(0x55D9B45B)
-                                    isSelected -> Color(0x554B9FFF)
-                                    else -> Color(0x22101828)
+                                    isFocused -> Color(0x55CFA981)
+                                    isSelected -> Color(0x55F16D9F)
+                                    else -> Color(0x2239142B)
                                 },
                                 RoundedCornerShape(12.dp)
                             )
                             .then(
                                 when {
-                                    isFocused -> Modifier.border(1.5.dp, Color(0xFFFFD76A), RoundedCornerShape(12.dp))
-                                    isSelected -> Modifier.border(1.dp, Color(0xFF72B8FF), RoundedCornerShape(12.dp))
-                                    else -> Modifier.border(1.dp, Color(0x227F9AB8), RoundedCornerShape(12.dp))
+                                    isFocused -> Modifier.border(1.5.dp, Color(0xFFEEC496), RoundedCornerShape(12.dp))
+                                    isSelected -> Modifier.border(1.dp, Color(0xFFECACC4), RoundedCornerShape(12.dp))
+                                    else -> Modifier.border(1.dp, Color(0x22AD8499), RoundedCornerShape(12.dp))
                                 }
                             )
                             .clickable {
@@ -681,7 +681,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                         Spacer(Modifier.width(10.dp))
                         Text(option.second, color = BrowserText, fontSize = 12.sp, maxLines = 1)
                         Spacer(Modifier.weight(1f))
-                        if (isFocused) Text("OK", color = Color(0xFFFFD76A), fontSize = 9.sp)
+                        if (isFocused) Text("OK", color = Color(0xFFEEC496), fontSize = 9.sp)
                     }
                 }
             }
@@ -722,7 +722,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             shape = RoundedCornerShape(50),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = BrowserAccent,
-                unfocusedBorderColor = Color(0x557F8B9A),
+                unfocusedBorderColor = Color(0x55A2738B),
                 focusedLabelColor = BrowserAccent,
                 unfocusedLabelColor = BrowserText.copy(alpha = .65f),
                 cursorColor = BrowserAccent,
@@ -768,10 +768,10 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                             brush = Brush.sweepGradient(
                                                 listOf(
                                                     Color.Transparent,
-                                                    Color(0x22FFD76A),
-                                                    Color(0xFFFFD76A),
-                                                    Color(0xFFFFF1B8),
-                                                    Color(0x22FFD76A),
+                                                    Color(0x22EEC496),
+                                                    Color(0xFFEEC496),
+                                                    Color(0xFFF6E2CA),
+                                                    Color(0x22EEC496),
                                                     Color.Transparent
                                                 )
                                             ),
@@ -779,23 +779,23 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                         )
                                     }
                                     drawRoundRect(
-                                        color = Color(0x66FFD76A),
+                                        color = Color(0x66EEC496),
                                         style = Stroke(width = 1.dp.toPx())
                                     )
                                 }
                             }
                             .background(
                                 when {
-                                    isPlaying -> Color(0x664B9FFF)
-                                    isRemoteFocused -> Color(0x55D9B45B)
+                                    isPlaying -> Color(0x66F16D9F)
+                                    isRemoteFocused -> Color(0x55CFA981)
                                     else -> Color.Transparent
                                 },
                                 CircleShape
                             )
                             .then(
                                 when {
-                                    isPlaying -> Modifier.border(1.5.dp, Color(0xFF72B8FF), CircleShape)
-                                    isRemoteFocused -> Modifier.border(1.dp, Color(0x99FFD76A), CircleShape)
+                                    isPlaying -> Modifier.border(1.5.dp, Color(0xFFECACC4), CircleShape)
+                                    isRemoteFocused -> Modifier.border(1.dp, Color(0x99EEC496), CircleShape)
                                     else -> Modifier
                                 }
                             )
@@ -956,7 +956,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                         else Modifier.size(62.dp).clip(CircleShape)
                                     )
                                     .background(
-                                        Brush.radialGradient(listOf(Color(0xFF315A58), Color(0xFF111B2B))),
+                                        Brush.radialGradient(listOf(Color(0xFF347967), Color(0xFF39142B))),
                                         if (isPosterSection) RoundedCornerShape(14.dp) else CircleShape
                                     ),
                                 contentAlignment = androidx.compose.ui.Alignment.Center

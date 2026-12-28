@@ -40,10 +40,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val IslamBg = Color(0xFF0B1427)
-private val IslamInk = Color(0xFFF0F6FF)
-private val IslamGreen = Color(0xFF35D5E8)
-private val IslamGold = Color(0xFF9B8CFF)
+private val IslamBg = Color(0xFF39142B)
+private val IslamInk = Color(0xFFF8E2EA)
+private val IslamGreen = Color(0xFF51D0B2)
+private val IslamGold = Color(0xFFECACC4)
 
 private data class QuranSurah(val number: Int, val name: String, val englishName: String, val verses: Int)
 private data class QuranAyah(val number: Int, val text: String)
@@ -168,12 +168,12 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
     Column(
         Modifier.fillMaxSize().background(
             androidx.compose.ui.graphics.Brush.verticalGradient(
-                listOf(Color(0xFFF4F1E8), Color(0xFFE8EDE5), Color(0xFFF7F4EC))
+                listOf(Color(0xFFEAE1D7), Color(0xFFB8E0D6), Color(0xFFEAE1D7))
             )
         ).drawBehind {
             // Subtle eight-point arabesque geometry: decorative, never competing with text.
             val step = 58.dp.toPx()
-            val motif = Color(0xFF35D5E8).copy(alpha = 0.075f)
+            val motif = Color(0xFF51D0B2).copy(alpha = 0.075f)
             var y = 0f
             while (y < size.height + step) {
                 var x = 0f
@@ -189,7 +189,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                 y += step
             }
             // Faint mosque silhouette at the lower edge, blended into the parchment backdrop.
-            val mosque = Color(0xFF35D5E8).copy(alpha = 0.055f)
+            val mosque = Color(0xFF51D0B2).copy(alpha = 0.055f)
             val centerX = size.width * 0.5f
             val baseY = size.height + 18.dp.toPx()
             drawRect(mosque, topLeft = androidx.compose.ui.geometry.Offset(centerX - 112.dp.toPx(), baseY - 94.dp.toPx()),
@@ -209,19 +209,19 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
         Card(
             Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF153F33))
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF347967))
         ) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("‹ رجوع", color = Color(0xFFF0D79D), fontWeight = FontWeight.Bold,
+                Text("‹ رجوع", color = Color(0xFFEAD4BC), fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable { player.pause(); onBack() }.padding(8.dp))
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("۞  المركز الإسلامي  ۞", color = Color(0xFFF0D79D),
+                    Text("۞  المركز الإسلامي  ۞", color = Color(0xFFEAD4BC),
                         fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("القرآن الكريم • الصلاة • الذكر", color = Color(0xFFF5F0E4).copy(alpha = .9f),
+                    Text("القرآن الكريم • الصلاة • الذكر", color = Color(0xFFEBE1D6).copy(alpha = .9f),
                         fontSize = 12.sp)
                 }
             }
@@ -234,18 +234,18 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                         val selected = tab == label
                         Text(
                             label,
-                            color = if (selected) Color(0xFFFFF9EB) else IslamGreen,
+                            color = if (selected) Color(0xFFF6E1CA) else IslamGreen,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f)
                                 .background(
-                                    if (selected) Color(0xFF35D5E8) else Color(0xFFFDFBF5).copy(alpha = .92f),
+                                    if (selected) Color(0xFF51D0B2) else Color(0xFFEFE1D2).copy(alpha = .92f),
                                     RoundedCornerShape(50)
                                 )
                                 .border(
                                     1.dp,
-                                    if (selected) Color(0xFFD8B66E) else Color(0xFF9B8CFF).copy(alpha = .48f),
+                                    if (selected) Color(0xFFD1B290) else Color(0xFFECACC4).copy(alpha = .48f),
                                     RoundedCornerShape(50)
                                 )
                                 .clickable { tab = label }
@@ -277,20 +277,20 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Card(
                         Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF173F32))
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF347967))
                     ) {
                         Column(
                             Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Text("۞  الْقُرْآنُ الْكَرِيمُ  ۞", color = Color(0xFFE2C27C),
+                            Text("۞  الْقُرْآنُ الْكَرِيمُ  ۞", color = Color(0xFFDBBD9E),
                                 fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                            Text("مصحفك للقراءة والتدبّر", color = Color(0xFFF6EEDC), fontSize = 12.sp)
+                            Text("مصحفك للقراءة والتدبّر", color = Color(0xFFEDE1D3), fontSize = 12.sp)
                             Text(currentSurah?.name ?: "اختر السورة", color = Color.White,
                                 fontSize = 19.sp, fontWeight = FontWeight.Bold)
                             Text(currentSurah?.let { "السورة \u0024{it.number}  •  \u0024{it.verses} آية" } ?: "114 سورة",
-                                color = Color(0xFFE2C27C), fontSize = 11.sp)
+                                color = Color(0xFFDBBD9E), fontSize = 11.sp)
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -364,7 +364,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     } else if (error != null) {
                         Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center) {
-                            Text(error.orEmpty(), color = Color(0xFF9D382F), textAlign = TextAlign.Center)
+                            Text(error.orEmpty(), color = Color(0xFFBA4555), textAlign = TextAlign.Center)
                             Button(onClick = { selectedSurah = selectedSurah },
                                 colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)) {
                                 Text("إعادة المحاولة")
@@ -372,7 +372,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                         }
                     } else {
                         Card(Modifier.fillMaxWidth().weight(1f), shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFCF3))) {
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFF6E2CA))) {
                             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("۞  بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ  ۞", color = IslamGold,
@@ -383,7 +383,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                                     item {
                                         Text(
                                             ayahs.joinToString("  ") { ayah -> "\u0024{ayah.text}  ۞\u0024{ayah.number}۞" },
-                                            color = Color(0xFF26382F), fontSize = fontSize.sp,
+                                            color = Color(0xFF347967), fontSize = fontSize.sp,
                                             lineHeight = (fontSize * 1.95f).sp, textAlign = TextAlign.Justify,
                                             modifier = Modifier.fillMaxWidth()
                                         )
@@ -449,7 +449,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     })
                 }
                 playbackError?.let {
-                    Text(it, color = Color(0xFFB3261E), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                    Text(it, color = Color(0xFFCD3247), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
                 }
                 Spacer(Modifier.height(10.dp))
                 Text("يمكن اختيار أي سورة من القائمة. يحتاج الاستماع إلى اتصال بالإنترنت.",
@@ -490,7 +490,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                             }
                         }
                         if (prayerLoading) CircularProgressIndicator(color = IslamGreen)
-                        prayerError?.let { Text(it, color = Color(0xFF9D382F)) }
+                        prayerError?.let { Text(it, color = Color(0xFFBA4555)) }
                         Text("منبّه الأذان", color = IslamGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Text("فعّل الأذان لكل صلاة على حدة. الفجر له تسجيل خاص، وبقية الصلوات لها تسجيلاتها.",
                             color = IslamInk.copy(alpha = .75f), fontSize = 12.sp)
@@ -638,7 +638,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                             color = IslamInk.copy(alpha = .72f), fontSize = 12.sp
                         )
                         playbackError?.let {
-                            Text(it, color = Color(0xFFB3261E), fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
+                            Text(it, color = Color(0xFFCD3247), fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
                         }
                     }
                     item {
@@ -653,7 +653,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                                 playDuaTrack(track, index)
                             },
                             colors = CardDefaults.cardColors(
-                                containerColor = if (selectedDuaAudio == index) Color(0xFFE4EFE7) else Color.White.copy(alpha = .94f)
+                                containerColor = if (selectedDuaAudio == index) Color(0xFFB8E0D6) else Color.White.copy(alpha = .94f)
                             )
                         ) {
                             Column(Modifier.fillMaxWidth().padding(14.dp)) {
@@ -689,7 +689,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                         Card(
                             Modifier.fillMaxWidth().clickable { playDuaTrack(track, index) },
                             colors = CardDefaults.cardColors(
-                                containerColor = if (selectedDuaAudio == index) Color(0xFFE4EFE7) else Color.White.copy(alpha = .94f)
+                                containerColor = if (selectedDuaAudio == index) Color(0xFFB8E0D6) else Color.White.copy(alpha = .94f)
                             )
                         ) {
                             Column(Modifier.fillMaxWidth().padding(14.dp)) {

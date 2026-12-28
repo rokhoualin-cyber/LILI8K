@@ -52,10 +52,10 @@ import java.io.StringReader
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
 
-private val HubBackground = Color(0xFF080F24)
-private val HubAccent = Color(0xFF35D5E8)
-private val HubText = Color(0xFFF4F7FF)
-private val HubMuted = Color(0xFFB7C5DF)
+private val HubBackground = Color(0xFF37132A)
+private val HubAccent = Color(0xFF51D0B2)
+private val HubText = Color(0xFFF8E2EA)
+private val HubMuted = Color(0xFFDEBAC7)
 
 internal data class EntertainmentEntry(
     val title: String,
@@ -199,7 +199,7 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                     val correct = answered && index == question.correctAnswer
                     Box(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                            .background(if (correct) Color(0xFF174B3A) else if (selected) HubAccent.copy(alpha = .28f) else Color.White.copy(alpha = .07f))
+                            .background(if (correct) Color(0xFF347967) else if (selected) HubAccent.copy(alpha = .28f) else Color.White.copy(alpha = .07f))
                             .clickable(enabled = !answered) { selectedAnswer = index }
                             .padding(15.dp)
                     ) {
@@ -249,7 +249,7 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                 Text("RECHERCHER")
             }
             if (loading) CircularProgressIndicator(color = HubAccent, modifier = Modifier.size(28.dp))
-            if (error.isNotBlank()) Text(error, color = Color(0xFFFFB4AB), fontSize = 11.sp)
+            if (error.isNotBlank()) Text(error, color = Color(0xFFF58493), fontSize = 11.sp)
             if (entries.isEmpty() && !loading && error.isBlank()) {
                 Text(when (tab) {
                     "LIVRES" -> "Explorez les livres et découvrez leurs auteurs."

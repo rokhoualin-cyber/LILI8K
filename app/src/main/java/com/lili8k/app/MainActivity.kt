@@ -76,11 +76,18 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val Night = Color(0xFF05070B)
-private val RoyalBlue = Color(0xFF3B82F6)
-private val BlueGlow = Color(0xFFF59E0B)
-private val Silver = Color(0xFFB8C4D6)
-private val SoftWhite = Color(0xFFF4F7FC)
+private val Night = Color(0xFF0B0309)
+private val RoyalBlue = Color(0xFFE84A7F)
+private val BlueGlow = Color(0xFFFF7FA8)
+private val Silver = Color(0xFFD9BFCB)
+private val SoftWhite = Color(0xFFFFF4EE)
+
+private fun liliSceneResource(index: Int): Int = when (index.mod(4)) {
+    0 -> R.drawable.lili8k_scene_01
+    1 -> R.drawable.lili8k_scene_02
+    2 -> R.drawable.lili8k_scene_03
+    else -> R.drawable.lili8k_scene_04
+}
 
 private data class LiliUpdateInfo(val version: String, val downloadUrl: String)
 
@@ -203,9 +210,16 @@ private fun LiliHome() {
                 model = artworkUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().alpha(0.62f)
+                modifier = Modifier.fillMaxSize().alpha(0.58f)
             )
         }
+        Image(
+            painter = painterResource(id = liliSceneResource(backgroundIndex)),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().alpha(if (backgroundImages.isEmpty()) 0.82f else 0.42f)
+        )
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x331A0614), Color(0xAA0B0309)))))
         if (intro) {
             IntroCinemaScreen()
         } else if (selectedPlatform != null) {
@@ -285,8 +299,8 @@ private fun LiliTopNavItem(
         modifier = Modifier
             .graphicsLayer { val scale = if (focused) 1.04f else 1f; scaleX = scale; scaleY = scale }
             .clip(focusShape)
-            .background(if (focused) Color(0x553B82F6) else Color.Transparent)
-            .border(if (focused) 2.dp else 1.dp, if (focused) Color(0xFFF59E0B) else Color(0x334B8DFF), focusShape)
+            .background(if (focused) Color(0x66E84A7F) else Color.Transparent)
+            .border(if (focused) 2.dp else 1.dp, if (focused) Color(0xFFFFD3DE) else Color(0x40FF7FA8), focusShape)
             .onFocusChanged { focused = it.isFocused }
             .focusable()
             .clickable { onSelectSection(section) }
@@ -324,10 +338,10 @@ private fun LiliCinemaHome(
     )
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-            0f to Color(0xB807101F), 0.48f to Color(0x3307101F), 1f to Color(0xA807101F)
+            0f to Color(0xD91A0614), 0.48f to Color(0x401A0614), 1f to Color(0xB40B0309)
         )))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-            0f to Color(0x6607101F), 0.48f to Color.Transparent, 1f to Color(0xD907101F)
+            0f to Color(0x731A0614), 0.48f to Color.Transparent, 1f to Color(0xE60B0309)
         )))
         Column(
             Modifier.fillMaxSize().padding(horizontal = 34.dp, vertical = 22.dp),
@@ -335,17 +349,21 @@ private fun LiliCinemaHome(
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Image(painter = painterResource(id = R.drawable.lili8k_logo_mark),
-                    contentDescription = "LILI8K", modifier = Modifier.size(42.dp))
+                    contentDescription = "LILI8K", modifier = Modifier.size(46.dp))
                 Spacer(Modifier.width(9.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    Text("LILI 8K", color = Color(0xFFF0D08A), fontSize = 19.sp,
-                        fontWeight = FontWeight.Black, letterSpacing = 2.2.sp, maxLines = 1)
-                    Text("C I N E M A", color = Color(0xFFD6B36A), fontSize = 6.sp,
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text("LILI ", color = Color(0xFFFFF4EE), fontSize = 19.sp,
+                            fontWeight = FontWeight.Black, letterSpacing = 2.2.sp, maxLines = 1)
+                        Text("8K", color = Color(0xFFFF7FA8), fontSize = 19.sp,
+                            fontWeight = FontWeight.Black, letterSpacing = 2.2.sp, maxLines = 1)
+                    }
+                    Text("P E T A L   N O I R", color = Color(0xFF3FD6B0), fontSize = 6.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, maxLines = 1)
                 }
                 Spacer(Modifier.weight(1f))
                 Icon(Icons.Filled.Wifi, contentDescription = "Wi-Fi",
-                    tint = if (networkConnected) Color(0xFF63D6A2) else Silver.copy(alpha = .65f),
+                    tint = if (networkConnected) Color(0xFF3FD6B0) else Silver.copy(alpha = .65f),
                     modifier = Modifier.size(19.dp))
                 Spacer(Modifier.width(13.dp))
                 Text(currentTime, color = SoftWhite, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -364,15 +382,15 @@ private fun LiliCinemaHome(
                     LiliTopNavItem(Icons.Filled.MenuBook, "LILI ISLAMIC", "ISLAM", onSelectSection)
                 }
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0x66202D45))
-                    .border(1.dp, SoftWhite.copy(alpha = .25f), CircleShape)
+                Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0xCC2A0C24))
+                    .border(1.dp, Color(0x66FF7FA8), CircleShape)
                     .clickable { showSections = !showSections }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Menu, contentDescription = "Toutes les rubriques",
                         tint = SoftWhite, modifier = Modifier.size(20.dp))
                 }
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0x66202D45))
-                    .border(1.dp, SoftWhite.copy(alpha = .25f), CircleShape)
+                Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0xCC2A0C24))
+                    .border(1.dp, Color(0x66FF7FA8), CircleShape)
                     .clickable { onSelectSection("SETTINGS") }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Settings, contentDescription = "Réglages",
                         tint = SoftWhite, modifier = Modifier.size(19.dp))
@@ -386,13 +404,13 @@ private fun LiliCinemaHome(
                         verticalAlignment = Alignment.CenterVertically) {
                         items(platforms) { platform ->
                             var platformFocused by remember(platform) { mutableStateOf(false) }
-                            val platformShape = RoundedCornerShape(12.dp)
+                            val platformShape = RoundedCornerShape(topStart = 18.dp, topEnd = 6.dp, bottomEnd = 18.dp, bottomStart = 6.dp)
                             Box(
                                 Modifier.width(104.dp).height(62.dp)
-                                    .graphicsLayer { val scale = if (platformFocused) 1.04f else 1f; scaleX = scale; scaleY = scale }
+                                    .graphicsLayer { val scale = if (platformFocused) 1.05f else 1f; scaleX = scale; scaleY = scale }
                                     .clip(platformShape)
-                                    .background(Color(0x66141B2D))
-                                    .border(if (platformFocused) 2.dp else 1.dp, if (platformFocused) Color(0xFFF59E0B) else Color(0x334B8DFF), platformShape)
+                                    .background(Brush.verticalGradient(listOf(Color(0xE62E0E27), Color(0xE6140513))))
+                                    .border(if (platformFocused) 2.dp else 1.dp, if (platformFocused) Color(0xFFFFD3DE) else Color(0x40FF7FA8), platformShape)
                                     .onFocusChanged { platformFocused = it.isFocused }
                                     .focusable()
                                     .clickable { onSelectPlatform(platform) },
@@ -415,10 +433,10 @@ private fun LiliCinemaHome(
             }
         }
         if (showSections) {
-            Box(Modifier.fillMaxSize().background(Color(0xAA050B16)).clickable { showSections = false })
+            Box(Modifier.fillMaxSize().background(Color(0xCC0B0309)).clickable { showSections = false })
             Column(Modifier.align(Alignment.TopEnd).fillMaxHeight().widthIn(min = 270.dp, max = 390.dp)
-                .background(Color(0xF20C1729), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
-                .border(1.dp, Color(0x664B8DFF), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
+                .background(Color(0xF2260B20), RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp))
+                .border(1.dp, Color(0x66FF7FA8), RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp))
                 .padding(20.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -430,7 +448,7 @@ private fun LiliCinemaHome(
                 }
                 sections.forEach { (key, label) ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                        .background(Color(0x442D4568)).clickable {
+                        .background(Color(0x5534102C)).clickable {
                             showSections = false
                             onSelectSection(key)
                         }.padding(horizontal = 13.dp, vertical = 13.dp),
@@ -523,7 +541,7 @@ private fun LiliHomeFeatureCard(
     Box(
         modifier.fillMaxWidth()
             .height(142.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 8.dp, bottomEnd = 24.dp, bottomStart = 8.dp))
             .background(
                 Brush.linearGradient(
                     listOf(surface, surface.copy(red = (surface.red + 0.08f).coerceAtMost(1f)))
@@ -531,8 +549,8 @@ private fun LiliHomeFeatureCard(
             )
             .border(
                 if (focused) 2.dp else 1.dp,
-                if (focused) accent else Color.White.copy(alpha = .20f),
-                RoundedCornerShape(20.dp)
+                if (focused) Color(0xFFFFD3DE) else accent.copy(alpha = .45f),
+                RoundedCornerShape(topStart = 24.dp, topEnd = 8.dp, bottomEnd = 24.dp, bottomStart = 8.dp)
             )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
@@ -705,14 +723,14 @@ internal fun lili8kHomeBackgroundImages(): List<String> = listOf(
 
 /** Offline-safe cinematic gradients; used whenever subscription artwork is unavailable. */
 internal fun lili8kBackgroundPalettes(): List<List<Color>> = listOf(
-    listOf(Color(0xFF05070B), Color(0xFF0A0F1C), Color(0xFF17243A)),
-    listOf(Color(0xFF05070B), Color(0xFF101827), Color(0xFF1B2638)),
-    listOf(Color(0xFF06080D), Color(0xFF0B1424), Color(0xFF142D49)),
-    listOf(Color(0xFF05070B), Color(0xFF111827), Color(0xFF282018)),
-    listOf(Color(0xFF05070B), Color(0xFF0C1729), Color(0xFF1B2B45)),
-    listOf(Color(0xFF05070B), Color(0xFF101522), Color(0xFF202B3D)),
-    listOf(Color(0xFF05070B), Color(0xFF0A0F1C), Color(0xFF263044)),
-    listOf(Color(0xFF05070B), Color(0xFF111827), Color(0xFF243044))
+    listOf(Color(0xFF0B0309), Color(0xFF1A0614), Color(0xFF34102C)),
+    listOf(Color(0xFF0B0309), Color(0xFF1F0820), Color(0xFF3F1438)),
+    listOf(Color(0xFF07020A), Color(0xFF150614), Color(0xFF2C0D28)),
+    listOf(Color(0xFF0B0309), Color(0xFF1A0614), Color(0xFF5A1B45)),
+    listOf(Color(0xFF07020A), Color(0xFF0E1A18), Color(0xFF12423C)),
+    listOf(Color(0xFF0B0309), Color(0xFF1C0718), Color(0xFF2E0E26)),
+    listOf(Color(0xFF07020A), Color(0xFF150A1A), Color(0xFF3A1434)),
+    listOf(Color(0xFF0B0309), Color(0xFF170616), Color(0xFF461539))
 )
 
 

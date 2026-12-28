@@ -31,9 +31,9 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-private val SportBg = Color(0xFF080F24)
-private val SportAccent = Color(0xFF35D5E8)
-private val SportText = Color(0xFFF4F7FF)
+private val SportBg = Color(0xFF37132A)
+private val SportAccent = Color(0xFF51D0B2)
+private val SportText = Color(0xFFF8E2EA)
 private data class SportMatch(val id:String,val league:String,val home:String,val away:String,val hs:String,val ascore:String,val date:String,val status:String,val state:String)
 private data class SportNews(val title:String,val summary:String,val date:String,val url:String)
 
@@ -152,7 +152,7 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}) {
             tab=="ACTUALITÉS" && news.isEmpty() -> Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("Aucune actualité disponible.",color=SportText.copy(alpha=.7f),fontSize=12.sp)}
             tab=="MATCHS" -> LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 items(matches,key={it.id}) { m ->
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF171725)).border(1.dp,Color.White.copy(alpha=.08f),RoundedCornerShape(12.dp)).padding(12.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF81566B)).border(1.dp,Color.White.copy(alpha=.08f),RoundedCornerShape(12.dp)).padding(12.dp)) {
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
                             Text(m.league,color=SportAccent,fontSize=9.sp,fontWeight=FontWeight.Bold)
                             Text(if(m.state=="in")"EN DIRECT" else m.status.ifBlank{sportDate(m.date)},color=if(m.state=="in")SportAccent else SportText.copy(alpha=.65f),fontSize=9.sp)
@@ -171,7 +171,7 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}) {
             }
             else -> LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 items(news,key={it.url+it.title}) { n ->
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF171725))
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF81566B))
                         .border(1.dp,Color.White.copy(alpha=.08f),RoundedCornerShape(12.dp))
                         .clickable{if(n.url.isNotBlank())runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(n.url)))}}.padding(13.dp)) {
                         Text(n.title,color=SportText,fontSize=13.sp,fontWeight=FontWeight.Bold)

@@ -62,9 +62,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val WorldBackground = Color(0xFF080F24)
-private val WorldAccent = Color(0xFF35D5E8)
-private val WorldText = Color(0xFFF4F7FF)
+private val WorldBackground = Color(0xFF37132A)
+private val WorldAccent = Color(0xFF51D0B2)
+private val WorldText = Color(0xFFF8E2EA)
 private val worldPrimaryTabs = listOf("CHAÎNES", "FILMS", "SÉRIES", "ÉPISODES", "FAVORIS", "SOURCES")
 
 private fun worldPrimaryTab(tab: String): String = when (tab) {
@@ -424,7 +424,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                                 Column(
                                     Modifier.fillMaxWidth().height(142.dp)
                                         .clip(RoundedCornerShape(16.dp))
-                                        .background(Color(0xFF101D31))
+                                        .background(Color(0xFF39142B))
                                         .border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(16.dp))
                                         .clickable { worldPlaybackError = null; playingEntry = entry }
                                         .padding(horizontal = 8.dp, vertical = 9.dp),
@@ -549,7 +549,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                 Text(playingEntry?.title.orEmpty(), color = Color.White, fontSize = 11.sp,
                     modifier = Modifier.padding(start = 8.dp, top = 6.dp))
                 worldPlaybackError?.let { message ->
-                    Text(message, color = Color(0xFFFFC4C4), fontSize = 12.sp,
+                    Text(message, color = Color(0xFFF58493), fontSize = 12.sp,
                         modifier = Modifier.padding(start = 8.dp, top = 8.dp))
                 }
             }

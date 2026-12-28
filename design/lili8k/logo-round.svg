@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+  <linearGradient id="pmBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A163A"/><stop offset=".45" stop-color="#240A1E"/><stop offset="1" stop-color="#0B0309"/></linearGradient>
+  <radialGradient id="pmGlow" cx=".72" cy=".24" r=".75"><stop offset="0" stop-color="#E84A7F" stop-opacity=".5"/><stop offset=".5" stop-color="#FF7FA8" stop-opacity=".14"/><stop offset="1" stop-color="#E84A7F" stop-opacity="0"/></radialGradient>
+  <radialGradient id="pmGlow2" cx=".16" cy=".86" r=".62"><stop offset="0" stop-color="#3FD6B0" stop-opacity=".34"/><stop offset="1" stop-color="#3FD6B0" stop-opacity="0"/></radialGradient>
+  <linearGradient id="pmRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD3DE"/><stop offset=".45" stop-color="#E84A7F"/><stop offset="1" stop-color="#3FD6B0"/></linearGradient>
+  <linearGradient id="pmL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF4EE"/><stop offset=".55" stop-color="#FFD3DE"/><stop offset="1" stop-color="#FF7FA8"/></linearGradient>
+<clipPath id="pmClip"><circle cx="256" cy="256" r="242"/></clipPath></defs>
+<g clip-path="url(#pmClip)">
+  <rect width="512" height="512" fill="url(#pmBg)"/>
+  <rect width="512" height="512" fill="url(#pmGlow)"/>
+  <rect width="512" height="512" fill="url(#pmGlow2)"/>
+  <ellipse cx="256" cy="83.92" rx="46.800000000000004" ry="102.96000000000001" fill="#FFD3DE" opacity="0.94" transform="rotate(0 256 190)"/><ellipse cx="256" cy="62.08" rx="15.600000000000001" ry="53.04" fill="#FFFFFF" opacity="0.22" transform="rotate(0 256 190)"/><ellipse cx="256" cy="83.92" rx="46.800000000000004" ry="102.96000000000001" fill="#FF7FA8" opacity="0.94" transform="rotate(45 256 190)"/><ellipse cx="256" cy="62.08" rx="15.600000000000001" ry="53.04" fill="#FFFFFF" opacity="0.22" transform="rotate(45 256 190)"/><ellipse cx="256" cy="83.92" rx="46.800000000000004" ry="102.96000000000001" fill="#E84A7F" opacity="0.94" transform="rotate(90 256 190)"/><ellipse cx="256" cy="62.08" rx="15.600000000000001" ry="53.04" fill="#FFFFFF" opacity="0.22" transform="rotate(90 256 190)"/><ellipse cx="256" cy="83.92" rx="46.800000000000004" ry="102.96000000000001" fill="#FFD3DE" opacity="0.94" transform="rotate(135 256 190)"/><ellipse cx="256" cy="62.08" rx="15.600000000000001" ry="53.04" fill="#FFFFFF" opacity="0.22" transform="rotate(135 256 190)"/><ellipse cx="256" cy="83.92" rx="46.800000000000004" ry="102.96000000000001" fill="#FF7FA8" opacity="0.94" transform="rotate(180 256 190)"/><ellipse cx="256" cy="62.08" rx="15.600000000000001" ry="53.04" fill="#FFFFFF" opacity="0.22" transform="rotate(180 256 190)"/><ellipse cx="256" cy="83.92" rx="46.800000000000004" ry="102.96000000000001" fill="#E84A7F" opacity="0.94" transform="rotate(225 256 190)"/><ellipse cx="256" cy="62.08" rx="15.600000000000001" ry="53.04" fill="#FFFFFF" opacity="0.22" transform="rotate(225 256 190)"/><ellipse cx="256" cy="83.92" rx="46.800000000000004" ry="102.96000000000001" fill="#FFD3DE" opacity="0.94" transform="rotate(270 256 190)"/><ellipse cx="256" cy="62.08" rx="15.600000000000001" ry="53.04" fill="#FFFFFF" opacity="0.22" transform="rotate(270 256 190)"/><ellipse cx="256" cy="83.92" rx="46.800000000000004" ry="102.96000000000001" fill="#FF7FA8" opacity="0.94" transform="rotate(315 256 190)"/><ellipse cx="256" cy="62.08" rx="15.600000000000001" ry="53.04" fill="#FFFFFF" opacity="0.22" transform="rotate(315 256 190)"/><circle cx="256" cy="190" r="53.04" fill="#34102C"/><circle cx="256" cy="190" r="37.44" fill="#3FD6B0"/><circle cx="246.64" cy="180.64" r="14.040000000000001" fill="#FFFFFF" opacity=".55"/>
+  <g transform="translate(250 326) scale(1.24)">
+    <path d="M-30 -64 L2 -64 L2 38 Q2 52 16 52 L66 52 L66 80 L8 80 Q-30 80 -30 40 Z" fill="#0B0309" opacity=".55" transform="translate(5 6)"/>
+    <path d="M-30 -64 L2 -64 L2 38 Q2 52 16 52 L66 52 L66 80 L8 80 Q-30 80 -30 40 Z" fill="url(#pmL)"/>
+    <path d="M-30 -64 L-18 -64 L-18 40 Q-18 68 8 68 L66 68 L66 80 L8 80 Q-30 80 -30 40 Z" fill="#3FD6B0" opacity=".9"/>
+  </g>
+</g>
+<circle cx="256" cy="256" r="240" fill="none" stroke="url(#pmRim)" stroke-width="5"/>
+</svg>
