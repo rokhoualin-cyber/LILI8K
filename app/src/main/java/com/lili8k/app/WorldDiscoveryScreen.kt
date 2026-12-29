@@ -62,9 +62,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val WorldBackground = Color(0xFF37132A)
-private val WorldAccent = Color(0xFF51D0B2)
-private val WorldText = Color(0xFFF8E2EA)
+private val WorldBackground = LiliColors.Obsidian
+private val WorldAccent = LiliColors.ChampagneGold
+private val WorldText = LiliColors.IvoryText
 private val worldPrimaryTabs = listOf("CHAÎNES", "FILMS", "SÉRIES", "ÉPISODES", "FAVORIS", "SOURCES")
 
 private fun worldPrimaryTab(tab: String): String = when (tab) {
@@ -89,6 +89,7 @@ private fun launchWorldUrl(context: android.content.Context, url: String, video:
     }
 }
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
     val context = LocalContext.current
@@ -109,7 +110,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Sources prêtes à être actualisées.") }
-    var requestId by remember { mutableStateOf(0) }
+    var requestId by remember { androidx.compose.runtime.mutableIntStateOf(0) }
 
     BackHandler(enabled = playingEntry != null) { playingEntry = null }
 
@@ -119,8 +120,12 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
             val headers = linkedMapOf<String, String>()
             item.referrer?.let { headers["Referer"] = it }
             item.userAgent?.let { headers["User-Agent"] = it }
-            headers.putIfAbsent("User-Agent", "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36")
-            headers.putIfAbsent("Accept", "video/*,application/vnd.apple.mpegurl,application/dash+xml,audio/*,*/*;q=0.8")
+            if (!headers.containsKey("User-Agent")) {
+                headers["User-Agent"] = "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36"
+            }
+            if (!headers.containsKey("Accept")) {
+                headers["Accept"] = "video/*,application/vnd.apple.mpegurl,application/dash+xml,audio/*,*/*;q=0.8"
+            }
             val httpFactory = DefaultHttpDataSource.Factory()
                 .setUserAgent(headers.remove("User-Agent") ?: "LILI8K-Android/0.5")
                 .setAllowCrossProtocolRedirects(true)
@@ -229,30 +234,33 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
         if (tab == "FAVORIS") entries = updated
     }
 
-    Box(
-        modifier = androidx.compose.ui.Modifier.fillMaxSize().background(WorldBackground)
-            .padding(horizontal = 24.dp, vertical = 18.dp)
-    ) {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LiliBackdrop(drawableRes = R.drawable.img_bg_3d_sapphire, imageAlpha = 0.68f) {
+        Column(
+            Modifier.fillMaxSize()
+                .padding(horizontal = 24.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("‹  RETOUR", color = WorldAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                Text("‹  RETOUR", color = WorldAccent, fontFamily = LiliFonts.Display, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable { onBack() }.padding(vertical = 8.dp))
-                Spacer(Modifier.width(18.dp))
-                Text("LILI8K WORLD", color = WorldText, fontSize = 21.sp,
+                Spacer(Modifier.width(12.dp))
+                LiliBrandEmblem(size = 32.dp, ringWidth = 1.dp)
+                Spacer(Modifier.width(10.dp))
+                Text("LILI8K WORLD", color = LiliColors.ChampagneBright, fontFamily = LiliFonts.Display, fontSize = 20.sp,
                     fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                 Spacer(Modifier.weight(1f))
-                Text(status, color = WorldText.copy(alpha = .55f), fontSize = 9.sp, maxLines = 1)
+                Text(status, color = LiliColors.MutedSlate, fontSize = 9.sp, maxLines = 1)
             }
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("VOTRE ESPACE DE DÉCOUVERTE", color = WorldText, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                Text("Télévision, cinéma, séries et épisodes réunis par catégories.", color = WorldText.copy(alpha = .62f), fontSize = 10.sp)
+                Text("VOTRE ESPACE DE DÉCOUVERTE", color = WorldText, fontFamily = LiliFonts.Display, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
+                Text("Télévision, cinéma, séries et épisodes réunis par catégories.", color = LiliColors.MutedSlate, fontSize = 10.sp)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     worldPrimaryTabs.forEach { item ->
                         val selected = worldPrimaryTab(tab) == item
                         Box(
-                            Modifier.clip(RoundedCornerShape(11.dp))
-                                .background(if (selected) WorldAccent else Color.White.copy(alpha = .055f))
-                                .border(1.dp, if (selected) WorldAccent else Color.White.copy(alpha = .13f), RoundedCornerShape(11.dp))
+                            Modifier.clip(RoundedCornerShape(12.dp))
+                                .background(if (selected) WorldAccent else LiliColors.GlassSurface)
+                                .border(1.dp, if (selected) WorldAccent else LiliColors.GlassSubtleBorder, RoundedCornerShape(12.dp))
                                 .clickable { tab = when (item) {
                                     "CHAÎNES" -> "CHAÎNES"
                                     "FILMS" -> "FILMS GRATUITS"
@@ -261,8 +269,8 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                                 } }
                                 .padding(horizontal = 14.dp, vertical = 10.dp)
                         ) {
-                            Text(item, color = if (selected) Color.White else WorldText.copy(alpha = .82f),
-                                fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(item, color = if (selected) LiliColors.Obsidian else WorldText.copy(alpha = .88f),
+                                fontFamily = LiliFonts.Display, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -424,7 +432,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                                 Column(
                                     Modifier.fillMaxWidth().height(142.dp)
                                         .clip(RoundedCornerShape(16.dp))
-                                        .background(Color(0xFF39142B))
+                                        .background(Color(0xFF101D31))
                                         .border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(16.dp))
                                         .clickable { worldPlaybackError = null; playingEntry = entry }
                                         .padding(horizontal = 8.dp, vertical = 9.dp),
@@ -549,7 +557,7 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
                 Text(playingEntry?.title.orEmpty(), color = Color.White, fontSize = 11.sp,
                     modifier = Modifier.padding(start = 8.dp, top = 6.dp))
                 worldPlaybackError?.let { message ->
-                    Text(message, color = Color(0xFFF58493), fontSize = 12.sp,
+                    Text(message, color = Color(0xFFFFC4C4), fontSize = 12.sp,
                         modifier = Modifier.padding(start = 8.dp, top = 8.dp))
                 }
             }

@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,10 +55,10 @@ import java.io.StringReader
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
 
-private val HubBackground = Color(0xFF37132A)
-private val HubAccent = Color(0xFF51D0B2)
-private val HubText = Color(0xFFF8E2EA)
-private val HubMuted = Color(0xFFDEBAC7)
+private val HubBackground = LiliColors.Obsidian
+private val HubAccent = LiliColors.ChampagneGold
+private val HubText = LiliColors.IvoryText
+private val HubMuted = LiliColors.MutedSlate
 
 internal data class EntertainmentEntry(
     val title: String,
@@ -145,23 +148,26 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
 
     androidx.activity.compose.BackHandler(onBack = onBack)
 
+    LiliBackdrop(drawableRes = R.drawable.img_bg_3d_gold, imageAlpha = 0.66f) {
     Column(
-        Modifier.fillMaxSize().background(HubBackground).padding(horizontal = 22.dp, vertical = 16.dp),
+        Modifier.fillMaxSize().windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing).padding(horizontal = 22.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹  RETOUR", color = HubAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            Text("‹  RETOUR", color = HubAccent, fontFamily = LiliFonts.Display, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable { onBack() }.padding(vertical = 8.dp))
-            Spacer(Modifier.width(18.dp))
-            Text("CULTURE & LOISIRS", color = HubText, fontSize = 20.sp, fontWeight = FontWeight.Black)
+            Spacer(Modifier.width(12.dp))
+            LiliBrandEmblem(size = 30.dp, ringWidth = 1.dp)
+            Spacer(Modifier.width(10.dp))
+            Text("CULTURE & LOISIRS", color = HubText, fontFamily = LiliFonts.Display, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
         }
         Text("Apprendre, lire, écouter et jouer — un espace de découverte pour toute la famille.",
             color = HubMuted, fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             tabs.forEach { item ->
                 Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
-                        .background(if (tab == item) HubAccent else Color.White.copy(alpha = .07f))
+                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                        .background(if (tab == item) HubAccent else LiliColors.GlassSurface)
                         .clickable {
                             tab = item
                             entries = emptyList()
@@ -171,8 +177,8 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                         }.padding(vertical = 11.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(item, color = if (tab == item) Color.White else HubMuted,
-                        fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(item, color = if (tab == item) LiliColors.Obsidian else HubMuted,
+                        fontFamily = LiliFonts.Display, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
         }
@@ -199,7 +205,7 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                     val correct = answered && index == question.correctAnswer
                     Box(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                            .background(if (correct) Color(0xFF347967) else if (selected) HubAccent.copy(alpha = .28f) else Color.White.copy(alpha = .07f))
+                            .background(if (correct) Color(0xFF174B3A) else if (selected) HubAccent.copy(alpha = .28f) else Color.White.copy(alpha = .07f))
                             .clickable(enabled = !answered) { selectedAnswer = index }
                             .padding(15.dp)
                     ) {
@@ -249,7 +255,7 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                 Text("RECHERCHER")
             }
             if (loading) CircularProgressIndicator(color = HubAccent, modifier = Modifier.size(28.dp))
-            if (error.isNotBlank()) Text(error, color = Color(0xFFF58493), fontSize = 11.sp)
+            if (error.isNotBlank()) Text(error, color = Color(0xFFFFB4AB), fontSize = 11.sp)
             if (entries.isEmpty() && !loading && error.isBlank()) {
                 Text(when (tab) {
                     "LIVRES" -> "Explorez les livres et découvrez leurs auteurs."
@@ -285,6 +291,7 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
                 }
             }
         }
+    }
     }
 }
 

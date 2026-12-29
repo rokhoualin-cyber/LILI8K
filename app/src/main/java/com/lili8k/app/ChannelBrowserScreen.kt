@@ -2,7 +2,6 @@ package com.lili8k.app
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,9 +28,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.paint
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import coil.compose.rememberAsyncImagePainter
 import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalContext
@@ -51,39 +47,35 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.security.MessageDigest
 
-private val BrowserBg = Color(0xFF331227)
-private val BrowserText = Color(0xFFF3E7EB)
-private val BrowserAccent = Color(0xFFECACC4)
+private val BrowserBg = LiliColors.Obsidian
+private val BrowserText = LiliColors.IvoryText
+private val BrowserAccent = LiliColors.ChampagneGold
 
 private fun sectionPhoto(section: String): String = when (section.uppercase()) {
     "LIVE TV", "TV LIVE", "LIVE" ->
-        "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&fm=jpg&q=90&w=2560"
+        "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&fm=jpg&q=90&w=3840"
     "FILMS", "FILM" ->
-        "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&fm=jpg&q=90&w=2560"
+        "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&fm=jpg&q=90&w=3840"
     "SERIES", "SERIE" ->
-        "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&fm=jpg&q=90&w=2560"
-    "KIDS" ->
-        "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&fm=jpg&q=90&w=2560"
-    "SPORT" ->
-        "https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?auto=format&fit=crop&fm=jpg&q=90&w=2560"
-    "REPLAY" ->
-        "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&fm=jpg&q=90&w=2560"
-    else ->
-        "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&fm=jpg&q=90&w=2560"
+        "https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?auto=format&fit=crop&fm=jpg&q=90&w=3840"
+    "KIDS" -> "https://images.unsplash.com/photo-1751256088683-f97151341fe9?auto=format&fit=crop&fm=jpg&q=90&w=3840"
+    "SPORT" -> "https://images.unsplash.com/photo-1786892898954-190756624b5c?auto=format&fit=crop&fm=jpg&q=90&w=3840"
+    "REPLAY" -> "https://images.unsplash.com/photo-1755445477650-a362f70cc718?auto=format&fit=crop&fm=jpg&q=90&w=3840"
+    else -> "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&fm=jpg&q=90&w=3840"
 }
 
 private fun sectionBackground(section: String): List<Color> = when (section.uppercase()) {
-    "LIVE TV", "LIVE" -> listOf(Color(0xFF39142B), Color(0xFF347967), Color(0xFF331227))
-    "FILMS" -> listOf(Color(0xFF914673), Color(0xFF914673), Color(0xFF331227))
-    "SERIES" -> listOf(Color(0xFF39142B), Color(0xFFBF4071), Color(0xFF331227))
-    "KIDS" -> listOf(Color(0xFF347967), Color(0xFF347967), Color(0xFF331227))
-    "SPORT" -> listOf(Color(0xFF347967), Color(0xFF347967), Color(0xFF331227))
-    "REPLAY" -> listOf(Color(0xFF914673), Color(0xFF914673), Color(0xFF331227))
-    else -> listOf(BrowserBg, Color(0xFF39142B), BrowserBg)
+    "LIVE TV", "LIVE" -> listOf(Color(0xFF040C18), Color(0xFF0B2236), Color(0xFF040811))
+    "FILMS" -> listOf(Color(0xFF140B14), Color(0xFF281626), Color(0xFF040811))
+    "SERIES" -> listOf(Color(0xFF0B0C1C), Color(0xFF181A36), Color(0xFF040811))
+    "KIDS" -> listOf(Color(0xFF081918), Color(0xFF11322E), Color(0xFF040811))
+    "SPORT" -> listOf(Color(0xFF0A1910), Color(0xFF163221), Color(0xFF040811))
+    "REPLAY" -> listOf(Color(0xFF16120B), Color(0xFF2D2315), Color(0xFF040811))
+    else -> listOf(BrowserBg, LiliColors.ObsidianElevated, BrowserBg)
 }
 
 @Composable
-fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: String? = null, initialQuery: String = "") {
+fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: String? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var channels by remember { mutableStateOf<List<M3uChannel>>(emptyList()) }
@@ -101,7 +93,6 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
     var loading by remember { mutableStateOf(true) }
     var platformCatalogFallback by remember { mutableStateOf(false) }
     var playbackError by remember { mutableStateOf("") }
-    var playbackDiagnostic by remember { mutableStateOf<SmartDiagnostic?>(null) }
     var showFullScreenPlayer by remember { mutableStateOf(false) }
     var fullScreenControlsVisible by remember { mutableStateOf(true) }
     var lastStreamUrl by remember { mutableStateOf("") }
@@ -128,16 +119,6 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
     val browserFocusRequester = remember { FocusRequester() }
     val savedBrowserSources = remember(context) { allBrowserSubscriptions(context) }
     var selectedSubscriptionKey by remember { mutableStateOf("ALL") }
-    val showSubscriptionRail = savedBrowserSources.size > 1 && section.uppercase() in listOf("LIVE TV", "LIVE")
-    val subscriptionOptions = remember(savedBrowserSources) {
-        listOf("ALL" to "TOUS LES ABONNEMENTS") + savedBrowserSources.map { source ->
-            source.key to source.name.ifBlank {
-                source.type + " · " + source.server.substringAfterLast('/').ifBlank { source.server }
-            }
-        }
-    }
-    var remoteSubscriptionIndex by remember { mutableIntStateOf(0) }
-    var subscriptionFocusMode by remember { mutableStateOf(showSubscriptionRail) }
 
     BackHandler {
         when {
@@ -156,14 +137,14 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
 
     LaunchedEffect(Unit) { browserFocusRequester.requestFocus() }
 
-    LaunchedEffect(section, platformBrand, selectedSubscriptionKey, initialQuery) {
+    LaunchedEffect(section, platformBrand, selectedSubscriptionKey) {
         loading = true
         channels = emptyList()
         parentChannels = null
         platformCatalogFallback = false
         selectedIndex = -1
         selectedGroup = null
-        query = initialQuery
+        query = ""
         showFavorites = false
         epgPrograms = emptyList()
         epgStatus = ""
@@ -176,41 +157,25 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             if (sources.isEmpty()) {
                 status = "Aucun abonnement enregistré. Ajoutez une source dans les paramètres."
             } else {
-                // Network access and all large-list merging/filtering run off the UI thread.
-                // This prevents Compose from freezing while providers return very large catalogues.
-                val processed = withContext(Dispatchers.IO) {
-                    // Keep only the final catalogue in memory. Retaining every source Result
-                    // while also building merged/filtered copies doubled or tripled peak RAM
-                    // on large IPTV playlists and could crash lower-memory Android devices.
-                    val unique = LinkedHashMap<String, M3uChannel>()
-                    var failedSources = 0
-                    var firstFailure = ""
-                    val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
-                        .getBoolean("adult_block", false)
-                    for (source in sources) {
-                        try {
-                            val sourceChannels = loadChannelsForSource(source, section)
-                            for (channel in sourceChannels) {
-                                if (platformBrand != null && !isPlatformCatalogMatch(channel, platformBrand)) continue
-                                if (blockAdult && isAdultContent(channel)) continue
-                                unique.putIfAbsent(browserChannelIdentity(channel), channel)
-                            }
-                        } catch (error: Exception) {
-                            failedSources++
-                            if (firstFailure.isBlank()) firstFailure = error.message ?: "erreur inconnue"
-                        }
-                    }
-                    Triple(unique.values.toList(), failedSources, firstFailure)
+                val results = withContext(Dispatchers.IO) {
+                    sources.map { source -> source to runCatching { loadChannelsForSource(source, section) } }
                 }
-                channels = processed.first
-                if (platformBrand != null) platformCatalogFallback = false
-                val failedSources = processed.second
-                val firstFailure = processed.third
+                val loadedChannels = results.flatMap { (_, result) -> result.getOrDefault(emptyList()) }
+                    .distinctBy { browserChannelIdentity(it) }
+                channels = loadedChannels
+                if (platformBrand != null) {
+                    channels = channels.filter { isPlatformCatalogMatch(it, platformBrand) }
+                    platformCatalogFallback = false
+                }
+                val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE)
+                    .getBoolean("adult_block", false)
+                channels = filterAdultContent(channels, blockAdult)
+                val failedSources = results.count { it.second.isFailure }
                 status = when {
                     channels.isEmpty() && platformBrand != null -> "Aucun contenu identifié pour $platformBrand dans votre abonnement."
                     channels.isEmpty() && section == "REPLAY" && sources.none { it.type == "XTREAM" } -> "Le Replay nécessite un abonnement Xtream compatible."
                     channels.isEmpty() && section == "REPLAY" -> "Aucune chaîne avec Replay activé sur les abonnements sélectionnés."
-                    channels.isEmpty() && failedSources == sources.size -> "Impossible de charger les abonnements sélectionnés : " + firstFailure
+                    channels.isEmpty() && failedSources == sources.size -> "Impossible de charger les abonnements sélectionnés : " + (results.firstOrNull()?.second?.exceptionOrNull()?.message ?: "erreur inconnue")
                     channels.isEmpty() -> "Aucun élément dans cette catégorie."
                     failedSources > 0 -> "${channels.size} éléments disponibles — $failedSources source(s) indisponible(s)"
                     else -> "${channels.size} éléments disponibles"
@@ -233,9 +198,6 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                         "Flux multimédia invalide ou format non pris en charge."
                     else -> "Lecture impossible (" + error.errorCodeName + "). Vérifiez le lien ou contactez le fournisseur."
                 }
-                val detail = "${error.errorCodeName} ${error.message.orEmpty()}"
-                val httpCode = Regex("\\b(401|403|404|408|425|429|500|502|503|504)\\b").find(detail)?.value?.toIntOrNull()
-                playbackDiagnostic = LiliSmartEngine.diagnoseNetworkError(httpCode, detail)
             }
         }
         player.addListener(listener)
@@ -263,7 +225,6 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
 
     fun playSelectedStream(streamUrl: String, historyKey: String = streamUrl) {
         playbackError = ""
-        playbackDiagnostic = null
         lastStreamUrl = streamUrl
         lastHistoryKey = historyKey
         player.setMediaItem(MediaItem.fromUri(streamUrl))
@@ -338,78 +299,46 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
         remoteSelectionIndex = 0
     }
 
-    val motion = androidx.compose.animation.core.rememberInfiniteTransition(label = "lili-tv-motion")
-    val wave by motion.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = androidx.compose.animation.core.tween(18000, easing = androidx.compose.animation.core.LinearEasing)
-        ), label = "lili-tv-wave"
-    )
-    val focusGlowAngle by motion.animateFloat(
-        initialValue = 0f, targetValue = 360f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = androidx.compose.animation.core.tween(2200, easing = androidx.compose.animation.core.LinearEasing)
-        ), label = "lili-gold-focus-rotation"
-    )
-    val baseColors = sectionBackground(section)
-    val animatedColors = listOf(
-        androidx.compose.ui.graphics.lerp(baseColors[0], Color(0xFFC53A6F), wave),
-        androidx.compose.ui.graphics.lerp(baseColors[1], Color(0xFFBF4071), 1f - wave),
-        androidx.compose.ui.graphics.lerp(baseColors[2], Color(0xFFD12E6D), wave)
-    )
+    val sectionWallpaper = when (section.uppercase()) {
+        "LIVE TV", "LIVE" -> R.drawable.img_bg_3d_sapphire
+        "FILMS" -> R.drawable.img_bg_3d_gold
+        "SERIES" -> R.drawable.img_bg_3d_nebula
+        "KIDS" -> R.drawable.img_bg_3d_emerald
+        "SPORT" -> R.drawable.img_bg_3d_emerald
+        "REPLAY" -> R.drawable.img_hero_cinema
+        else -> R.drawable.img_browse_backdrop
+    }
     Column(
         Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(sectionBackground(section)))
             .paint(
-                painter = rememberAsyncImagePainter(model = sectionPhoto(section)),
-                contentScale = ContentScale.Crop
+                painter = androidx.compose.ui.res.painterResource(sectionWallpaper),
+                contentScale = ContentScale.Crop,
+                alpha = 0.62f
             )
-            .background(Brush.verticalGradient(
-                colors = listOf(
-                    Color(0xC939142B),
-                    Color(0xA939142B),
-                    Color(0xE6341228)
+            .background(
+                Brush.verticalGradient(
+                    0f to LiliColors.Obsidian.copy(alpha = 0.62f),
+                    0.5f to LiliColors.Obsidian.copy(alpha = 0.36f),
+                    1f to LiliColors.Obsidian.copy(alpha = 0.88f)
                 )
-            ))
+            )
+            .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(16.dp)
             .focusRequester(browserFocusRequester)
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
                     Key.DirectionDown -> {
-                        if (showSubscriptionRail && subscriptionFocusMode) {
-                            remoteSubscriptionIndex = moveBrowserSelection(remoteSubscriptionIndex, 1, subscriptionOptions.size)
-                        } else {
-                            remoteSelectionIndex = moveBrowserSelection(remoteSelectionIndex, 1, visibleChannels.size)
-                        }
+                        remoteSelectionIndex = moveBrowserSelection(remoteSelectionIndex, 1, visibleChannels.size)
                         true
                     }
                     Key.DirectionUp -> {
-                        if (showSubscriptionRail && subscriptionFocusMode) {
-                            remoteSubscriptionIndex = moveBrowserSelection(remoteSubscriptionIndex, -1, subscriptionOptions.size)
-                        } else {
-                            remoteSelectionIndex = moveBrowserSelection(remoteSelectionIndex, -1, visibleChannels.size)
-                        }
+                        remoteSelectionIndex = moveBrowserSelection(remoteSelectionIndex, -1, visibleChannels.size)
                         true
                     }
-                    Key.DirectionRight -> {
-                        if (showSubscriptionRail && subscriptionFocusMode) {
-                            subscriptionFocusMode = false
-                            true
-                        } else false
-                    }
-                    Key.DirectionLeft -> {
-                        if (showSubscriptionRail && !subscriptionFocusMode) {
-                            subscriptionFocusMode = true
-                            true
-                        } else false
-                    }
                     Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
-                        if (showSubscriptionRail && subscriptionFocusMode) {
-                            val target = remoteSubscriptionIndex.coerceIn(0, subscriptionOptions.lastIndex)
-                            selectedSubscriptionKey = subscriptionOptions[target].first
-                            subscriptionFocusMode = false
-                            remoteSelectionIndex = 0
-                        } else if (visibleChannels.isNotEmpty()) {
+                        if (visibleChannels.isNotEmpty()) {
                             val target = remoteSelectionIndex.coerceIn(0, visibleChannels.lastIndex)
                             val item = visibleChannels[target]
                             val absoluteIndex = channels.indexOfFirst { it.streamUrl == item.streamUrl }
@@ -445,8 +374,8 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Box(
                     Modifier.size(42.dp).clip(CircleShape)
-                        .background(Color(0x5581566B))
-                        .border(1.dp, Color(0x667BC6B2), CircleShape)
+                        .background(Color(0x553A5360))
+                        .border(1.dp, Color(0x6688BFB0), CircleShape)
                         .clickable { onBack() },
                     contentAlignment = androidx.compose.ui.Alignment.Center
                 ) { Text("‹", color = BrowserText, fontSize = 30.sp) }
@@ -487,8 +416,8 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             )
             IconButton(
                 onClick = { showFullScreenPlayer = true },
-                modifier = Modifier.size(42.dp).background(Color(0x5581566B), CircleShape)
-                    .border(1.dp, Color(0x667BC6B2), CircleShape)
+                modifier = Modifier.size(42.dp).background(Color(0x553A5360), CircleShape)
+                    .border(1.dp, Color(0x6688BFB0), CircleShape)
             ) { Text("⛶", color = BrowserAccent, fontSize = 22.sp) }
             if (showFullScreenPlayer) {
                 Dialog(
@@ -510,13 +439,13 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                             IconButton(
                                 onClick = { showFullScreenPlayer = false },
                                 modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(12.dp)
-                                    .size(44.dp).background(Color(0xAA81566B), CircleShape)
+                                    .size(44.dp).background(Color(0xAA17202A), CircleShape)
                                     .border(1.dp, BrowserAccent.copy(alpha = .75f), CircleShape)
                             ) { Text("×", color = BrowserAccent, fontSize = 25.sp) }
                             Row(
                             modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
                                 .padding(bottom = 22.dp)
-                                .background(Color(0xAA81566B), RoundedCornerShape(28.dp))
+                                .background(Color(0xAA10141C), RoundedCornerShape(28.dp))
                                 .border(1.dp, BrowserAccent.copy(alpha = .55f), RoundedCornerShape(28.dp))
                                 .padding(horizontal = 12.dp, vertical = 4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(18.dp),
@@ -538,12 +467,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             Text(channels[selectedIndex].name, color = BrowserText, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
             if (playbackError.isNotBlank()) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    Text(playbackError, color = Color(0xFFF58493), fontSize = 12.sp)
-                    playbackDiagnostic?.let { diagnostic ->
-                        Text(diagnostic.title, color = BrowserAccent, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                        Text(diagnostic.explanation, color = BrowserText.copy(alpha = .82f), fontSize = 11.sp)
-                        Text(diagnostic.suggestedAction, color = BrowserText.copy(alpha = .72f), fontSize = 11.sp)
-                    }
+                    Text(playbackError, color = Color(0xFFFFC4C4), fontSize = 12.sp)
                     TextButton(onClick = {
                         if (lastStreamUrl.isNotBlank()) playSelectedStream(lastStreamUrl, lastHistoryKey)
                     }) { Text("RÉESSAYER LA LECTURE", color = BrowserAccent) }
@@ -559,20 +483,21 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 }) { Text("RECOMMENCER DEPUIS LE DÉBUT", color = BrowserAccent) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                IconButton(                    onClick = { if (selectedIndex > 0) playChannelAt(selectedIndex - 1) },
+                IconButton(
+                    onClick = { if (selectedIndex > 0) playChannelAt(selectedIndex - 1) },
                     enabled = selectedIndex > 0,
-                    modifier = Modifier.size(44.dp).background(Color(0x5581566B), CircleShape)
-                        .border(1.dp, Color(0x667BC6B2), CircleShape)
+                    modifier = Modifier.size(44.dp).background(Color(0x553A5360), CircleShape)
+                        .border(1.dp, Color(0x6688BFB0), CircleShape)
                 ) { Text("‹", color = BrowserText, fontSize = 28.sp) }
                 IconButton(
                     onClick = { if (selectedIndex < channels.lastIndex) playChannelAt(selectedIndex + 1) },
                     enabled = selectedIndex < channels.lastIndex,
-                    modifier = Modifier.size(44.dp).background(Color(0x5581566B), CircleShape)
-                        .border(1.dp, Color(0x667BC6B2), CircleShape)
+                    modifier = Modifier.size(44.dp).background(Color(0x553A5360), CircleShape)
+                        .border(1.dp, Color(0x6688BFB0), CircleShape)
                 ) { Text("›", color = BrowserText, fontSize = 28.sp) }
                 IconButton(
                     onClick = { player.pause(); selectedIndex = -1; epgPrograms = emptyList() },
-                    modifier = Modifier.size(44.dp).background(Color(0x5581566B), CircleShape)
+                    modifier = Modifier.size(44.dp).background(Color(0x553A5360), CircleShape)
                         .border(1.dp, BrowserAccent.copy(alpha = .75f), CircleShape)
                 ) { Text("×", color = BrowserAccent, fontSize = 24.sp) }
             }
@@ -620,78 +545,18 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 label = { Text(if (sortAlphabetically) "TRI A-Z" else "ORDRE SOURCE") }
             )
         }
-        if (showSubscriptionRail) {
-            Text(
-                "ABONNEMENTS · ${subscriptionOptions.size}",
-                color = BrowserText.copy(alpha = .72f),
-                fontSize = 10.sp,
-                letterSpacing = 1.2.sp,
-                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-            )
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 116.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                items(subscriptionOptions, key = { it.first }) { option ->
-                    val isSelected = selectedSubscriptionKey == option.first
-                    val optionIndex = subscriptionOptions.indexOf(option)
-                    val isFocused = subscriptionFocusMode && remoteSubscriptionIndex == optionIndex
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .drawBehind {
-                                if (isFocused) {
-                                    rotate(focusGlowAngle) {
-                                        drawRoundRect(
-                                            brush = Brush.sweepGradient(
-                                                listOf(Color.Transparent, Color(0x22EEC496), Color(0xFFEEC496), Color(0xFFF6E2CA), Color.Transparent)
-                                            ),
-                                            style = Stroke(width = 4.dp.toPx())
-                                        )
-                                    }
-                                }
-                            }
-                            .background(
-                                when {
-                                    isFocused -> Color(0x55CFA981)
-                                    isSelected -> Color(0x55F16D9F)
-                                    else -> Color(0x2239142B)
-                                },
-                                RoundedCornerShape(12.dp)
-                            )
-                            .then(
-                                when {
-                                    isFocused -> Modifier.border(1.5.dp, Color(0xFFEEC496), RoundedCornerShape(12.dp))
-                                    isSelected -> Modifier.border(1.dp, Color(0xFFECACC4), RoundedCornerShape(12.dp))
-                                    else -> Modifier.border(1.dp, Color(0x22AD8499), RoundedCornerShape(12.dp))
-                                }
-                            )
-                            .clickable {
-                                selectedSubscriptionKey = option.first
-                                remoteSubscriptionIndex = optionIndex
-                                subscriptionFocusMode = false
-                            }
-                            .padding(horizontal = 14.dp, vertical = 9.dp),
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                    ) {
-                        Text(
-                            if (isSelected) "●" else "○",
-                            color = if (isSelected) BrowserAccent else BrowserText.copy(alpha = .55f),
-                            fontSize = 12.sp
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(option.second, color = BrowserText, fontSize = 12.sp, maxLines = 1)
-                        Spacer(Modifier.weight(1f))
-                        if (isFocused) Text("OK", color = Color(0xFFEEC496), fontSize = 9.sp)
-                    }
+        if (savedBrowserSources.size > 1) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                item {
+                    FilterChip(selected = selectedSubscriptionKey == "ALL", onClick = { selectedSubscriptionKey = "ALL" },
+                        shape = CircleShape, label = { Text("TOUS LES ABONNEMENTS") })
+                }
+                items(savedBrowserSources) { source ->
+                    val label = source.name.ifBlank { source.type + " · " + source.server.substringAfterLast('/').ifBlank { source.server } }
+                    FilterChip(selected = selectedSubscriptionKey == source.key, onClick = { selectedSubscriptionKey = source.key },
+                        shape = CircleShape, label = { Text(label, maxLines = 1) })
                 }
             }
-            Text(
-                if (subscriptionFocusMode) "↑ ↓ اختيار الاشتراك · OK تأكيد · → القنوات"
-                else "← الرجوع إلى قائمة الاشتراكات",
-                color = BrowserText.copy(alpha = .48f),
-                fontSize = 9.sp,
-                modifier = Modifier.padding(top = 3.dp, bottom = 3.dp)
-            )
         }
         if (groups.isNotEmpty()) {
             androidx.compose.foundation.lazy.LazyRow(
@@ -722,7 +587,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             shape = RoundedCornerShape(50),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = BrowserAccent,
-                unfocusedBorderColor = Color(0x55A2738B),
+                unfocusedBorderColor = Color(0x557F8B9A),
                 focusedLabelColor = BrowserAccent,
                 unfocusedLabelColor = BrowserText.copy(alpha = .65f),
                 cursorColor = BrowserAccent,
@@ -757,47 +622,17 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(visibleChannels) { channel ->
                     val isPosterSection = section.uppercase() in listOf("FILMS", "SERIES")
-                    val isRemoteFocused = channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl
-                    val isPlaying = channel.streamUrl == channels.getOrNull(selectedIndex)?.streamUrl
                     Row(
                         Modifier.fillMaxWidth()
-                            .drawBehind {
-                                if (isRemoteFocused) {
-                                    rotate(focusGlowAngle) {
-                                        drawRoundRect(
-                                            brush = Brush.sweepGradient(
-                                                listOf(
-                                                    Color.Transparent,
-                                                    Color(0x22EEC496),
-                                                    Color(0xFFEEC496),
-                                                    Color(0xFFF6E2CA),
-                                                    Color(0x22EEC496),
-                                                    Color.Transparent
-                                                )
-                                            ),
-                                            style = Stroke(width = 4.dp.toPx())
-                                        )
-                                    }
-                                    drawRoundRect(
-                                        color = Color(0x66EEC496),
-                                        style = Stroke(width = 1.dp.toPx())
-                                    )
-                                }
-                            }
                             .background(
-                                when {
-                                    isPlaying -> Color(0x66F16D9F)
-                                    isRemoteFocused -> Color(0x55CFA981)
-                                    else -> Color.Transparent
-                                },
+                                if (channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl)
+                                    Color(0x334B8DFF) else Color.Transparent,
                                 CircleShape
                             )
                             .then(
-                                when {
-                                    isPlaying -> Modifier.border(1.5.dp, Color(0xFFECACC4), CircleShape)
-                                    isRemoteFocused -> Modifier.border(1.dp, Color(0x99EEC496), CircleShape)
-                                    else -> Modifier
-                                }
+                                if (channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl)
+                                    Modifier.border(1.dp, BrowserAccent.copy(alpha = .8f), CircleShape)
+                                else Modifier
                             )
                             .clickable {
                                 val index = channels.indexOf(channel)
@@ -956,7 +791,7 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                         else Modifier.size(62.dp).clip(CircleShape)
                                     )
                                     .background(
-                                        Brush.radialGradient(listOf(Color(0xFF347967), Color(0xFF39142B))),
+                                        Brush.radialGradient(listOf(Color(0xFF315A58), Color(0xFF111B2B))),
                                         if (isPosterSection) RoundedCornerShape(14.dp) else CircleShape
                                     ),
                                 contentAlignment = androidx.compose.ui.Alignment.Center
@@ -1089,7 +924,7 @@ internal fun latestBrowserSubscription(context: Context): BrowserSubscription? {
         ?: sources.lastOrNull { it.server == activeServer } ?: sources.lastOrNull()
 }
 
-internal fun loadChannelsForSource(source: BrowserSubscription, section: String): List<M3uChannel> {
+private fun loadChannelsForSource(source: BrowserSubscription, section: String): List<M3uChannel> {
     val loaded = when (source.type.uppercase()) {
         "M3U", "M3U8" -> {
             val parsed = M3uImporter.downloadAndParse(source.server)
@@ -1118,22 +953,25 @@ internal fun loadChannelsForSource(source: BrowserSubscription, section: String)
     return source.tag(filtered)
 }
 
-
-/**
- * Shared lightweight home catalogue loader. It reuses the same subscription adapters
- * as the browser so the home screen and LILI AI never invent a separate parsing path.
- */
-internal fun loadHomeCatalog(context: Context, section: String): List<M3uChannel> {
-    val sources = allBrowserSubscriptions(context)
-    if (sources.isEmpty()) return emptyList()
-    val active = latestBrowserSubscription(context)
-    val ordered = if (active == null) sources else sources.filter { it.key != active.key } + active
-    return ordered.asReversed().flatMap { source ->
-        runCatching { loadChannelsForSource(source, section) }.getOrDefault(emptyList())
-    }.distinctBy { browserChannelIdentity(it) }
+internal suspend fun loadHomeCatalog(context: Context, section: String): List<M3uChannel> = withContext(Dispatchers.IO) {
+    val blockAdult = context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).getBoolean("adult_block", false)
+    allBrowserSubscriptions(context).flatMap { source -> runCatching { loadChannelsForSource(source, section) }.getOrDefault(emptyList()) }
+        .distinctBy { browserChannelIdentity(it) }
+        .let { filterHomeSection(it, section, blockAdult) }
+}
+internal fun filterHomeSection(
+    channels: List<M3uChannel>,
+    section: String,
+    blockAdult: Boolean
+): List<M3uChannel> {
+    val safeCatalog = filterAdultContent(channels, blockAdult)
+    return when (section.uppercase()) {
+        "SPORT" -> safeCatalog.filter { isSportContent(it) }
+        "KIDS" -> safeCatalog.filter { isKidsContent(it) }
+        else -> safeCatalog
+    }
 }
 
-// Restored shared catalog filters, playback resume storage, and remote selection helpers.
 private fun isFilm(channel: M3uChannel): Boolean {
     val type = channel.contentType.trim().lowercase()
     if (type in listOf("movie", "movies", "film", "films", "vod", "video")) return true
@@ -1248,18 +1086,4 @@ internal fun moveBrowserSelection(currentIndex: Int, delta: Int, itemCount: Int)
     if (itemCount <= 0) return -1
     if (currentIndex !in 0 until itemCount) return if (delta < 0) itemCount - 1 else 0
     return (currentIndex + delta).coerceIn(0, itemCount - 1)
-}
-
-/** Applies the same category and parental-control rules to home screen rows. */
-internal fun filterHomeSection(
-    channels: List<M3uChannel>,
-    section: String,
-    blockAdult: Boolean
-): List<M3uChannel> {
-    val categoryFiltered = when (section.trim().uppercase()) {
-        "SPORT", "SPORTS" -> channels.filter { isSportContent(it) }
-        "KIDS", "CHILDREN" -> channels.filter { isKidsContent(it) }
-        else -> channels
-    }
-    return filterAdultContent(categoryFiltered, blockAdult)
 }
