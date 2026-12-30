@@ -51,14 +51,14 @@ import kotlinx.coroutines.withContext
 
 private const val LILI8K_QR_RELAY_URL = "https://lili8k-subscription-relay.rokhoualin.workers.dev"
 
-private val SettingsWhite = Color(0xFFF3E7EB)
-private val SettingsBlue = Color(0xFFBF4071)
-private val SettingsRoyalBlue = Color(0xFFE85F93)
-private val SettingsAmethyst = Color(0xFFE0B8C7)
-private val SettingsGold = Color(0xFFD98F45)
-private val SettingsOrange = Color(0xFFD98F45)
-private val SettingsPink = Color(0xFFEE7EA9)
-private val SettingsRed = Color(0xFFEF8391)
+private val SettingsWhite = LiliColors.IvoryText
+private val SettingsBlue = LiliColors.ChampagneGold
+private val SettingsRoyalBlue = LiliColors.ChampagneGold
+private val SettingsAmethyst = LiliColors.SilverText
+private val SettingsGold = LiliColors.ChampagneGold
+private val SettingsOrange = LiliColors.ChampagneBright
+private val SettingsPink = LiliColors.SapphireGlow
+private val SettingsRed = LiliColors.CrimsonError
 
 private fun settingsCopy(language: String, french: String): String {
     val translations = mapOf(
@@ -217,58 +217,6 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var isTestingConnection by remember { mutableStateOf(false) }
     var connectionMessage by remember { mutableStateOf("") }
     var importSummary by remember { mutableStateOf<M3uImportResult?>(null) }
-    var smartText by remember { mutableStateOf("") }
-    var smartMessage by remember { mutableStateOf("") }
-    fun applySmartSubscription(raw: String, explicit: Boolean): Boolean {
-        val parsed = UniversalSubscriptionParser.parse(raw) ?: run {
-            if (explicit) smartMessage = "Aucun abonnement reconnu dans ce texte. Vérifiez le lien ou les informations."
-            return false
-        }
-        if (parsed.type == "stalker" && (parsed.server.isBlank() || parsed.mac.isBlank())) {
-            smartMessage = "Portail Stalker détecté : ajoutez l'adresse MAC indiquée par votre fournisseur."
-            if (parsed.server.isNotBlank()) { type = "STALKER"; server = parsed.server }
-            if (parsed.mac.isNotBlank()) mac = parsed.mac
-            return false
-        }
-        if (parsed.type == "xtream" && (parsed.server.isBlank() || parsed.username.isBlank() || parsed.password.isBlank())) {
-            smartMessage = "Informations Xtream incomplètes : vérifiez l'adresse, le nom d'utilisateur et le mot de passe."
-            if (parsed.server.isNotBlank()) { type = "XTREAM"; server = parsed.server }
-            if (parsed.username.isNotBlank()) username = parsed.username
-            if (parsed.password.isNotBlank()) password = parsed.password
-            return false
-        }
-        when (parsed.type) {
-            "xtream" -> {
-                type = "XTREAM"; server = parsed.server; username = parsed.username; password = parsed.password
-                mac = ""; passwordVisible = false
-            }
-            "stalker" -> {
-                type = "STALKER"; server = parsed.server; mac = parsed.mac; username = ""; password = ""
-            }
-            "m3u8" -> {
-                type = "M3U8"; server = parsed.playlistUrl.ifBlank { parsed.server }; username = ""; password = ""; mac = ""
-            }
-            "m3u" -> {
-                type = "M3U"; server = parsed.playlistUrl.ifBlank { parsed.server }; username = ""; password = ""; mac = ""
-            }
-            else -> {
-                if (explicit) smartMessage = "Aucun abonnement reconnu dans ce texte. Vérifiez le lien ou les informations."
-                return false
-            }
-        }
-        if (name.isBlank()) {
-            name = parsed.name.ifBlank {
-                parsed.server.substringAfter("://").substringBefore('/').substringBefore(':').ifBlank { "Abonnement" }
-            }.take(80)
-        }
-        smartMessage = when (parsed.type) {
-            "xtream" -> "Abonnement Xtream détecté : les champs ont été remplis automatiquement."
-            "stalker" -> "Portail Stalker détecté : l'adresse et l'adresse MAC ont été remplies."
-            "m3u8" -> "Playlist M3U8 détectée : le champ a été rempli automatiquement."
-            else -> "Playlist M3U détectée : le champ a été rempli automatiquement."
-        }
-        return true
-    }
     var parentalPin by remember { mutableStateOf("") }
     var parentalNewPin by remember { mutableStateOf("") }
     var parentalEnabled by remember { mutableStateOf(context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).getBoolean("adult_block", false)) }
@@ -442,7 +390,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 parentalEnabled = false; parentalPin = ""; parentalNewPin = ""
                 parentalMessage = "Paramètres réinitialisés. Abonnements et favoris conservés."
                 showResetSettingsConfirm = false
-            }) { Text(settingsCopy(language, "RÉINITIALISER"), color = Color(0xFFF58493)) } },
+            }) { Text(settingsCopy(language, "RÉINITIALISER"), color = Color(0xFFFF8A8A)) } },
             dismissButton = { TextButton(onClick = { showResetSettingsConfirm = false }) { Text(settingsCopy(language, "ANNULER")) } })
     }
     if (showClearHistoryConfirm) {
@@ -457,7 +405,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     playbackHistoryCount = 0
                     showClearHistoryConfirm = false
                     message = "Historique de lecture effacé."
-                }) { Text(settingsCopy(language, "EFFACER"), color = Color(0xFFF58493)) }
+                }) { Text(settingsCopy(language, "EFFACER"), color = Color(0xFFFF8A8A)) }
             },
             dismissButton = {
                 TextButton(onClick = { showClearHistoryConfirm = false }) { Text(settingsCopy(language, "ANNULER")) }
@@ -490,67 +438,41 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     }
                     pendingDeleteSubscription = null
                     message = "Abonnement supprimé."
-                }) { Text(settingsCopy(language, "SUPPRIMER"), color = Color(0xFFF58493)) }
+                }) { Text(settingsCopy(language, "SUPPRIMER"), color = Color(0xFFFF8A8A)) }
             },
             dismissButton = { TextButton(onClick = { pendingDeleteSubscription = null }) { Text(settingsCopy(language, "ANNULER")) } }
         )
     }
     CompositionLocalProvider(LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
-        Box(
-            modifier = Modifier.fillMaxSize()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFF1C0814),
-                            Color(0xFF331227),
-                            Color(0xFF39142B),
-                            Color(0xFF38142B)
-                        )
-                    )
-                )
-        ) {
-            Box(
-                Modifier.align(Alignment.TopEnd).size(300.dp)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(Color(0xFFCD326D).copy(alpha = .16f), Color(0xFFBB7429).copy(alpha = .07f), Color.Transparent)
-                        )
-                    )
-            )
-            Box(
-                Modifier.align(Alignment.BottomStart).size(260.dp)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(Color(0xFFBB7429).copy(alpha = .10f), Color(0xFFCD326D).copy(alpha = .06f), Color.Transparent)
-                        )
-                    )
-            )
+    LiliBackdrop(drawableRes = R.drawable.img_hero_cinema, imageAlpha = 0.64f) {
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp),
+                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("LILI8K  •  ESPACE PREMIUM", color = SettingsGold, fontSize = 9.sp, letterSpacing = 2.sp)
-                        Text("PARAMÈTRES", color = SettingsWhite, fontSize = 23.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 1.sp)
-                        Text("Personnalisez votre expérience", color = SettingsAmethyst, fontSize = 11.sp)
+                    LiliBrandEmblem(size = 44.dp, ringWidth = 1.5.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("LILI8K  •  ESPACE PREMIUM", color = SettingsGold, fontFamily = LiliFonts.Display, fontSize = 9.sp, letterSpacing = 2.2.sp)
+                        Text("PARAMÈTRES", color = LiliColors.ChampagneBright, fontFamily = LiliFonts.Display, fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black, letterSpacing = 1.2.sp)
+                        Text("Personnalisez votre expérience", color = LiliColors.MutedSlate, fontSize = 11.sp)
                     }
                     TextButton(onClick = onBack) {
-                        Text("RETOUR", color = SettingsRoyalBlue, fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                        Text("‹ RETOUR", color = SettingsGold, fontFamily = LiliFonts.Display, fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                     }
                 }
-                Text("Choisissez une rubrique pour accéder directement à ses réglages.", color = SettingsWhite.copy(alpha = .62f), fontSize = 11.sp)
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF39142B)).border(1.dp, SettingsGold.copy(alpha = .42f), RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Choisissez une rubrique pour accéder directement à ses réglages.", color = LiliColors.SilverText.copy(alpha = .75f), fontSize = 11.sp)
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(LiliColors.GlassSurface).border(1.dp, LiliColors.GlassBorder, RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     settingsTabs.forEach { (key, frenchLabel) ->
                         var tabFocused by remember(key) { mutableStateOf(false) }
-                        val tabShape = RoundedCornerShape(8.dp)
+                        val tabShape = RoundedCornerShape(10.dp)
                         Column(
                             Modifier.weight(1f).clip(tabShape)
-                                .background(if (settingsTab == key || tabFocused) Color(0xFFBF4071) else Color.Transparent)
-                                .border(if (tabFocused) 2.dp else 1.dp, if (tabFocused) SettingsGold else Color.Transparent, tabShape)
+                                .background(if (settingsTab == key || tabFocused) LiliColors.ChampagneGold.copy(alpha = 0.20f) else Color.Transparent)
+                                .border(if (tabFocused) 1.5.dp else 1.dp, if (tabFocused) SettingsGold else Color.Transparent, tabShape)
                                 .onFocusChanged { tabFocused = it.isFocused }
                                 .focusable()
                                 .clickable { settingsTab = key }.padding(horizontal = 5.dp, vertical = 10.dp),
@@ -558,12 +480,13 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Text(settingsCopy(language, frenchLabel),
-                                color = if (settingsTab == key) Color(0xFFF3E7EB) else Color(0xFFB996A8),
+                                color = if (settingsTab == key) LiliColors.ChampagneBright else LiliColors.MutedSlate,
+                                fontFamily = LiliFonts.Display,
                                 fontSize = 10.sp,
                                 fontWeight = if (settingsTab == key) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
                                 maxLines = 1)
-                            Box(Modifier.width(if (settingsTab == key) 20.dp else 0.dp).height(2.dp)
-                                .background(SettingsRoyalBlue, RoundedCornerShape(2.dp)))
+                            Box(Modifier.width(if (settingsTab == key) 22.dp else 0.dp).height(2.dp)
+                                .background(SettingsGold, RoundedCornerShape(2.dp)))
                         }
                     }
                 }
@@ -572,50 +495,16 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 SettingsSectionHeader(settingsCopy(language, "GESTION DES ABONNEMENTS"), SettingsRoyalBlue, large = true)
         Text(settingsCopy(language, "Ajoutez une source IPTV que vous êtes autorisé à utiliser."), color = SettingsWhite.copy(alpha = .7f), fontSize = 13.sp)
-        Column(
-            Modifier.fillMaxWidth().background(Color(0xFF2A121B), RoundedCornerShape(14.dp)).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text("LIRE UN ABONNEMENT (DÉTECTION AUTOMATIQUE)", color = SettingsRoyalBlue, fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-            Text("Collez n'importe quel lien ou message : M3U, Xtream (get.php, player_api.php, xtream://), Stalker + MAC, JSON ou QR.", color = SettingsWhite.copy(alpha = .7f), fontSize = 11.sp)
-            OutlinedTextField(
-                value = smartText,
-                onValueChange = { smartText = it; smartMessage = "" },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("http://host:8080/get.php?username=...&password=... ou message du fournisseur", fontSize = 11.sp) },
-                maxLines = 4,
-                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp)
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = {
-                        val clip = clipboardManager.getText()?.text.orEmpty()
-                        if (clip.isNotBlank()) smartText = clip
-                        applySmartSubscription(clip, true)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = SettingsRoyalBlue, contentColor = SettingsWhite)
-                ) { Text("COLLER ET REMPLIR", fontSize = 11.sp) }
-                Button(
-                    onClick = { applySmartSubscription(smartText, true) },
-                    colors = ButtonDefaults.buttonColors(containerColor = SettingsBlue, contentColor = Color(0xFFFFF4EE))
-                ) { Text("ANALYSER", fontSize = 11.sp) }
-            }
-            if (smartMessage.isNotBlank()) Text(smartMessage, color = SettingsAmethyst, fontSize = 11.sp)
-        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("M3U", "M3U8", "XTREAM", "STALKER").forEach { option ->
-                Surface(color = if (type == option) SettingsRoyalBlue else Color(0xFFBF4071),
+                Surface(color = if (type == option) SettingsRoyalBlue else Color(0xFF1B2638),
                     shape = RoundedCornerShape(20.dp), modifier = Modifier.clickable { type = option }) {
-                    Text(option, color = if (type == option) Color(0xFFFFF4EE) else SettingsWhite, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp), fontSize = 12.sp)
+                    Text(option, color = if (type == option) Color(0xFFFFFFFF) else SettingsWhite, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp), fontSize = 12.sp)
                 }
             }
         }
         OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(settingsCopy(language, "Nom de l'abonnement")) }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(name)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { name = it } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(value = server, onValueChange = { value ->
-            val looksLikePaste = value.length - server.length > 20
-            server = value
-            if (looksLikePaste) applySmartSubscription(value, false)
-        }, label = { Text(if (type == "M3U" || type == "M3U8") "URL M3U / M3U8" else if (type == "XTREAM") "URL du serveur" else "URL du portail") }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(server)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { server = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(value = server, onValueChange = { server = it }, label = { Text(if (type == "M3U" || type == "M3U8") "URL M3U / M3U8" else if (type == "XTREAM") "URL du serveur" else "URL du portail") }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(server)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { server = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         if (type == "XTREAM") {
             OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(settingsCopy(language, "Nom d'utilisateur")) }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(username)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { username = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(settingsCopy(language, "Mot de passe")) }, visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(password)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { password = it.trim() } }) { Text("COLLER") }; TextButton(onClick = { passwordVisible = !passwordVisible }) { Text(if (passwordVisible) "MASQUER" else "AFFICHER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -691,10 +580,10 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                     }
                 }
             },
-            colors = ButtonDefaults.buttonColors(containerColor = SettingsRoyalBlue, contentColor = Color(0xFFFFF4EE))
+            colors = ButtonDefaults.buttonColors(containerColor = SettingsRoyalBlue, contentColor = Color(0xFFFFFFFF))
         ) { Text(if (isTestingConnection) "TEST EN COURS…" else "TESTER LA CONNEXION") }
         if (connectionMessage.isNotBlank()) {
-            Text(connectionMessage, color = if (connectionMessage.startsWith("Échec")) Color(0xFFF58493) else SettingsBlue, fontSize = 11.sp)
+            Text(connectionMessage, color = if (connectionMessage.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsBlue, fontSize = 11.sp)
         }
         Button(onClick = {
             val fixed = normalizeSubscriptionInput(type, server, username, password, mac)
@@ -713,7 +602,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 editingSubscriptionKey = null
                 message = "Abonnement enregistré sur cet appareil."
             }
-        }, colors = ButtonDefaults.buttonColors(containerColor = SettingsBlue, contentColor = Color(0xFF81566B))) {
+        }, colors = ButtonDefaults.buttonColors(containerColor = SettingsBlue, contentColor = Color(0xFF252B3A))) {
             Text(if (editingSubscriptionKey == null) "ENREGISTRER" else "ENREGISTRER LES MODIFICATIONS")
         }
         if (editingSubscriptionKey != null) {
@@ -722,11 +611,11 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 type = "M3U"
                 editingSubscriptionKey = null
                 message = "Modification annulée."
-            }) { Text(settingsCopy(language, "ANNULER LA MODIFICATION"), color = Color(0xFFF58493)) }
+            }) { Text(settingsCopy(language, "ANNULER LA MODIFICATION"), color = Color(0xFFFF8A8A)) }
         }
-        if (message.isNotBlank()) Text(message, color = if (message.startsWith("Échec")) Color(0xFFF58493) else SettingsBlue, fontSize = 12.sp)
+        if (message.isNotBlank()) Text(message, color = if (message.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsBlue, fontSize = 12.sp)
         importSummary?.let { result ->
-            Column(Modifier.fillMaxWidth().background(Color(0xFFFFF4EE), RoundedCornerShape(10.dp)).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().background(Color(0xFFFFFFFF), RoundedCornerShape(10.dp)).padding(12.dp)) {
                 Text(settingsCopy(language, "PLAYLIST ANALYSÉE"), color = SettingsWhite, fontSize = 13.sp)
                 Text("${result.channels.size} flux au total", color = SettingsBlue, fontSize = 12.sp)
                 Text("Live : ${result.liveCount}  •  Films : ${result.movieCount}  •  Séries : ${result.seriesCount}", color = SettingsWhite, fontSize = 11.sp)
@@ -758,7 +647,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                             .clip(RoundedCornerShape(8.dp))
                             .border(
                                 if (selectedBackground == index) 2.dp else 1.dp,
-                                if (selectedBackground == index) SettingsBlue else Color(0xFF81566B),
+                                if (selectedBackground == index) SettingsBlue else Color(0xFF42516A),
                                 RoundedCornerShape(8.dp)
                             )
                     )
@@ -767,8 +656,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                 }
             }
         }
-        HorizontalDivider(color = Color(0xFF81566B))
-        HorizontalDivider(color = Color(0xFF81566B))
+        HorizontalDivider(color = Color(0xFF42516A))
+        HorizontalDivider(color = Color(0xFF42516A))
         SettingsSectionHeader(settingsCopy(language, "LANGUE ET AFFICHAGE"), SettingsGold)
         Text(settingsCopy(language, "Langue préférée"), color = SettingsWhite.copy(alpha = .7f), fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -891,21 +780,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                         202 -> Unit
                                         200 -> {
                                             val incoming = JSONObject(result.second).getJSONObject("subscription")
-                                            val rawIncoming = incoming.optString("server") + incoming.optString("username").let { if (it.isNotBlank()) "\nUsername: $it" else "" } + incoming.optString("password").let { if (it.isNotBlank()) "\nPassword: $it" else "" } + incoming.optString("mac").let { if (it.isNotBlank()) "\nMAC: $it" else "" }
-                                            val parsedIncoming = UniversalSubscriptionParser.parse(rawIncoming) ?: UniversalSubscriptionParser.parse(incoming.optString("server"))
-                                            val item = if (parsedIncoming != null && parsedIncoming.type != "unknown") SavedSubscription(
-                                                incoming.optString("name").ifBlank { parsedIncoming.name.ifBlank { "Abonnement QR" } },
-                                                when (parsedIncoming.type) {
-                                                    "xtream" -> "XTREAM"
-                                                    "stalker" -> "STALKER"
-                                                    "m3u8" -> "M3U8"
-                                                    else -> "M3U"
-                                                },
-                                                if (parsedIncoming.type == "m3u" || parsedIncoming.type == "m3u8") parsedIncoming.playlistUrl.ifBlank { parsedIncoming.server } else parsedIncoming.server,
-                                                parsedIncoming.username,
-                                                parsedIncoming.password,
-                                                parsedIncoming.mac
-                                            ) else SavedSubscription(
+                                            val item = SavedSubscription(
                                                 incoming.getString("name"), incoming.getString("type"),
                                                 incoming.getString("server"), incoming.optString("username"),
                                                 incoming.optString("password"), incoming.optString("mac")
@@ -1025,18 +900,18 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingsSectionHeader("MES ABONNEMENTS (${subscriptions.size})", SettingsRoyalBlue)
         if (subscriptionStorageWarning.isNotBlank()) {
-            Text(settingsCopy(language, subscriptionStorageWarning), color = Color(0xFFC25261), fontSize = 11.sp,
-                modifier = Modifier.fillMaxWidth().background(Color(0xFFF58493), RoundedCornerShape(8.dp)).padding(10.dp))
+            Text(settingsCopy(language, subscriptionStorageWarning), color = Color(0xFFC83D52), fontSize = 11.sp,
+                modifier = Modifier.fillMaxWidth().background(Color(0xFFFFF1F1), RoundedCornerShape(8.dp)).padding(10.dp))
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (subscriptions.isEmpty()) {
-                Column(Modifier.fillMaxWidth().background(Color(0xFFFFF4EE), RoundedCornerShape(10.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.fillMaxWidth().background(Color(0xFFFFFFFF), RoundedCornerShape(10.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(settingsCopy(language, "AUCUN ABONNEMENT ENREGISTRÉ"), color = SettingsWhite, fontSize = 13.sp)
                     Text("Ajoutez une source M3U, Xtream ou Stalker avec le formulaire ci-dessus. Elle apparaîtra ici après son enregistrement.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
                 }
             }
             subscriptions.forEach { item ->
-                Row(Modifier.fillMaxWidth().background(Color(0xFFFFF4EE), RoundedCornerShape(10.dp)).padding(12.dp),
+                Row(Modifier.fillMaxWidth().background(Color(0xFFFFFFFF), RoundedCornerShape(10.dp)).padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
                         Text(item.name, color = SettingsWhite, fontSize = 14.sp)
@@ -1073,7 +948,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                 context.getSharedPreferences("lili8k_subscriptions", Context.MODE_PRIVATE)
                                     .edit().putString("active_server", activeServer).putString("active_subscription_key", activeSubscriptionKey).apply()
                             }.padding(6.dp))
-                        Text(settingsCopy(language, "SUPPRIMER"), color = Color(0xFFF58493), fontSize = 10.sp,
+                        Text(settingsCopy(language, "SUPPRIMER"), color = Color(0xFFFF8A8A), fontSize = 10.sp,
                             modifier = Modifier.clickable { pendingDeleteSubscription = item }.padding(6.dp))
                     }
                 }
@@ -1090,8 +965,8 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             Button(onClick = { backupPassword = ""; showBackupPasswordDialog = true }, modifier = Modifier.weight(1f)) { Text(settingsCopy(language, "SAUVEGARDER")) }
             OutlinedButton(onClick = { restoreLauncher.launch(arrayOf("application/json", "text/json")) }, modifier = Modifier.weight(1f)) { Text(settingsCopy(language, "RESTAURER")) }
         }
-        if (backupMessage.isNotBlank()) Text(backupMessage, color = if (backupMessage.startsWith("Échec")) Color(0xFFF58493) else SettingsBlue, fontSize = 11.sp)
-        HorizontalDivider(color = Color(0xFF81566B))
+        if (backupMessage.isNotBlank()) Text(backupMessage, color = if (backupMessage.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsBlue, fontSize = 11.sp)
+        HorizontalDivider(color = Color(0xFF42516A))
         SettingsSectionHeader(settingsCopy(language, "ÉTAT DE L'APPAREIL"), SettingsRoyalBlue)
         Text(diagnosticsText, color = SettingsWhite.copy(alpha = .72f), fontSize = 11.sp, lineHeight = 17.sp)
         OutlinedButton(
@@ -1111,13 +986,13 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         SettingsSectionHeader(settingsCopy(language, "INFORMATIONS DE L'APPLICATION"), SettingsAmethyst)
         Text("LILI8K • Version ${BuildConfig.VERSION_NAME} (code ${BuildConfig.VERSION_CODE})", color = SettingsWhite, fontSize = 12.sp)
         Text("Android API ${Build.VERSION.SDK_INT} • ${context.packageName}", color = SettingsWhite.copy(alpha = .6f), fontSize = 10.sp)
-        HorizontalDivider(color = Color(0xFF81566B))
+        HorizontalDivider(color = Color(0xFF42516A))
         SettingsSectionHeader(settingsCopy(language, "RÉINITIALISATION DES PARAMÈTRES"), SettingsRed)
         Text(settingsCopy(language, "Réinitialise les préférences sans supprimer abonnements, favoris ou historique."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         OutlinedButton(onClick = { showResetSettingsConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text(settingsCopy(language, "RÉINITIALISER LES PARAMÈTRES")) }
                     }
                 }
-                TextButton(onClick = onBack) { Text(settingsCopy(language, "RETOUR À L'ACCUEIL"), color = SettingsBlue) }
+                TextButton(onClick = onBack) { Text(settingsCopy(language, "RETOUR À L'ACCUEIL"), color = SettingsGold, fontFamily = LiliFonts.Display, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
             }
         }
     }

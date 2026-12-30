@@ -40,16 +40,17 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val IslamBg = Color(0xFF39142B)
-private val IslamInk = Color(0xFFF8E2EA)
-private val IslamGreen = Color(0xFF51D0B2)
-private val IslamGold = Color(0xFFECACC4)
+private val IslamBg = LiliColors.IslamVoid
+private val IslamInk = LiliColors.IslamIvory
+private val IslamGreen = LiliColors.IslamGold
+private val IslamGold = LiliColors.IslamGoldSoft
 
 private data class QuranSurah(val number: Int, val name: String, val englishName: String, val verses: Int)
 private data class QuranAyah(val number: Int, val text: String)
 internal data class PrayerTime(val name: String, val time: String)
 private data class DuaAudioTrack(val title: String, val reader: String, val url: String, val sourceUrl: String)
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 fun IslamicCenterScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -165,91 +166,62 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
         selectedDuaAudio = index
     }
 
-    Column(
-        Modifier.fillMaxSize().background(
-            androidx.compose.ui.graphics.Brush.verticalGradient(
-                listOf(Color(0xFFEAE1D7), Color(0xFFB8E0D6), Color(0xFFEAE1D7))
-            )
-        ).drawBehind {
-            // Subtle eight-point arabesque geometry: decorative, never competing with text.
-            val step = 58.dp.toPx()
-            val motif = Color(0xFF51D0B2).copy(alpha = 0.075f)
-            var y = 0f
-            while (y < size.height + step) {
-                var x = 0f
-                while (x < size.width + step) {
-                    drawCircle(motif, radius = 13.dp.toPx(), center = androidx.compose.ui.geometry.Offset(x, y),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
-                    drawLine(motif, androidx.compose.ui.geometry.Offset(x - 9.dp.toPx(), y - 9.dp.toPx()),
-                        androidx.compose.ui.geometry.Offset(x + 9.dp.toPx(), y + 9.dp.toPx()), 1.dp.toPx())
-                    drawLine(motif, androidx.compose.ui.geometry.Offset(x + 9.dp.toPx(), y - 9.dp.toPx()),
-                        androidx.compose.ui.geometry.Offset(x - 9.dp.toPx(), y + 9.dp.toPx()), 1.dp.toPx())
-                    x += step
-                }
-                y += step
-            }
-            // Faint mosque silhouette at the lower edge, blended into the parchment backdrop.
-            val mosque = Color(0xFF51D0B2).copy(alpha = 0.055f)
-            val centerX = size.width * 0.5f
-            val baseY = size.height + 18.dp.toPx()
-            drawRect(mosque, topLeft = androidx.compose.ui.geometry.Offset(centerX - 112.dp.toPx(), baseY - 94.dp.toPx()),
-                size = androidx.compose.ui.geometry.Size(224.dp.toPx(), 112.dp.toPx()))
-            drawCircle(mosque, radius = 72.dp.toPx(),
-                center = androidx.compose.ui.geometry.Offset(centerX, baseY - 94.dp.toPx()))
-            drawRect(mosque, topLeft = androidx.compose.ui.geometry.Offset(centerX - 170.dp.toPx(), baseY - 148.dp.toPx()),
-                size = androidx.compose.ui.geometry.Size(25.dp.toPx(), 166.dp.toPx()))
-            drawRect(mosque, topLeft = androidx.compose.ui.geometry.Offset(centerX + 145.dp.toPx(), baseY - 148.dp.toPx()),
-                size = androidx.compose.ui.geometry.Size(25.dp.toPx(), 166.dp.toPx()))
-            drawCircle(mosque, radius = 13.dp.toPx(),
-                center = androidx.compose.ui.geometry.Offset(centerX - 157.dp.toPx(), baseY - 151.dp.toPx()))
-            drawCircle(mosque, radius = 13.dp.toPx(),
-                center = androidx.compose.ui.geometry.Offset(centerX + 157.dp.toPx(), baseY - 151.dp.toPx()))
-        }.padding(16.dp)
+    LiliBackdrop(
+        drawableRes = R.drawable.img_islamic_backdrop,
+        imageAlpha = 0.78f,
+        topTint = LiliColors.IslamVoid,
+        bottomTint = LiliColors.IslamDeep
     ) {
-        Card(
-            Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF347967))
+    Column(
+        Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = 18.dp, vertical = 14.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("‹ رجوع", color = Color(0xFFEAD4BC), fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable { player.pause(); onBack() }.padding(8.dp))
-                Spacer(Modifier.weight(1f))
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("۞  المركز الإسلامي  ۞", color = Color(0xFFEAD4BC),
-                        fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("القرآن الكريم • الصلاة • الذكر", color = Color(0xFFEBE1D6).copy(alpha = .9f),
-                        fontSize = 12.sp)
-                }
+            Text(
+                "‹ رجوع",
+                color = LiliColors.IslamGoldSoft,
+                fontFamily = LiliFonts.Display,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                modifier = Modifier.clickable { player.pause(); onBack() }.padding(8.dp)
+            )
+            Spacer(Modifier.weight(1f))
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    "المركز الإسلامي",
+                    color = LiliColors.IslamGoldSoft,
+                    fontFamily = LiliFonts.Arabic,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Spacer(Modifier.height(10.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             tabs.chunked(3).forEach { tabRow ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     tabRow.forEach { label ->
                         val selected = tab == label
                         Text(
                             label,
-                            color = if (selected) Color(0xFFF6E1CA) else IslamGreen,
-                            fontSize = 13.sp,
+                            color = if (selected) LiliColors.IslamVoid else LiliColors.IslamIvory.copy(alpha = 0.88f),
+                            fontFamily = LiliFonts.Arabic,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
                                 .background(
-                                    if (selected) Color(0xFF51D0B2) else Color(0xFFEFE1D2).copy(alpha = .92f),
-                                    RoundedCornerShape(50)
-                                )
-                                .border(
-                                    1.dp,
-                                    if (selected) Color(0xFFD1B290) else Color(0xFFECACC4).copy(alpha = .48f),
+                                    if (selected) LiliColors.IslamGold else LiliColors.IslamSurface.copy(alpha = 0.72f),
                                     RoundedCornerShape(50)
                                 )
                                 .clickable { tab = label }
-                                .padding(vertical = 11.dp, horizontal = 4.dp)
+                                .padding(vertical = 9.dp, horizontal = 4.dp)
                         )
                     }
                     repeat(3 - tabRow.size) { Spacer(Modifier.weight(1f)) }
@@ -275,23 +247,24 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                         it.number.toString() == surahSearch.trim()
                 }
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Card(
-                        Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF347967))
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Text("۞  الْقُرْآنُ الْكَرِيمُ  ۞", color = Color(0xFFDBBD9E),
-                                fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                            Text("مصحفك للقراءة والتدبّر", color = Color(0xFFEDE1D3), fontSize = 12.sp)
-                            Text(currentSurah?.name ?: "اختر السورة", color = Color.White,
-                                fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                            Text(currentSurah?.let { "السورة \u0024{it.number}  •  \u0024{it.verses} آية" } ?: "114 سورة",
-                                color = Color(0xFFDBBD9E), fontSize = 11.sp)
-                        }
+                        Text(
+                            currentSurah?.name ?: "اختر السورة",
+                            color = LiliColors.IslamGoldSoft,
+                            fontFamily = LiliFonts.Arabic,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            currentSurah?.let { "${it.number}  •  ${it.verses} آية" } ?: "114 سورة",
+                            color = LiliColors.IslamIvory.copy(alpha = 0.78f),
+                            fontFamily = LiliFonts.Display,
+                            fontSize = 12.sp
+                        )
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp),
                         verticalAlignment = Alignment.CenterVertically) {
@@ -364,33 +337,36 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     } else if (error != null) {
                         Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center) {
-                            Text(error.orEmpty(), color = Color(0xFFBA4555), textAlign = TextAlign.Center)
+                            Text(error.orEmpty(), color = Color(0xFF9D382F), textAlign = TextAlign.Center)
                             Button(onClick = { selectedSurah = selectedSurah },
                                 colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)) {
                                 Text("إعادة المحاولة")
                             }
                         }
                     } else {
-                        Card(Modifier.fillMaxWidth().weight(1f), shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFFF6E2CA))) {
-                            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+                        Card(Modifier.fillMaxWidth().weight(1f), shape = RoundedCornerShape(22.dp),
+                            colors = CardDefaults.cardColors(containerColor = LiliColors.IslamParchment)) {
+                            Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("۞  بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ  ۞", color = IslamGold,
-                                    fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                                Text("۞  بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ  ۞", color = Color(0xFF0E7490),
+                                    fontFamily = LiliFonts.Arabic,
+                                    fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                                     modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp))
-                                Divider(color = IslamGold.copy(alpha = .55f), thickness = 1.dp)
+                                HorizontalDivider(color = Color(0xFF0E7490).copy(alpha = .35f), thickness = 1.dp)
                                 LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(vertical = 12.dp)) {
                                     item {
                                         Text(
                                             ayahs.joinToString("  ") { ayah -> "\u0024{ayah.text}  ۞\u0024{ayah.number}۞" },
-                                            color = Color(0xFF347967), fontSize = fontSize.sp,
-                                            lineHeight = (fontSize * 1.95f).sp, textAlign = TextAlign.Justify,
+                                            color = LiliColors.IslamParchmentInk,
+                                            fontFamily = LiliFonts.Arabic,
+                                            fontSize = fontSize.sp,
+                                            lineHeight = (fontSize * 2.0f).sp, textAlign = TextAlign.Justify,
                                             modifier = Modifier.fillMaxWidth()
                                         )
                                     }
                                 }
-                                Divider(color = IslamGold.copy(alpha = .55f), thickness = 1.dp)
-                                Text("۞  صدق الله العظيم  ۞", color = IslamGold, fontSize = 13.sp,
+                                HorizontalDivider(color = Color(0xFF0E7490).copy(alpha = .35f), thickness = 1.dp)
+                                Text("۞  صدق الله العظيم  ۞", color = Color(0xFF0E7490), fontFamily = LiliFonts.Arabic, fontSize = 14.sp,
                                     modifier = Modifier.padding(top = 8.dp))
                             }
                         }
@@ -449,7 +425,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     })
                 }
                 playbackError?.let {
-                    Text(it, color = Color(0xFFCD3247), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                    Text(it, color = Color(0xFFB3261E), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
                 }
                 Spacer(Modifier.height(10.dp))
                 Text("يمكن اختيار أي سورة من القائمة. يحتاج الاستماع إلى اتصال بالإنترنت.",
@@ -490,7 +466,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                             }
                         }
                         if (prayerLoading) CircularProgressIndicator(color = IslamGreen)
-                        prayerError?.let { Text(it, color = Color(0xFFBA4555)) }
+                        prayerError?.let { Text(it, color = Color(0xFF9D382F)) }
                         Text("منبّه الأذان", color = IslamGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Text("فعّل الأذان لكل صلاة على حدة. الفجر له تسجيل خاص، وبقية الصلوات لها تسجيلاتها.",
                             color = IslamInk.copy(alpha = .75f), fontSize = 12.sp)
@@ -499,16 +475,16 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                         val alarm = PrayerAlarmScheduler.prayers.firstOrNull { it.name == p.name }
                         Card(
                             Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .92f))
+                            colors = CardDefaults.cardColors(containerColor = LiliColors.IslamSurface)
                         ) {
                             Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Column {
-                                    Text(p.name, color = IslamGreen, fontWeight = FontWeight.Bold)
-                                    Text(p.time, color = IslamInk, fontWeight = FontWeight.Bold)
+                                    Text(p.name, color = LiliColors.IslamGoldSoft, fontFamily = LiliFonts.Arabic, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                    Text(p.time, color = LiliColors.IslamIvory, fontFamily = LiliFonts.Display, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                                 }
                                 if (alarm != null) {
                                     Switch(
@@ -535,15 +511,22 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                                         }
                                     }
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)
+                                colors = ButtonDefaults.buttonColors(containerColor = LiliColors.IslamGold, contentColor = LiliColors.IslamVoid)
                             ) { Text("ضبط دقة المنبّه") }
                             OutlinedButton(
                                 onClick = {
                                     runCatching {
-                                        context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+                                        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                        } else {
+                                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                                .setData(Uri.parse("package:${context.packageName}"))
+                                        }
+                                        context.startActivity(intent)
                                     }
                                 }
-                            ) { Text("إعدادات الإشعارات") }
+                            ) { Text("الإشعارات", color = LiliColors.IslamGoldSoft) }
                         }
                         Button(
                             onClick = {
@@ -557,12 +540,8 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                                     else context.startService(test)
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = IslamGold)
+                            colors = ButtonDefaults.buttonColors(containerColor = LiliColors.IslamCardElevated, contentColor = LiliColors.IslamGoldSoft)
                         ) { Text("تجربة أذان الفجر") }
-                        Text("عند تغيير المدينة، حدّث المواقيت ثم تأكد من تفعيل منبّه كل صلاة تريدها. يحتاج تشغيل الأذان إلى الإنترنت.",
-                            color = IslamInk.copy(alpha = .72f), fontSize = 12.sp)
-                        Text("قد تختلف الحسابات عن توقيت المسجد المحلي؛ اعتمد توقيت الجهة الدينية الرسمية في منطقتك عند الاختلاف.",
-                            color = IslamInk.copy(alpha = .7f), fontSize = 12.sp)
                     }
                 }
             }
@@ -572,143 +551,104 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     item {
-                        Text("أدعية من القرآن والسنة", color = IslamGreen, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        Text("أدعية من القرآن والسنة", color = LiliColors.IslamGoldSoft, fontFamily = LiliFonts.Arabic, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                         Text(
                             "اللَّهُمَّ رَبَّ النَّاسِ، أَذْهِبِ الْبَأْسَ، وَاشْفِ أَنْتَ الشَّافِي، لَا شِفَاءَ إِلَّا شِفَاؤُكَ، شِفَاءً لَا يُغَادِرُ سَقَمًا.",
-                            color = IslamInk, fontSize = 19.sp, lineHeight = 34.sp,
+                            color = IslamInk, fontFamily = LiliFonts.Arabic, fontSize = 20.sp, lineHeight = 36.sp,
                             textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                         )
                         Text(
                             "رَبِّي إِنِّي مَسَّنِيَ الضُّرُّ وَأَنْتَ أَرْحَمُ الرَّاحِمِينَ",
-                            color = IslamInk, fontSize = 19.sp, lineHeight = 34.sp,
+                            color = IslamInk, fontFamily = LiliFonts.Arabic, fontSize = 20.sp, lineHeight = 36.sp,
                             textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                         )
                         Text(
                             "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ",
-                            color = IslamInk, fontSize = 19.sp, lineHeight = 34.sp,
+                            color = IslamInk, fontFamily = LiliFonts.Arabic, fontSize = 20.sp, lineHeight = 36.sp,
                             textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                         )
                         Text(
                             "أَسْأَلُ اللَّهَ الْعَظِيمَ رَبَّ الْعَرْشِ الْعَظِيمِ أَنْ يَشْفِيَكَ.",
-                            color = IslamInk, fontSize = 19.sp, lineHeight = 34.sp,
+                            color = IslamInk, fontFamily = LiliFonts.Arabic, fontSize = 20.sp, lineHeight = 36.sp,
                             textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                         )
-                        Text("أدعية البيت والتحصين", color = IslamGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("أدعية البيت والتحصين", color = LiliColors.IslamGoldSoft, fontFamily = LiliFonts.Arabic, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "عند دخول البيت: التسمية وذكر الله والسلام على أهله. وعند الخروج: بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ.",
-                            color = IslamInk, fontSize = 17.sp, lineHeight = 31.sp,
+                            "بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ.",
+                            color = IslamInk, fontFamily = LiliFonts.Arabic, fontSize = 19.sp, lineHeight = 34.sp,
                             textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)
                         )
                         Text(
                             "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ.",
-                            color = IslamInk, fontSize = 19.sp, lineHeight = 34.sp,
+                            color = IslamInk, fontFamily = LiliFonts.Arabic, fontSize = 20.sp, lineHeight = 36.sp,
                             textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)
                         )
                         Text(
                             "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ.",
-                            color = IslamInk, fontSize = 18.sp, lineHeight = 32.sp,
+                            color = IslamInk, fontFamily = LiliFonts.Arabic, fontSize = 19.sp, lineHeight = 34.sp,
                             textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)
                         )
-                        Text("أدعية مشهورة ومسموعة", color = IslamGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "مجموعة صوتية للأدعية، دعاء القنوت، دعاء ختم القرآن، أدعية الأنبياء وأدعية لعدد من القراء.",
-                            color = IslamInk.copy(alpha = .75f), fontSize = 13.sp
-                        )
-                        Text(
-                            "فتح مكتبة الأدعية الصوتية",
-                            color = IslamGreen, fontWeight = FontWeight.Bold,
+                            "فتح مكتبة الأدعية الصوتية ↗",
+                            color = LiliColors.IslamGold, fontWeight = FontWeight.Bold,
                             modifier = Modifier.clickable {
                                 runCatching {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ourquraan.com/audios/")))
                                 }
                             }.padding(vertical = 8.dp)
                         )
-                        Text(
-                            "مصادر الأذكار وأدعية البيت والتحصين",
-                            color = IslamGreen, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable {
-                                runCatching {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sh.mta.sa/adhkar/home")))
-                                }
-                            }.padding(vertical = 8.dp)
-                        )
-                        Text("تلاوات الرقية الشرعية والأدعية الصوتية", color = IslamGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            "اختر القسم ثم التسجيل. يظهر لك وضع التحميل أو التشغيل، وإذا تعذّر الصوت تظهر رسالة واضحة بدل زر لا يستجيب.",
-                            color = IslamInk.copy(alpha = .72f), fontSize = 12.sp
-                        )
                         playbackError?.let {
-                            Text(it, color = Color(0xFFCD3247), fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
+                            Text(it, color = LiliColors.CrimsonError, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
                         }
                     }
                     item {
-                        Text("الرقية الشرعية", color = IslamGreen, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp,
-                            modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
-                        Text("تلاوات الرقية بأصوات القرّاء", color = IslamInk.copy(alpha = .7f), fontSize = 12.sp)
+                        Text("الرقية الشرعية", color = LiliColors.IslamGoldSoft, fontFamily = LiliFonts.Arabic, fontWeight = FontWeight.Bold, fontSize = 20.sp,
+                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
                     }
                     items(duaAudioTracks.filter { it.title.startsWith("آيات") }) { track ->
                         val index = duaAudioTracks.indexOf(track)
                         Card(
-                            Modifier.fillMaxWidth().clickable {
-                                playDuaTrack(track, index)
-                            },
+                            Modifier.fillMaxWidth().clickable { playDuaTrack(track, index) },
                             colors = CardDefaults.cardColors(
-                                containerColor = if (selectedDuaAudio == index) Color(0xFFB8E0D6) else Color.White.copy(alpha = .94f)
+                                containerColor = if (selectedDuaAudio == index) LiliColors.IslamCardElevated else LiliColors.IslamSurface
                             )
                         ) {
                             Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                                Text(track.title, color = IslamGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text(track.title, color = LiliColors.IslamGoldSoft, fontFamily = LiliFonts.Arabic, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                 Text(track.reader, color = IslamInk, fontSize = 13.sp)
                                 Text(
                                     when {
-                                        selectedDuaAudio == index && audioBuffering -> "جارٍ تحميل الصوت..."
-                                        selectedDuaAudio == index && playing -> "يعمل الآن  ·  اضغط للإعادة"
-                                        else -> "▶ تشغيل التسجيل"
+                                        selectedDuaAudio == index && audioBuffering -> "جارٍ التحميل..."
+                                        selectedDuaAudio == index && playing -> "يعمل الآن"
+                                        else -> "▶ تشغيل"
                                     },
-                                    color = IslamGold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)
-                                )
-                                Text(
-                                    "فتح صفحة المصدر والتوثيق",
-                                    color = IslamGreen, fontSize = 11.sp,
-                                    modifier = Modifier.clickable {
-                                        runCatching {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(track.sourceUrl)))
-                                        }
-                                    }.padding(top = 5.dp)
+                                    color = LiliColors.IslamGold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)
                                 )
                             }
                         }
                     }
                     item {
-                        Text("الدعاء والعلاج بالرقية", color = IslamGreen, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp,
-                            modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
-                        Text("تسجيلات مرتبة حسب الأشرطة", color = IslamInk.copy(alpha = .7f), fontSize = 12.sp)
+                        Text("الدعاء والعلاج بالرقية", color = LiliColors.IslamGoldSoft, fontFamily = LiliFonts.Arabic, fontWeight = FontWeight.Bold, fontSize = 20.sp,
+                            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                     }
                     items(duaAudioTracks.filter { !it.title.startsWith("آيات") }) { track ->
                         val index = duaAudioTracks.indexOf(track)
                         Card(
                             Modifier.fillMaxWidth().clickable { playDuaTrack(track, index) },
                             colors = CardDefaults.cardColors(
-                                containerColor = if (selectedDuaAudio == index) Color(0xFFB8E0D6) else Color.White.copy(alpha = .94f)
+                                containerColor = if (selectedDuaAudio == index) LiliColors.IslamCardElevated else LiliColors.IslamSurface
                             )
                         ) {
                             Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                                Text(track.title, color = IslamGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text(track.title, color = LiliColors.IslamGoldSoft, fontFamily = LiliFonts.Arabic, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                 Text(track.reader, color = IslamInk, fontSize = 13.sp)
                                 Text(
                                     when {
-                                        selectedDuaAudio == index && audioBuffering -> "جارٍ تحميل الصوت..."
-                                        selectedDuaAudio == index && playing -> "يعمل الآن  ·  اضغط للإعادة"
-                                        else -> "▶ تشغيل التسجيل"
+                                        selectedDuaAudio == index && audioBuffering -> "جارٍ التحميل..."
+                                        selectedDuaAudio == index && playing -> "يعمل الآن"
+                                        else -> "▶ تشغيل"
                                     },
-                                    color = IslamGold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)
-                                )
-                                Text(
-                                    "فتح صفحة المصدر والتوثيق",
-                                    color = IslamGreen, fontSize = 11.sp,
-                                    modifier = Modifier.clickable {
-                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(track.sourceUrl))) }
-                                    }.padding(top = 5.dp)
+                                    color = LiliColors.IslamGold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)
                                 )
                             }
                         }
@@ -716,7 +656,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                     item {
                         Button(
                             onClick = { player.pause() },
-                            colors = ButtonDefaults.buttonColors(containerColor = IslamGreen)
+                            colors = ButtonDefaults.buttonColors(containerColor = LiliColors.IslamGold, contentColor = LiliColors.IslamVoid)
                         ) { Text("إيقاف مؤقت") }
                     }
                 }
@@ -724,11 +664,11 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
             "الأذكار" -> {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(verifiedAzkar) { item ->
-                        Card(colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .92f))) {
-                            Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                                Text(item.first, color = IslamGreen, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Card(colors = CardDefaults.cardColors(containerColor = LiliColors.IslamSurface)) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                                Text(item.first, color = LiliColors.IslamGoldSoft, fontFamily = LiliFonts.Arabic, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                 Spacer(Modifier.height(6.dp))
-                                Text(item.second, color = IslamInk, fontSize = 19.sp, lineHeight = 34.sp,
+                                Text(item.second, color = IslamInk, fontFamily = LiliFonts.Arabic, fontSize = 20.sp, lineHeight = 36.sp,
                                     textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
                             }
                         }
@@ -736,24 +676,23 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
                 }
             }
             else -> {
-                Text("كتب ومراجع إسلامية", color = IslamInk, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text("روابط لقراءة الكتب من مصادر إسلامية. يلزم اتصال بالإنترنت لفتحها.",
-                    color = IslamInk.copy(alpha = .75f), fontSize = 13.sp)
+                Text("كتب ومراجع إسلامية", color = LiliColors.IslamGoldSoft, fontFamily = LiliFonts.Arabic, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(10.dp))
                 listOf(
                     "حصن المسلم" to "https://islamhouse.com/ar/books/2522/",
                     "مكتبة الكتب الإسلامية" to "https://waqfeya.net/",
                     "القرآن الكريم – النص والتلاوات" to "https://alquran.cloud/"
                 ).forEach { book ->
-                    Card(Modifier.fillMaxWidth().padding(vertical = 5.dp)
+                    Card(Modifier.fillMaxWidth().padding(vertical = 6.dp)
                         .clickable { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(book.second))) } },
-                        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .92f))) {
-                        Text(book.first, color = IslamGreen, fontWeight = FontWeight.Bold,
+                        colors = CardDefaults.cardColors(containerColor = LiliColors.IslamSurface)) {
+                        Text(book.first, color = LiliColors.IslamGoldSoft, fontFamily = LiliFonts.Arabic, fontSize = 17.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(16.dp))
                     }
                 }
             }
         }
+    }
     }
 }
 

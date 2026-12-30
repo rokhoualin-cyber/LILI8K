@@ -31,9 +31,9 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-private val SportBg = Color(0xFF37132A)
-private val SportAccent = Color(0xFF51D0B2)
-private val SportText = Color(0xFFF8E2EA)
+private val SportBg = LiliColors.Obsidian
+private val SportAccent = LiliColors.ChampagneGold
+private val SportText = LiliColors.IvoryText
 private data class SportMatch(val id:String,val league:String,val home:String,val away:String,val hs:String,val ascore:String,val date:String,val status:String,val state:String)
 private data class SportNews(val title:String,val summary:String,val date:String,val url:String)
 
@@ -110,17 +110,20 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}) {
     }
     LaunchedEffect(league,tab){refresh()}
     LaunchedEffect(league,tab){while(true){delay(300000);refresh()}}
-    Column(Modifier.fillMaxSize().background(SportBg).padding(22.dp)) {
+    LiliBackdrop(drawableRes = R.drawable.img_bg_3d_emerald, imageAlpha = 0.68f) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(22.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
-            Text("‹ RETOUR",color=SportAccent,fontSize=13.sp,fontWeight=FontWeight.Bold,modifier=Modifier.clickable{onBack()}.padding(8.dp))
-            Spacer(Modifier.width(18.dp))
-            Text("CENTRE SPORTIF",color=SportText,fontSize=20.sp,fontWeight=FontWeight.Black)
+            Text("‹ RETOUR",color=SportAccent,fontFamily=LiliFonts.Display,fontSize=12.sp,fontWeight=FontWeight.Bold,modifier=Modifier.clickable{onBack()}.padding(8.dp))
+            Spacer(Modifier.width(12.dp))
+            LiliBrandEmblem(size=32.dp,ringWidth=1.dp)
+            Spacer(Modifier.width(10.dp))
+            Text("CENTRE SPORTIF",color=SportText,fontFamily=LiliFonts.Display,fontSize=19.sp,fontWeight=FontWeight.Black,letterSpacing=1.sp)
             Spacer(Modifier.weight(1f))
-            Text("DOC. SPORT",color=SportAccent,fontSize=9.sp,fontWeight=FontWeight.Bold,
+            Text("DOC. SPORT",color=SportAccent,fontFamily=LiliFonts.Display,fontSize=9.sp,fontWeight=FontWeight.Bold,
                 modifier=Modifier.clickable{onOpenSportDocs()}.padding(7.dp))
             Text("↻",color=SportAccent,fontSize=24.sp,modifier=Modifier.clickable{refresh()}.padding(8.dp))
         }
-        Text("Scores, calendrier et actualités du football",color=SportText.copy(alpha=.65f),fontSize=12.sp)
+        Text("Scores, calendrier et actualités du football",color=LiliColors.MutedSlate,fontSize=12.sp)
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             listOf("MATCHS","ACTUALITÉS").forEach { v ->
@@ -152,34 +155,35 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}) {
             tab=="ACTUALITÉS" && news.isEmpty() -> Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("Aucune actualité disponible.",color=SportText.copy(alpha=.7f),fontSize=12.sp)}
             tab=="MATCHS" -> LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 items(matches,key={it.id}) { m ->
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF81566B)).border(1.dp,Color.White.copy(alpha=.08f),RoundedCornerShape(12.dp)).padding(12.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(LiliColors.GlassSurface).border(1.dp,LiliColors.GlassBorder,RoundedCornerShape(16.dp)).padding(14.dp)) {
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                            Text(m.league,color=SportAccent,fontSize=9.sp,fontWeight=FontWeight.Bold)
-                            Text(if(m.state=="in")"EN DIRECT" else m.status.ifBlank{sportDate(m.date)},color=if(m.state=="in")SportAccent else SportText.copy(alpha=.65f),fontSize=9.sp)
+                            Text(m.league,color=SportAccent,fontFamily=LiliFonts.Display,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=0.8.sp)
+                            Text(if(m.state=="in")"EN DIRECT" else m.status.ifBlank{sportDate(m.date)},color=if(m.state=="in")LiliColors.EmeraldLive else LiliColors.SilverText,fontSize=9.sp,fontWeight=FontWeight.Bold)
                         }
                         Spacer(Modifier.height(7.dp))
                         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                            Text(m.home,color=SportText,fontSize=12.sp,modifier=Modifier.weight(1f),maxLines=2)
-                            Text(m.hs,color=SportText,fontSize=18.sp,fontWeight=FontWeight.Black)
-                            Text(" - ",color=SportText.copy(alpha=.6f))
-                            Text(m.ascore,color=SportText,fontSize=18.sp,fontWeight=FontWeight.Black)
-                            Text(m.away,color=SportText,fontSize=12.sp,modifier=Modifier.weight(1f),maxLines=2,textAlign=androidx.compose.ui.text.style.TextAlign.End)
+                            Text(m.home,color=SportText,fontSize=12.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f),maxLines=2)
+                            Text(m.hs,color=LiliColors.ChampagneBright,fontFamily=LiliFonts.Display,fontSize=20.sp,fontWeight=FontWeight.Black)
+                            Text(" - ",color=LiliColors.MutedSlate)
+                            Text(m.ascore,color=LiliColors.ChampagneBright,fontFamily=LiliFonts.Display,fontSize=20.sp,fontWeight=FontWeight.Black)
+                            Text(m.away,color=SportText,fontSize=12.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f),maxLines=2,textAlign=androidx.compose.ui.text.style.TextAlign.End)
                         }
-                        Text(sportDate(m.date),color=SportText.copy(alpha=.5f),fontSize=9.sp)
+                        Text(sportDate(m.date),color=LiliColors.MutedSlate,fontSize=9.sp)
                     }
                 }
             }
             else -> LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 items(news,key={it.url+it.title}) { n ->
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF81566B))
-                        .border(1.dp,Color.White.copy(alpha=.08f),RoundedCornerShape(12.dp))
-                        .clickable{if(n.url.isNotBlank())runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(n.url)))}}.padding(13.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(LiliColors.GlassSurface)
+                        .border(1.dp,LiliColors.GlassBorder,RoundedCornerShape(16.dp))
+                        .clickable{if(n.url.isNotBlank())runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(n.url)))}}.padding(14.dp)) {
                         Text(n.title,color=SportText,fontSize=13.sp,fontWeight=FontWeight.Bold)
-                        if(n.summary.isNotBlank())Text(n.summary,color=SportText.copy(alpha=.7f),fontSize=10.sp)
-                        Text(n.date.take(10),color=SportAccent,fontSize=9.sp)
+                        if(n.summary.isNotBlank())Text(n.summary,color=LiliColors.SilverText.copy(alpha=.8f),fontSize=10.sp)
+                        Text(n.date.take(10),color=SportAccent,fontFamily=LiliFonts.Display,fontSize=9.sp,fontWeight=FontWeight.SemiBold)
                     }
                 }
             }
         }
+    }
     }
 }

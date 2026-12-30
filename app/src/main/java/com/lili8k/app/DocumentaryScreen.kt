@@ -29,9 +29,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-private val DocumentaryBg = Color(0xFF37132A)
-private val DocumentaryAccent = Color(0xFF51D0B2)
-private val DocumentaryText = Color(0xFFF8E2EA)
+private val DocumentaryBg = LiliColors.Obsidian
+private val DocumentaryAccent = LiliColors.ChampagneGold
+private val DocumentaryText = LiliColors.IvoryText
 
 private data class DocumentaryItem(
     val id: String,
@@ -130,18 +130,21 @@ fun DocumentaryScreen(onBack: () -> Unit, sportOnly: Boolean = false) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(DocumentaryBg).padding(20.dp)) {
+    LiliBackdrop(drawableRes = R.drawable.img_bg_3d_nebula, imageAlpha = 0.72f) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹ RETOUR", color = DocumentaryAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            Text("‹ RETOUR", color = DocumentaryAccent, fontFamily = LiliFonts.Display, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable { onBack() }.padding(8.dp))
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(10.dp))
+            LiliBrandEmblem(size = 30.dp, ringWidth = 1.dp)
+            Spacer(Modifier.width(10.dp))
             Text(if (sportOnly) "DOCUMENTAIRES SPORT" else "DOCUMENTAIRES",
-                color = DocumentaryText, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                color = DocumentaryText, fontFamily = LiliFonts.Display, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
         }
         Text(
             if (sportOnly) "Histoires de joueurs, clubs, compétitions et grands moments."
             else "Nature · Histoire · Sciences · Espace · Exploration",
-            color = DocumentaryText.copy(alpha = .65f), fontSize = 11.sp
+            color = LiliColors.MutedSlate, fontSize = 11.sp
         )
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -198,40 +201,41 @@ fun DocumentaryScreen(onBack: () -> Unit, sportOnly: Boolean = false) {
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 items(results, key = { it.id }) { item ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                        .background(Color.White.copy(alpha = .055f))
-                        .border(1.dp, Color.White.copy(alpha = .09f), RoundedCornerShape(12.dp))
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .background(LiliColors.GlassSurface)
+                        .border(1.dp, LiliColors.GlassBorder, RoundedCornerShape(16.dp))
                         .clickable {
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.url))) }
-                        }.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                        }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (item.image != null) {
                             AsyncImage(model = item.image, contentDescription = item.title,
-                                modifier = Modifier.width(72.dp).height(100.dp).clip(RoundedCornerShape(7.dp)),
+                                modifier = Modifier.width(72.dp).height(100.dp).clip(RoundedCornerShape(10.dp)),
                                 contentScale = ContentScale.Crop)
                         } else {
-                            Box(Modifier.width(72.dp).height(100.dp).clip(RoundedCornerShape(7.dp))
-                                .background(Color.White.copy(alpha = .08f)), contentAlignment = Alignment.Center) {
-                                Text("DOC", color = DocumentaryAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Box(Modifier.width(72.dp).height(100.dp).clip(RoundedCornerShape(10.dp))
+                                .background(LiliColors.ObsidianElevated).border(1.dp, LiliColors.GlassBorder, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                                Text("DOC", color = DocumentaryAccent, fontFamily = LiliFonts.Display, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(item.title, color = DocumentaryText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            if (item.year.isNotBlank()) Text(item.year, color = DocumentaryAccent, fontSize = 10.sp)
-                            if (item.description.isNotBlank()) Text(item.description, color = DocumentaryText.copy(alpha = .7f),
+                            if (item.year.isNotBlank()) Text(item.year, color = DocumentaryAccent, fontFamily = LiliFonts.Display, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            if (item.description.isNotBlank()) Text(item.description, color = LiliColors.SilverText.copy(alpha = .8f),
                                 fontSize = 10.sp, maxLines = 4)
-                            Text("OUVRIR LA FICHE WIKIDATA ↗", color = DocumentaryAccent, fontSize = 9.sp)
+                            Text("OUVRIR LA FICHE WIKIDATA ↗", color = DocumentaryAccent, fontFamily = LiliFonts.Display, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
             searched -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Aucun documentaire trouvé pour cette recherche.", color = DocumentaryText.copy(alpha = .7f), fontSize = 12.sp)
+                Text("Aucun documentaire trouvé pour cette recherche.", color = LiliColors.MutedSlate, fontSize = 12.sp)
             }
             else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Choisissez un thème puis lancez la recherche.", color = DocumentaryText.copy(alpha = .65f), fontSize = 12.sp)
+                Text("Choisissez un thème puis lancez la recherche.", color = LiliColors.MutedSlate, fontSize = 12.sp)
             }
         }
         Text("Fiches et métadonnées Wikidata uniquement · Aucun flux vidéo ni droit de diffusion fourni.",
-            color = DocumentaryText.copy(alpha = .42f), fontSize = 9.sp)
+            color = LiliColors.MutedSlate.copy(alpha = .7f), fontSize = 9.sp)
+    }
     }
 }
