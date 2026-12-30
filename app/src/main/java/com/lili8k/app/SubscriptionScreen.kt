@@ -217,6 +217,58 @@ fun SubscriptionScreen(onBack: () -> Unit) {
     var isTestingConnection by remember { mutableStateOf(false) }
     var connectionMessage by remember { mutableStateOf("") }
     var importSummary by remember { mutableStateOf<M3uImportResult?>(null) }
+    var smartText by remember { mutableStateOf("") }
+    var smartMessage by remember { mutableStateOf("") }
+    fun applySmartSubscription(raw: String, explicit: Boolean): Boolean {
+        val parsed = UniversalSubscriptionParser.parse(raw) ?: run {
+            if (explicit) smartMessage = "Aucun abonnement reconnu dans ce texte. Vérifiez le lien ou les informations."
+            return false
+        }
+        if (parsed.type == "stalker" && (parsed.server.isBlank() || parsed.mac.isBlank())) {
+            smartMessage = "Portail Stalker détecté : ajoutez l'adresse MAC indiquée par votre fournisseur."
+            if (parsed.server.isNotBlank()) { type = "STALKER"; server = parsed.server }
+            if (parsed.mac.isNotBlank()) mac = parsed.mac
+            return false
+        }
+        if (parsed.type == "xtream" && (parsed.server.isBlank() || parsed.username.isBlank() || parsed.password.isBlank())) {
+            smartMessage = "Informations Xtream incomplètes : vérifiez l'adresse, le nom d'utilisateur et le mot de passe."
+            if (parsed.server.isNotBlank()) { type = "XTREAM"; server = parsed.server }
+            if (parsed.username.isNotBlank()) username = parsed.username
+            if (parsed.password.isNotBlank()) password = parsed.password
+            return false
+        }
+        when (parsed.type) {
+            "xtream" -> {
+                type = "XTREAM"; server = parsed.server; username = parsed.username; password = parsed.password
+                mac = ""; passwordVisible = false
+            }
+            "stalker" -> {
+                type = "STALKER"; server = parsed.server; mac = parsed.mac; username = ""; password = ""
+            }
+            "m3u8" -> {
+                type = "M3U8"; server = parsed.playlistUrl.ifBlank { parsed.server }; username = ""; password = ""; mac = ""
+            }
+            "m3u" -> {
+                type = "M3U"; server = parsed.playlistUrl.ifBlank { parsed.server }; username = ""; password = ""; mac = ""
+            }
+            else -> {
+                if (explicit) smartMessage = "Aucun abonnement reconnu dans ce texte. Vérifiez le lien ou les informations."
+                return false
+            }
+        }
+        if (name.isBlank()) {
+            name = parsed.name.ifBlank {
+                parsed.server.substringAfter("://").substringBefore('/').substringBefore(':').ifBlank { "Abonnement" }
+            }.take(80)
+        }
+        smartMessage = when (parsed.type) {
+            "xtream" -> "Abonnement Xtream détecté : les champs ont été remplis automatiquement."
+            "stalker" -> "Portail Stalker détecté : l'adresse et l'adresse MAC ont été remplies."
+            "m3u8" -> "Playlist M3U8 détectée : le champ a été rempli automatiquement."
+            else -> "Playlist M3U détectée : le champ a été rempli automatiquement."
+        }
+        return true
+    }
     var parentalPin by remember { mutableStateOf("") }
     var parentalNewPin by remember { mutableStateOf("") }
     var parentalEnabled by remember { mutableStateOf(context.getSharedPreferences("lili8k_parental", Context.MODE_PRIVATE).getBoolean("adult_block", false)) }
@@ -495,6 +547,36 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 SettingsSectionHeader(settingsCopy(language, "GESTION DES ABONNEMENTS"), SettingsRoyalBlue, large = true)
         Text(settingsCopy(language, "Ajoutez une source IPTV que vous êtes autorisé à utiliser."), color = SettingsWhite.copy(alpha = .7f), fontSize = 13.sp)
+        Column(
+            Modifier.fillMaxWidth().background(LiliColors.GlassSurface, RoundedCornerShape(16.dp)).border(1.dp, LiliColors.GlassBorder, RoundedCornerShape(16.dp)).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("LIRE UN ABONNEMENT (DÉTECTION AUTOMATIQUE)", color = LiliColors.ChampagneGold, fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            Text("Collez n'importe quel lien ou message : M3U, Xtream (get.php, player_api.php, xtream://), Stalker + MAC, JSON ou QR.", color = SettingsWhite.copy(alpha = .7f), fontSize = 11.sp)
+            OutlinedTextField(
+                value = smartText,
+                onValueChange = { smartText = it; smartMessage = "" },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("http://host:8080/get.php?username=...&password=... ou message du fournisseur", fontSize = 11.sp) },
+                maxLines = 4,
+                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        val clip = clipboardManager.getText()?.text.orEmpty()
+                        if (clip.isNotBlank()) smartText = clip
+                        applySmartSubscription(clip, true)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = LiliColors.BurnishedGold, contentColor = LiliColors.IvoryText)
+                ) { Text("COLLER ET REMPLIR", fontSize = 11.sp) }
+                Button(
+                    onClick = { applySmartSubscription(smartText, true) },
+                    colors = ButtonDefaults.buttonColors(containerColor = LiliColors.ChampagneGold, contentColor = LiliColors.Obsidian)
+                ) { Text("ANALYSER", fontSize = 11.sp) }
+            }
+            if (smartMessage.isNotBlank()) Text(smartMessage, color = LiliColors.SapphireGlow, fontSize = 11.sp)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("M3U", "M3U8", "XTREAM", "STALKER").forEach { option ->
                 Surface(color = if (type == option) SettingsRoyalBlue else Color(0xFF1B2638),
@@ -504,7 +586,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             }
         }
         OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(settingsCopy(language, "Nom de l'abonnement")) }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(name)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { name = it } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(value = server, onValueChange = { server = it }, label = { Text(if (type == "M3U" || type == "M3U8") "URL M3U / M3U8" else if (type == "XTREAM") "URL du serveur" else "URL du portail") }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(server)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { server = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(value = server, onValueChange = { value -> val looksLikePaste = value.length - server.length > 20; server = value; if (looksLikePaste) applySmartSubscription(value, false) }, label = { Text(if (type == "M3U" || type == "M3U8") "URL M3U / M3U8" else if (type == "XTREAM") "URL du serveur" else "URL du portail") }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(server)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { clip -> server = clip.trim(); applySmartSubscription(clip, true) } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         if (type == "XTREAM") {
             OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(settingsCopy(language, "Nom d'utilisateur")) }, trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(username)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { username = it.trim() } }) { Text("COLLER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(settingsCopy(language, "Mot de passe")) }, visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { Row { TextButton(onClick = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(password)) }) { Text("COPIER") }; TextButton(onClick = { clipboardManager.getText()?.text?.let { password = it.trim() } }) { Text("COLLER") }; TextButton(onClick = { passwordVisible = !passwordVisible }) { Text(if (passwordVisible) "MASQUER" else "AFFICHER") } } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -780,7 +862,21 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                                         202 -> Unit
                                         200 -> {
                                             val incoming = JSONObject(result.second).getJSONObject("subscription")
-                                            val item = SavedSubscription(
+                                            val rawIncoming = incoming.optString("server") + incoming.optString("username").let { if (it.isNotBlank()) "\nUsername: $it" else "" } + incoming.optString("password").let { if (it.isNotBlank()) "\nPassword: $it" else "" } + incoming.optString("mac").let { if (it.isNotBlank()) "\nMAC: $it" else "" }
+                                            val parsedIncoming = UniversalSubscriptionParser.parse(rawIncoming) ?: UniversalSubscriptionParser.parse(incoming.optString("server"))
+                                            val item = if (parsedIncoming != null && parsedIncoming.type != "unknown") SavedSubscription(
+                                                incoming.optString("name").ifBlank { parsedIncoming.name.ifBlank { "Abonnement QR" } },
+                                                when (parsedIncoming.type) {
+                                                    "xtream" -> "XTREAM"
+                                                    "stalker" -> "STALKER"
+                                                    "m3u8" -> "M3U8"
+                                                    else -> "M3U"
+                                                },
+                                                if (parsedIncoming.type == "m3u" || parsedIncoming.type == "m3u8") parsedIncoming.playlistUrl.ifBlank { parsedIncoming.server } else parsedIncoming.server,
+                                                parsedIncoming.username,
+                                                parsedIncoming.password,
+                                                parsedIncoming.mac
+                                            ) else SavedSubscription(
                                                 incoming.getString("name"), incoming.getString("type"),
                                                 incoming.getString("server"), incoming.optString("username"),
                                                 incoming.optString("password"), incoming.optString("mac")
