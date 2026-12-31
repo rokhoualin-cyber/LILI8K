@@ -1287,11 +1287,15 @@ private fun loadSubscriptions(context: Context): List<SavedSubscription> {
             val activeKey = prefs.getString("active_subscription_key", "").orEmpty()
             val activeServer = prefs.getString("active_server", "").orEmpty()
             if (shouldActivateSilverVpn(activeKey, activeServer)) {
-                val silverVpn = items.first { isSilverVpnSubscription(it) }
-                prefs.edit()
-                    .putString("active_server", silverVpn.server)
-                    .putString("active_subscription_key", subscriptionKey(silverVpn))
-                    .apply()
+                // A seed must never crash Settings if a future preset is invalid or unavailable.
+                // Keep every existing subscription and leave activation unchanged when absent.
+                val silverVpn = items.firstOrNull(::isSilverVpnSubscription)
+                if (silverVpn != null) {
+                    prefs.edit()
+                        .putString("active_server", silverVpn.server)
+                        .putString("active_subscription_key", subscriptionKey(silverVpn))
+                        .apply()
+                }
             }
             prefs.edit().putBoolean(SILVERVPN_SEED_PREF_KEY, true).apply()
         }
