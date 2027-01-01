@@ -16,10 +16,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      LILI8K_KEYSTORE_BASE64: ${{ secrets.LILI8K_KEYSTORE_BASE64 }}
-      LILI8K_KEYSTORE_PASSWORD: ${{ secrets.LILI8K_KEYSTORE_PASSWORD }}
-      LILI8K_KEY_ALIAS: ${{ secrets.LILI8K_KEY_ALIAS }}
-      LILI8K_KEY_PASSWORD: ${{ secrets.LILI8K_KEY_PASSWORD }}
+      ZIZO_KEYSTORE_BASE64: ${{ secrets.LILI8K_KEYSTORE_BASE64 }}
+      ZIZO_KEYSTORE_PASSWORD: ${{ secrets.LILI8K_KEYSTORE_PASSWORD }}
+      ZIZO_KEY_ALIAS: ${{ secrets.LILI8K_KEY_ALIAS }}
+      ZIZO_KEY_PASSWORD: ${{ secrets.LILI8K_KEY_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,7 +27,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
-          key: lili8k-stable-debug-keystore-v1
+          key: zizo-cinema-stable-debug-keystore-v1
       - name: Ensure debug keystore for the debug signing config
         run: |
           if [ ! -f debug.keystore ]; then
@@ -59,28 +59,28 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: LILI8K-debug
+          name: ZizoCinema-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Build signed release APK
-        if: ${{ env.LILI8K_KEYSTORE_BASE64 != '' && env.LILI8K_KEYSTORE_PASSWORD != '' && env.LILI8K_KEY_ALIAS != '' && env.LILI8K_KEY_PASSWORD != '' }}
+        if: ${{ env.ZIZO_KEYSTORE_BASE64 != '' && env.ZIZO_KEYSTORE_PASSWORD != '' && env.ZIZO_KEY_ALIAS != '' && env.ZIZO_KEY_PASSWORD != '' }}
         run: ./gradlew assembleRelease
       - name: Upload signed release APK
-        if: ${{ env.LILI8K_KEYSTORE_BASE64 != '' && env.LILI8K_KEYSTORE_PASSWORD != '' && env.LILI8K_KEY_ALIAS != '' && env.LILI8K_KEY_PASSWORD != '' }}
+        if: ${{ env.ZIZO_KEYSTORE_BASE64 != '' && env.ZIZO_KEYSTORE_PASSWORD != '' && env.ZIZO_KEY_ALIAS != '' && env.ZIZO_KEY_PASSWORD != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: LILI8K-release-signed
+          name: ZizoCinema-release-signed
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
       - name: Explain release signing setup
-        if: ${{ env.LILI8K_KEYSTORE_BASE64 == '' || env.LILI8K_KEYSTORE_PASSWORD == '' || env.LILI8K_KEY_ALIAS == '' || env.LILI8K_KEY_PASSWORD == '' }}
-        run: echo "Release APK skipped. Configure the four LILI8K signing secrets to enable stable update-over-update installs."
+        if: ${{ env.ZIZO_KEYSTORE_BASE64 == '' || env.ZIZO_KEYSTORE_PASSWORD == '' || env.ZIZO_KEY_ALIAS == '' || env.ZIZO_KEY_PASSWORD == '' }}
+        run: echo "Release APK skipped. Configure the four Zizo Cinéma signing secrets to enable stable update-over-update installs."
       - name: Publish signed update package for in-app update check
-        if: ${{ github.ref == 'refs/heads/main' && env.LILI8K_KEYSTORE_BASE64 != '' && env.LILI8K_KEYSTORE_PASSWORD != '' && env.LILI8K_KEY_ALIAS != '' && env.LILI8K_KEY_PASSWORD != '' }}
+        if: ${{ github.ref == 'refs/heads/main' && env.ZIZO_KEYSTORE_BASE64 != '' && env.ZIZO_KEYSTORE_PASSWORD != '' && env.ZIZO_KEY_ALIAS != '' && env.ZIZO_KEY_PASSWORD != '' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.5.3
-          name: LILI8K 0.5.3
+          tag_name: v1.0.0
+          name: Zizo Cinéma 1.0.0
           target_commitish: main
           make_latest: true
           generate_release_notes: true
@@ -122,7 +122,7 @@ jobs:
             throw new Error("Phone QR page did not open correctly");
           const form = new URLSearchParams({
             token: session.phoneToken,
-            name: "LILI8K QR test",
+            name: "Zizo Cinéma QR test",
             type: "M3U",
             server: "https://example.com/test.m3u",
             username: "",

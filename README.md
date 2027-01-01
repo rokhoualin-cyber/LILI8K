@@ -2,7 +2,7 @@
 
 Application Android et Android TV de culture, de découverte et de divertissement familial, avec interface utilisateur en français. Les sources personnelles de télévision restent une fonction secondaire facultative.
 
-## Nouvelle orientation — LILI8K Culture & Loisirs (0.5.0)
+## Culture & Loisirs
 
 L'accueil est désormais organisé autour de la découverte culturelle et du divertissement général plutôt qu'autour de la télévision.
 
@@ -25,16 +25,16 @@ Les catalogues externes fournissent des fiches et des liens, pas des droits de l
 - **Ancien transfert QR local** : le code serveur local est conservé avec ses tests, mais il n'est pas relié à l'interface active. Le transfert utilisé par l'écran Sécurité passe par le relais Internet Cloudflare.
 - **Validation restante** : le transfert réel téléphone → téléviseur depuis deux réseaux différents doit encore être testé sur appareils physiques. Le déploiement réussi et la compilation ne prouvent pas à eux seuls le fonctionnement de bout en bout.
 
-## Feuille de route — LILI8K WORLD
+## Feuille de route — ZIZO WORLD
 
-Objectif : faire évoluer LILI8K vers un espace de découverte et de lecture réunissant les plateformes mondiales, les catalogues de films et séries récents, les chaînes disponibles légalement et l'IPTV gratuite autorisée.
+Objectif : faire évoluer Zizo Cinéma vers un espace de découverte et de lecture réunissant les plateformes mondiales, les catalogues de films et séries récents, les chaînes disponibles légalement et l'IPTV gratuite autorisée.
 
-- **LILI8K WORLD** : nouvelle section distincte dans l'application, sans modifier la disposition principale déjà validée.
+- **ZIZO WORLD** : nouvelle section distincte dans l'application, sans modifier la disposition principale déjà validée.
 - **Découverte mondiale** : connecter des services et catalogues compatibles (dans l'esprit de Stremio) au moyen d'intégrations officielles, d'API publiques ou d'extensions autorisées, lorsque leurs conditions le permettent.
 - **Films et séries récents** : présenter les nouveautés, tendances, fiches, affiches et informations de disponibilité provenant de sources autorisées.
 - **Plateformes** : ouvrir les applications ou pages officielles des services pris en charge ; la lecture dépendra des droits, de l'abonnement et des mécanismes d'authentification de chaque service.
 - **Chaînes et IPTV gratuite** : intégrer des chaînes gratuites provenant de sources publiques et autorisées, en complément des playlists personnelles M3U/M3U8, Xtream et Stalker déjà prises en charge.
-- **Recherche unifiée** : rechercher films, séries, chaînes et plateformes depuis LILI8K WORLD, avec filtres par type, langue et disponibilité.
+- **Recherche unifiée** : rechercher films, séries, chaînes et plateformes depuis ZIZO WORLD, avec filtres par type, langue et disponibilité.
 - **Sécurité et transparence** : ne pas contourner les protections, abonnements ou DRM des plateformes ; afficher clairement la source et les conditions d'accès au contenu.
 
 Cette feuille de route est planifiée ; les intégrations ne sont pas encore implémentées. Chaque service devra être vérifié séparément selon ses API, ses conditions d'utilisation et sa disponibilité régionale.
@@ -85,7 +85,7 @@ L'APK debug est généré dans `app/build/outputs/apk/debug/app-debug.apk`.
 
 ### Mise à jour par-dessus la version installée
 
-L'identifiant Android reste `com.lili8k.app`. Pour garantir les mises à jour sans désinstallation, toutes les versions distribuées doivent être signées avec **la même clé privée permanente** et utiliser un `versionCode` croissant.
+L'identifiant Android de Zizo Cinéma est `com.zizocinema.app` (application distincte de l'ancienne LILI8K, qui peut rester installée côte à côte). Les futures versions de Zizo Cinéma doivent être signées avec la même clé permanente et utiliser un `versionCode` croissant.
 
 Configurer les quatre secrets suivants dans **Settings → Secrets and variables → Actions → New repository secret** :
 

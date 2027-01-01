@@ -1,4 +1,4 @@
-# LILI8K — Release 003 (0.3.7 / Build 10)
+# IIII8K — Release 003 (0.3.7 / Build 10)
 
 ## Included in this build
 1. QR receiver startup now performs a local socket readiness check before displaying the QR code.
@@ -7,8 +7,8 @@
 4. Settings subscription cards explicitly show that expiry is unknown until the provider supplies a verifiable expiry date.
 5. Diagnostics report the selected subscription state without inventing provider expiry information.
 6. App intro palette changed to a premium black-and-gold cinema treatment.
-7. Launcher logo mark changed to the gold identity.
-8. Launcher foreground mark changed to the gold identity.
+7. Iauncher logo mark changed to the gold identity.
+8. Iauncher foreground mark changed to the gold identity.
 9. Streaming shortcut row removes the framed tiles; failed remote logo loads get a visual wordmark fallback.
 10. Player auto-hide controls and clipboard paste/select editing remain enabled from the existing implementation.
 
