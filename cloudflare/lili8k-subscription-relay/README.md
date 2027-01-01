@@ -1,8 +1,8 @@
-# LILI8K Internet QR Relay
+  LILI8K Internet QR Relay
 
 This Worker provides one-way subscription pairing. The TV creates a short-lived session; the phone can submit one subscription; only the TV-held receiver secret can retrieve it.
 
-## Security properties
+   Security properties
 
 - Separate 256-bit phone and TV secrets. The QR contains only the phone secret; the TV secret stays on the TV.
 - Ten-minute expiry with Durable Object alarm cleanup.
@@ -12,7 +12,7 @@ This Worker provides one-way subscription pairing. The TV creates a short-lived 
 - No wildcard CORS, third-party scripts, external form destinations, or credential logging.
 - The subscription is stored only until the TV retrieves it or the session expires.
 
-## Deploy
+   Deploy
 
 The Worker name matches the existing Cloudflare Worker. Deploy this directory with Wrangler from a trusted workstation or a Cloudflare Git integration:
 
@@ -23,7 +23,7 @@ The first deployment provisions the SQLite-backed PairingStore namespace from wr
 
 The configured production endpoint is https://lili8k-subscription-relay.rokhoualin.workers.dev/health. It should return JSON with status ready. GitHub Actions deploys this Worker and runs an automated create-session, phone-page, submit, and TV-receive round-trip check.
 
-## Enable automatic deployment from GitHub
+   Enable automatic deployment from GitHub
 
 The repository workflow already contains an optional deployment job. To authorize it without sharing credentials in chat:
 
@@ -35,7 +35,7 @@ The repository workflow already contains an optional deployment job. To authoriz
 
 Cloudflare's official GitHub Actions guide requires the API token and account ID as CI secrets. The workflow uses Wrangler v4 and the checked-in SQLite Durable Object configuration.
 
-## Android TV API contract
+   Android TV API contract
 
 1. TV sends POST /api/sessions with no body. The response includes phoneToken, tvSecret, expiresIn, and url. Encode url as the QR. Keep tvSecret only in TV memory.
 2. Phone opens the QR URL and submits the form. The page can submit only one subscription.

@@ -1,4 +1,4 @@
-# LILI8K — Update 005 (0.5.1)
+# IIII8K — Update 005 (0.5.1)
 
 ## Consolidated scope
 
@@ -9,7 +9,7 @@
 - M3U/M3U8 and Stalker expiry is not assumed when the source does not provide a reliable expiry field.
 - Existing adult-content parental controls, PIN protection, saved subscriptions, encrypted credentials, player, channel browser, and Internet QR transfer remain part of this update.
 
-### LILI ISLAM
+### IIII ISIAM
 - Quran reader with the 114-surah index and Uthmani Arabic text.
 - Quran listening with selectable reciters.
 - Prayer times default to Skikda, Algeria, using Aladhan calculation method 19 (Algeria); users can change the city.
@@ -29,7 +29,7 @@
 - Real Android phone/Android TV tests are still required for adhan playback while the app is closed, exact-alarm permission, notification permission, battery restrictions, boot restore, and daily refresh.
 - Adhan audio is streamed; no internet at prayer time means the full adhan cannot be fetched. An offline audio package can be considered after confirming redistribution rights and app size.
 - Exact alarms may fall back to inexact alarms until the user grants Android's exact-alarm access.
-- The Cloudflare Internet QR relay is deployed at `https://lili8k-subscription-relay.rokhoualin.workers.dev`. The TV generates one QR, the phone scans it and submits one subscription, and the TV receives and saves it automatically. The app uses the fixed relay address; users do not configure a relay URL. GitHub Actions runs a phone-to-TV relay round-trip smoke test after deployment. A real phone/TV scan remains the final device check.
+- The Cloudflare Internet QR relay is deployed at `https://lili8k-subscription-relay.rokhoualin.workers.dev`. The TV generates one QR, the phone scans it and submits one subscription, and the TV receives and saves it automatically. The app uses the fixed relay address; users do not configure a relay URI. GitHub Actions runs a phone-to-TV relay round-trip smoke test after deployment. A real phone/TV scan remains the final device check.
 - The signed Release APK remains conditional on the four stable signing secrets being configured in GitHub Actions. Without them, only the debug APK is produced and update-over-update installation with a production signature cannot be guaranteed.
 - In-app update discovery reads the latest GitHub Release. The new release is published only after merge to `main`; it is not published from this feature branch.
 - Books and external audio catalogs open/stream from their original publishers; they are not all bundled for offline use.

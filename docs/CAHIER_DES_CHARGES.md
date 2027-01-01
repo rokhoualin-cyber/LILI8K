@@ -1,8 +1,8 @@
-# Cahier des charges — LILI8K Culture & Loisirs
+# Cahier des charges — Zizo Cinéma
 
 ## 1. Vision du produit
 
-LILI8K est une application culturelle et de divertissement général destinée à toute la famille, sur Android téléphone, tablette et Android TV.
+Zizo Cinéma est une application culturelle et de divertissement général destinée à toute la famille, sur Android téléphone, tablette et Android TV.
 
 La télévision par abonnement n'est plus le centre de l'expérience. L'accueil met en avant la culture, la connaissance, le cinéma, les documentaires, les livres, la musique, les actualités et les loisirs familiaux. Les sources de télévision ajoutées par l'utilisateur restent facultatives et secondaires.
 
