@@ -88,8 +88,8 @@ function validSubscription(value) {
 }
 function page(token) {
   return "<!doctype html><html lang=\"fr\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
-    "<title>LILI8K — Ajouter un abonnement</title><body style=\"font-family:Arial,sans-serif;background:#100d08;color:#fff;padding:22px;max-width:560px;margin:auto\">" +
-    "<h2>LILI8K — Ajouter un abonnement</h2><p>Envoyez uniquement un nouvel abonnement vers votre téléviseur LILI8K. Ce lien expire après 10 minutes et ne peut être utilisé qu'une fois.</p>" +
+    "<title>Zizo Cinéma — Ajouter un abonnement</title><body style=\"font-family:Arial,sans-serif;background:#0b070c;color:#fbf5ea;padding:22px;max-width:560px;margin:auto\">" +
+    "<h2>Zizo Cinéma — Ajouter un abonnement</h2><p>Envoyez uniquement un nouvel abonnement vers votre téléviseur Zizo Cinéma. Ce lien expire après 10 minutes et ne peut être utilisé qu'une fois.</p>" +
     "<form method=\"post\" action=\"/api/submit\"><input type=\"hidden\" name=\"token\" value=\"" + token + "\">" +
     "<div class=\"smart\"><h3>Lire un abonnement (détection automatique)</h3>" +
     "<p>Collez n'importe quel lien ou message : M3U / M3U8, Xtream (get.php, player_api.php, xtream://), Stalker + adresse MAC, JSON ou QR. Les champs se remplissent automatiquement.</p>" +
@@ -206,7 +206,7 @@ export default {
     }
 
     if (url.pathname === "/health" && request.method === "GET")
-      return json({ service: "LILI8K QR Relay", status: "ready" });
+      return json({ service: "Zizo Cinéma QR Relay", status: "ready" });
 
     if (url.pathname === "/api/sessions" && request.method === "POST") {
       const ip = request.headers.get("CF-Connecting-IP");
@@ -230,12 +230,12 @@ export default {
     if (url.pathname === "/" && request.method === "GET") {
       const phoneToken = url.searchParams.get("t") || "";
       if (!/^[a-f0-9]{64}$/.test(phoneToken))
-        return html("<h2>LILI8K QR Relay</h2><p>Ouvrez le lien QR affiché sur votre téléviseur.</p>");
+        return html("<h2>Zizo Cinéma QR Relay</h2><p>Ouvrez le lien QR affiché sur votre téléviseur.</p>");
       const id = env.PAIRING.idFromName(phoneToken);
       const check = await env.PAIRING.get(id).fetch("https://pairing.internal/__page-check", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phoneToken })
       });
-      if (!check.ok) return html("<h2>QR expiré ou déjà utilisé.</h2><p>Générez un nouveau QR depuis LILI8K.</p>", 410);
+      if (!check.ok) return html("<h2>QR expiré ou déjà utilisé.</h2><p>Générez un nouveau QR depuis Zizo Cinéma.</p>", 410);
       return html(page(phoneToken));
     }
 
@@ -259,8 +259,8 @@ export default {
         body: JSON.stringify({ phoneToken, subscription })
       });
       if (!result.ok)
-        return html("<h2>QR expiré ou déjà utilisé.</h2><p>Générez un nouveau QR depuis LILI8K.</p>", result.status);
-      return html("<h2>Abonnement envoyé à LILI8K.</h2><p>Le QR a été utilisé. Vous pouvez fermer cette page.</p>");
+        return html("<h2>QR expiré ou déjà utilisé.</h2><p>Générez un nouveau QR depuis Zizo Cinéma.</p>", result.status);
+      return html("<h2>Abonnement envoyé à Zizo Cinéma.</h2><p>Le QR a été utilisé. Vous pouvez fermer cette page.</p>");
     }
 
     if (url.pathname === "/api/take" && request.method === "POST") {

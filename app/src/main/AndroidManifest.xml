@@ -12,8 +12,8 @@
     <application
         android:allowBackup="false"
         android:usesCleartextTraffic="true"
-        android:label="LILI8K"
-        android:banner="@drawable/lili8k_tv_banner"
+        android:label="Zizo Cinéma"
+        android:banner="@drawable/zizo_tv_banner"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"

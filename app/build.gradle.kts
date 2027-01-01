@@ -6,10 +6,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val releaseStoreBase64 = providers.environmentVariable("LILI8K_KEYSTORE_BASE64").orNull
-val releaseStorePassword = providers.environmentVariable("LILI8K_KEYSTORE_PASSWORD").orNull
-val releaseKeyAlias = providers.environmentVariable("LILI8K_KEY_ALIAS").orNull
-val releaseKeyPassword = providers.environmentVariable("LILI8K_KEY_PASSWORD").orNull
+val releaseStoreBase64 = providers.environmentVariable("ZIZO_KEYSTORE_BASE64").orElse(providers.environmentVariable("LILI8K_KEYSTORE_BASE64")).orNull
+val releaseStorePassword = providers.environmentVariable("ZIZO_KEYSTORE_PASSWORD").orElse(providers.environmentVariable("LILI8K_KEYSTORE_PASSWORD")).orNull
+val releaseKeyAlias = providers.environmentVariable("ZIZO_KEY_ALIAS").orElse(providers.environmentVariable("LILI8K_KEY_ALIAS")).orNull
+val releaseKeyPassword = providers.environmentVariable("ZIZO_KEY_PASSWORD").orElse(providers.environmentVariable("LILI8K_KEY_PASSWORD")).orNull
 // Decode the optional release keystore defensively. A malformed or truncated
 // GitHub secret must not prevent unit tests or the debug APK from building.
 val decodedReleaseStore = releaseStoreBase64
@@ -22,7 +22,7 @@ val hasReleaseSigning = decodedReleaseStore != null &&
     !releaseKeyPassword.isNullOrBlank()
 
 val releaseKeystoreFile = if (hasReleaseSigning) {
-    rootProject.layout.buildDirectory.file("signing/lili8k-release.jks").get().asFile.apply {
+    rootProject.layout.buildDirectory.file("signing/zizo-cinema-release.jks").get().asFile.apply {
         parentFile.mkdirs()
         writeBytes(decodedReleaseStore!!)
     }
@@ -31,15 +31,15 @@ val releaseKeystoreFile = if (hasReleaseSigning) {
 }
 
 android {
-    namespace = "com.lili8k.app"
+    namespace = "com.zizocinema.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.lili8k.app"
+        applicationId = "com.zizocinema.app"
         minSdk = 23
         targetSdk = 35
-        versionCode = 26
-        versionName = "0.5.3"
+        versionCode = 1
+        versionName = "1.0.0"
     }
 
     signingConfigs {
