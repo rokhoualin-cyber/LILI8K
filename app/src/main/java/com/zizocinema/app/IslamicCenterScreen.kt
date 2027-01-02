@@ -168,7 +168,7 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
 
     ZizoBackdrop(
         drawableRes = R.drawable.img_islamic_backdrop,
-        imageAlpha = 0.78f,
+        imageAlpha = 0.48f,
         topTint = ZizoColors.IslamVoid,
         bottomTint = ZizoColors.IslamDeep
     ) {
@@ -182,21 +182,22 @@ fun IslamicCenterScreen(onBack: () -> Unit) {
             Modifier.fillMaxWidth().padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "‹ رجوع",
-                color = ZizoColors.IslamGoldSoft,
-                fontFamily = ZizoFonts.Display,
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-                modifier = Modifier.clickable { player.pause(); onBack() }.padding(8.dp)
-            )
+            ZizoBackPill(onClick = { player.pause(); onBack() }, label = "رجوع")
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    "ZIZO CINÉMA · SANCTUAIRE",
+                    color = ZizoColors.IslamGold.copy(alpha = 0.85f),
+                    fontFamily = ZizoFonts.Display,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.0.sp
+                )
                 Text(
                     "المركز الإسلامي",
                     color = ZizoColors.IslamGoldSoft,
                     fontFamily = ZizoFonts.Arabic,
-                    fontSize = 24.sp,
+                    fontSize = 26.sp,
                     fontWeight = FontWeight.Bold
                 )
             }

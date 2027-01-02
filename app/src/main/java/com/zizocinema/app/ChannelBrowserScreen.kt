@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.paint
 import coil.compose.rememberAsyncImagePainter
 import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -65,13 +66,13 @@ private fun sectionPhoto(section: String): String = when (section.uppercase()) {
 }
 
 private fun sectionBackground(section: String): List<Color> = when (section.uppercase()) {
-    "LIVE TV", "LIVE" -> listOf(Color(0xFF040C18), Color(0xFF0B2236), Color(0xFF040811))
-    "FILMS" -> listOf(Color(0xFF140B14), Color(0xFF281626), Color(0xFF040811))
-    "SERIES" -> listOf(Color(0xFF0B0C1C), Color(0xFF181A36), Color(0xFF040811))
-    "KIDS" -> listOf(Color(0xFF081918), Color(0xFF11322E), Color(0xFF040811))
-    "SPORT" -> listOf(Color(0xFF0A1910), Color(0xFF163221), Color(0xFF040811))
-    "REPLAY" -> listOf(Color(0xFF16120B), Color(0xFF2D2315), Color(0xFF040811))
-    else -> listOf(BrowserBg, ZizoColors.ObsidianElevated, BrowserBg)
+    "LIVE TV", "LIVE" -> listOf(Color(0xFF060B16), Color(0xFF0B1F36), Color(0xFF04070E))
+    "FILMS" -> listOf(Color(0xFF0E0A14), Color(0xFF231733), Color(0xFF04070E))
+    "SERIES" -> listOf(Color(0xFF080A1A), Color(0xFF151B3E), Color(0xFF04070E))
+    "KIDS" -> listOf(Color(0xFF061514), Color(0xFF0D2C2C), Color(0xFF04070E))
+    "SPORT" -> listOf(Color(0xFF07150E), Color(0xFF123024), Color(0xFF04070E))
+    "REPLAY" -> listOf(Color(0xFF100D09), Color(0xFF2A1F13), Color(0xFF04070E))
+    else -> listOf(BrowserBg, ZizoColors.ObsidianElevated, ZizoColors.ObsidianDeep)
 }
 
 @Composable
@@ -314,17 +315,17 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             .paint(
                 painter = androidx.compose.ui.res.painterResource(sectionWallpaper),
                 contentScale = ContentScale.Crop,
-                alpha = 0.62f
+                alpha = 0.34f
             )
             .background(
                 Brush.verticalGradient(
-                    0f to ZizoColors.Obsidian.copy(alpha = 0.62f),
-                    0.5f to ZizoColors.Obsidian.copy(alpha = 0.36f),
-                    1f to ZizoColors.Obsidian.copy(alpha = 0.88f)
+                    0f to ZizoColors.Obsidian.copy(alpha = 0.82f),
+                    0.42f to ZizoColors.Obsidian.copy(alpha = 0.58f),
+                    1f to ZizoColors.ObsidianDeep.copy(alpha = 0.94f)
                 )
             )
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(16.dp)
+            .padding(horizontal = 22.dp, vertical = 14.dp)
             .focusRequester(browserFocusRequester)
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -367,40 +368,51 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             .focusable()
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            Modifier.fillMaxWidth().padding(bottom = 10.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(42.dp).clip(CircleShape)
-                        .background(Color(0x553A5360))
-                        .border(1.dp, Color(0x6688BFB0), CircleShape)
-                        .clickable { onBack() },
-                    contentAlignment = androidx.compose.ui.Alignment.Center
-                ) { Text("‹", color = BrowserText, fontSize = 30.sp) }
-                Spacer(Modifier.width(12.dp))
+            ZizoBackPill(onClick = onBack)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (platformBrand != null) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(platformBrand, color = streamingBrandColor(platformBrand), fontSize = 25.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black, letterSpacing = 1.2.sp)
-                        Text("CONTENUS IDENTIFIÉS DANS VOTRE PLAYLIST", color = BrowserText.copy(alpha = .72f), fontSize = 9.sp, letterSpacing = 1.sp)
-                    }
+                    ZizoScreenTitle(
+                        eyebrow = "COLLECTION PLATEFORME",
+                        title = platformBrand,
+                        accent = streamingBrandColor(platformBrand),
+                        subtitle = "Contenus identifiés dans votre playlist"
+                    )
                 } else {
-                    Text(section.replace("_", " ").uppercase(), color = BrowserText, fontSize = 22.sp)
+                    ZizoScreenTitle(
+                        eyebrow = "ZIZO CINÉMA · BIBLIOTHÈQUE",
+                        title = section.replace("_", " "),
+                        subtitle = if (channels.isNotEmpty()) "${channels.size} éléments disponibles" else null,
+                        accent = when (section.uppercase()) {
+                            "LIVE TV", "LIVE" -> ZizoColors.EmeraldLive
+                            "SERIES" -> ZizoColors.VioletGlow
+                            "KIDS", "SPORT" -> ZizoColors.EmeraldLive
+                            else -> ZizoColors.ChampagneGold
+                        }
+                    )
                 }
             }
         }
         parentChannels?.let { previous ->
-            Text("← RETOUR AUX SÉRIES", color = BrowserAccent,
-                modifier = Modifier.clickable {
-                    channels = previous
-                    parentChannels = null
-                    selectedIndex = -1
-                    query = ""
-                    selectedGroup = null
-                    showFavorites = false
-                    status = "${channels.size} séries disponibles"
-                }.padding(vertical = 8.dp))
+            Box(Modifier.padding(bottom = 6.dp)) {
+                ZizoFilterPill(
+                    text = "← Retour aux séries",
+                    selected = false,
+                    accent = BrowserAccent,
+                    onClick = {
+                        channels = previous
+                        parentChannels = null
+                        selectedIndex = -1
+                        query = ""
+                        selectedGroup = null
+                        showFavorites = false
+                        status = "${channels.size} séries disponibles"
+                    }
+                )
+            }
         }
         if (channels.isEmpty() || status.contains("impossible", ignoreCase = true) ||
             status.contains("indisponible", ignoreCase = true) ||
@@ -536,65 +548,62 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-            FilterChip(selected = !showFavorites, onClick = { showFavorites = false }, shape = CircleShape, label = { Text("TOUS") })
-            FilterChip(selected = showFavorites, onClick = { showFavorites = true }, shape = CircleShape, label = { Text("FAVORIS") })
-            FilterChip(
+            ZizoFilterPill(text = "Tous", selected = !showFavorites, onClick = { showFavorites = false }, leadingDot = true)
+            ZizoFilterPill(text = "Favoris", selected = showFavorites, onClick = { showFavorites = true }, accent = ZizoColors.SapphireGlow, leadingDot = true)
+            ZizoFilterPill(
+                text = if (sortAlphabetically) "Tri A-Z" else "Ordre source",
                 selected = sortAlphabetically,
                 onClick = { sortAlphabetically = !sortAlphabetically },
-                shape = CircleShape,
-                label = { Text(if (sortAlphabetically) "TRI A-Z" else "ORDRE SOURCE") }
+                accent = ZizoColors.ElectricBlue
             )
         }
         if (savedBrowserSources.size > 1) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 item {
-                    FilterChip(selected = selectedSubscriptionKey == "ALL", onClick = { selectedSubscriptionKey = "ALL" },
-                        shape = CircleShape, label = { Text("TOUS LES ABONNEMENTS") })
+                    ZizoFilterPill(text = "Tous les abonnements", selected = selectedSubscriptionKey == "ALL", onClick = { selectedSubscriptionKey = "ALL" }, accent = ZizoColors.ElectricBlue, leadingDot = true)
                 }
                 items(savedBrowserSources) { source ->
                     val label = source.name.ifBlank { source.type + " · " + source.server.substringAfterLast('/').ifBlank { source.server } }
-                    FilterChip(selected = selectedSubscriptionKey == source.key, onClick = { selectedSubscriptionKey = source.key },
-                        shape = CircleShape, label = { Text(label, maxLines = 1) })
+                    ZizoFilterPill(text = label, selected = selectedSubscriptionKey == source.key, onClick = { selectedSubscriptionKey = source.key }, accent = ZizoColors.ElectricBlue)
                 }
             }
         }
         if (groups.isNotEmpty()) {
             androidx.compose.foundation.lazy.LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 6.dp)
+                modifier = Modifier.padding(top = 8.dp)
             ) {
                 item {
-                    FilterChip(
+                    ZizoFilterPill(
+                        text = "Toutes les catégories",
                         selected = selectedGroup == null,
-                        onClick = { selectedGroup = null },
-                        shape = CircleShape,
-                        label = { Text("TOUTES LES CATÉGORIES") }
+                        onClick = { selectedGroup = null }
                     )
                 }
                 items(groups) { group ->
-                    FilterChip(
+                    ZizoFilterPill(
+                        text = group,
                         selected = selectedGroup == group,
-                        onClick = { selectedGroup = if (selectedGroup == group) null else group },
-                        shape = CircleShape,
-                        label = { Text(group, maxLines = 1) }
+                        onClick = { selectedGroup = if (selectedGroup == group) null else group }
                     )
                 }
             }
         }
         OutlinedTextField(
             value = query, onValueChange = { query = it },
-            label = { Text("Rechercher") }, singleLine = true,
+            placeholder = { Text("Rechercher une chaîne, un film, une série…", color = BrowserText.copy(alpha = .5f), fontFamily = ZizoFonts.Body, fontSize = 13.sp) },
+            singleLine = true,
             shape = RoundedCornerShape(50),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = BrowserAccent,
-                unfocusedBorderColor = Color(0x557F8B9A),
-                focusedLabelColor = BrowserAccent,
-                unfocusedLabelColor = BrowserText.copy(alpha = .65f),
+                unfocusedBorderColor = ZizoColors.GlassSubtleBorder,
+                focusedContainerColor = ZizoColors.GlassSurface,
+                unfocusedContainerColor = ZizoColors.GlassSurface,
                 cursorColor = BrowserAccent,
                 focusedTextColor = BrowserText,
                 unfocusedTextColor = BrowserText
             ),
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
         )
         if (loading) {
             CircularProgressIndicator(color = BrowserAccent)
@@ -619,20 +628,24 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                 }
             }
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(9.dp),
+                contentPadding = PaddingValues(bottom = 24.dp)
+            ) {
                 items(visibleChannels) { channel ->
                     val isPosterSection = section.uppercase() in listOf("FILMS", "SERIES")
+                    val isSelected = channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl
                     Row(
                         Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
                             .background(
-                                if (channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl)
-                                    Color(0x334B8DFF) else Color.Transparent,
-                                CircleShape
+                                if (isSelected) ZizoColors.ChampagneGold.copy(alpha = 0.15f)
+                                else ZizoColors.GlassSurface.copy(alpha = 0.86f)
                             )
-                            .then(
-                                if (channel.streamUrl == visibleChannels.getOrNull(remoteSelectionIndex)?.streamUrl)
-                                    Modifier.border(1.dp, BrowserAccent.copy(alpha = .8f), CircleShape)
-                                else Modifier
+                            .border(
+                                1.dp,
+                                if (isSelected) BrowserAccent else ZizoColors.GlassSubtleBorder,
+                                RoundedCornerShape(18.dp)
                             )
                             .clickable {
                                 val index = channels.indexOf(channel)
@@ -767,55 +780,113 @@ fun ChannelBrowserScreen(section: String, onBack: () -> Unit, platformBrand: Str
                                     playSelectedStream(channel.streamUrl)
                                 }
                             }.padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
+                        val thumbModifier = if (isPosterSection) {
+                            Modifier.size(width = 80.dp, height = 112.dp).clip(RoundedCornerShape(14.dp))
+                        } else {
+                            Modifier.size(58.dp).clip(CircleShape)
+                        }
                         if (channel.logo.isNotBlank()) {
                             AsyncImage(
                                 model = channel.logo,
                                 contentDescription = channel.name,
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .then(
-                                        if (isPosterSection) Modifier.size(width = 72.dp, height = 104.dp)
-                                            .clip(RoundedCornerShape(14.dp))
-                                        else Modifier.size(62.dp).clip(CircleShape)
-                                    )
+                                modifier = thumbModifier
+                                    .background(ZizoColors.ObsidianElevated, if (isPosterSection) RoundedCornerShape(14.dp) else CircleShape)
+                                    .border(1.dp, ZizoColors.GlassSubtleBorder, if (isPosterSection) RoundedCornerShape(14.dp) else CircleShape)
                             )
                         } else {
                             Box(
-                                Modifier
-                                    .then(
-                                        if (isPosterSection) Modifier.size(width = 72.dp, height = 104.dp)
-                                            .clip(RoundedCornerShape(14.dp))
-                                        else Modifier.size(62.dp).clip(CircleShape)
-                                    )
-                                    .background(
-                                        Brush.radialGradient(listOf(Color(0xFF315A58), Color(0xFF111B2B))),
-                                        if (isPosterSection) RoundedCornerShape(14.dp) else CircleShape
+                                thumbModifier.background(
+                                    Brush.radialGradient(
+                                        listOf(
+                                            if (isPosterSection) ZizoColors.VioletGlow.copy(alpha = 0.5f) else ZizoColors.ChampagneGold.copy(alpha = 0.38f),
+                                            ZizoColors.ObsidianElevated
+                                        )
                                     ),
+                                    if (isPosterSection) RoundedCornerShape(14.dp) else CircleShape
+                                ),
                                 contentAlignment = androidx.compose.ui.Alignment.Center
                             ) {
-                                Text("▶", color = BrowserAccent, fontSize = 16.sp)
+                                Text(
+                                    if (isPosterSection) "▶" else channel.name.trim().take(2).uppercase().ifBlank { "TV" },
+                                    color = ZizoColors.IvoryText,
+                                    fontFamily = ZizoFonts.Display,
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = if (isPosterSection) 16.sp else 15.sp
+                                )
                             }
                         }
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(channel.name, color = BrowserText, fontSize = 14.sp, maxLines = 1)
-                            if (!isPosterSection && channel.group.isNotBlank()) Text(channel.group, color = BrowserText.copy(alpha = .58f), fontSize = 10.sp, maxLines = 1)
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            val key = favoriteKey(channel.streamUrl)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
-                                if (favorites.contains(key)) "★" else "☆",
-                                color = BrowserAccent,
-                                modifier = Modifier.clickable {
-                                    favorites = if (favorites.contains(key)) favorites - key
-                                    else favorites + key
-                                    saveFavoriteUrls(context, favorites)
-                                }
+                                channel.name,
+                                color = ZizoColors.IvoryText,
+                                fontFamily = ZizoFonts.Display,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                maxLines = if (isPosterSection) 2 else 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
-                            Text("▶", color = BrowserAccent)
+                            val meta = when {
+                                channel.group.isNotBlank() -> channel.group
+                                section.uppercase() in listOf("LIVE TV", "LIVE") -> "Chaîne en direct"
+                                else -> "Prêt à regarder"
+                            }
+                            Text(
+                                meta,
+                                color = if (isSelected) BrowserAccent else ZizoColors.MutedSlate,
+                                fontFamily = ZizoFonts.Body,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                            if (isSelected) {
+                                Text(
+                                    "SÉLECTIONNÉ · APPUYEZ POUR LIRE",
+                                    color = BrowserAccent,
+                                    fontFamily = ZizoFonts.Display,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.2.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            val key = favoriteKey(channel.streamUrl)
+                            val isFavorite = favorites.contains(key)
+                            Box(
+                                Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isFavorite) BrowserAccent.copy(alpha = 0.22f) else ZizoColors.ObsidianElevated)
+                                    .border(1.dp, if (isFavorite) BrowserAccent.copy(alpha = 0.7f) else ZizoColors.GlassSubtleBorder, CircleShape)
+                                    .clickable {
+                                        favorites = if (isFavorite) favorites - key else favorites + key
+                                        saveFavoriteUrls(context, favorites)
+                                    },
+                                contentAlignment = androidx.compose.ui.Alignment.Center
+                            ) {
+                                Text(
+                                    if (isFavorite) "★" else "☆",
+                                    color = if (isFavorite) BrowserAccent else ZizoColors.SilverText,
+                                    fontSize = 16.sp
+                                )
+                            }
+                            Box(
+                                Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(BrowserAccent.copy(alpha = if (isSelected) 1f else 0.18f)),
+                                contentAlignment = androidx.compose.ui.Alignment.Center
+                            ) {
+                                Text("▶", color = if (isSelected) ZizoColors.Obsidian else BrowserAccent, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                            }
                         }
                     }
                 }

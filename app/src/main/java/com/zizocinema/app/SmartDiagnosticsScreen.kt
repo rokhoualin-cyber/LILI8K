@@ -37,17 +37,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val DiagBgTop = Color(0xFF38142B)
-private val DiagBgBottom = Color(0xFF39142B)
-private val DiagCyan = Color(0xFF51D0B2)
-private val DiagViolet = Color(0xFFECACC4)
-private val DiagText = Color(0xFFE2C1D4)
-private val DiagMuted = Color(0xFFC5A8B7)
-private val DiagCard = Color(0xCC39142B)
-private val DiagOk = Color(0xFF5BCAAC)
-private val DiagSlow = Color(0xFFE1A15B)
-private val DiagFail = Color(0xFFEF8391)
-private val DiagUnknown = Color(0xFFB590A3)
+private val DiagBgTop = ZizoColors.ObsidianDeep
+private val DiagBgBottom = ZizoColors.Obsidian
+private val DiagCyan = ZizoColors.ChampagneGold
+private val DiagViolet = ZizoColors.ElectricBlue
+private val DiagText = ZizoColors.IvoryText
+private val DiagMuted = ZizoColors.MutedSlate
+private val DiagCard = ZizoColors.GlassSurface
+private val DiagOk = ZizoColors.EmeraldLive
+private val DiagSlow = ZizoColors.ChampagneGold
+private val DiagFail = ZizoColors.CrimsonError
+private val DiagUnknown = ZizoColors.MutedSlate
 
 private fun statusColor(health: ChannelHealth): Color = when (health) {
     ChannelHealth.WORKING -> DiagOk
@@ -97,17 +97,20 @@ fun SmartDiagnosticsScreen(onBack: () -> Unit) {
         if (filter == null) reports else reports.filter { it.health == filter }
     }
 
+    ZizoBackdrop(drawableRes = R.drawable.img_bg_3d_sapphire, imageAlpha = 0.38f) {
     Column(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(DiagBgTop, DiagBgBottom)))
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+        Modifier.fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            TextButtonDiag("‹ " + "Retour", onClick = onBack)
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text("DIAGNOSTIC INTELLIGENT", color = DiagCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Text("Abonnements & chaînes IPTV", color = DiagText, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-            }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            ZizoBackPill(onClick = onBack)
+            ZizoScreenTitle(
+                eyebrow = "DIAGNOSTIC INTELLIGENT",
+                title = "Abonnements & chaînes IPTV",
+                accent = DiagCyan,
+                modifier = Modifier.weight(1f)
+            )
         }
         Spacer(Modifier.height(8.dp))
         if (sources.isEmpty()) {
@@ -190,7 +193,7 @@ fun SmartDiagnosticsScreen(onBack: () -> Unit) {
                     },
                     enabled = !busy && selected != null,
                     modifier = Modifier.fillMaxWidth().height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = DiagCyan, contentColor = Color(0xFF1E0915)),
+                    colors = ButtonDefaults.buttonColors(containerColor = DiagCyan, contentColor = Color(0xFF070B14)),
                     shape = RoundedCornerShape(16.dp)
                 ) { Text(if (busy) "ANALYSE EN COURS…" else "TESTER L'ABONNEMENT ET TOUTES SES CHAÎNES", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp) }
             }
@@ -245,7 +248,7 @@ fun SmartDiagnosticsScreen(onBack: () -> Unit) {
                                 val active = filter == option
                                 Text(
                                     label,
-                                    color = if (active) Color(0xFF1E0915) else DiagText,
+                                    color = if (active) Color(0xFF070B14) else DiagText,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.background(
@@ -275,7 +278,7 @@ fun SmartDiagnosticsScreen(onBack: () -> Unit) {
                                 !report.resolvedUrl.isNullOrBlank()) {
                                 Text(
                                     "▶ LIRE",
-                                    color = Color(0xFF1E0915),
+                                    color = Color(0xFF070B14),
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     modifier = Modifier.padding(top = 8.dp)
@@ -290,6 +293,7 @@ fun SmartDiagnosticsScreen(onBack: () -> Unit) {
             }
             item { Spacer(Modifier.height(20.dp)) }
         }
+    }
     }
     playbackReport?.let { report ->
         val streamUrl = report.resolvedUrl
@@ -346,7 +350,7 @@ private fun SmartChannelPlayerDialog(title: String, streamUrl: String, onDismiss
                 modifier = Modifier.fillMaxSize()
             )
             Row(
-                Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0x9911060C)).padding(12.dp),
+                Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0xD9070B14)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(title, color = DiagText, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -354,7 +358,7 @@ private fun SmartChannelPlayerDialog(title: String, streamUrl: String, onDismiss
             }
             if (error.isNotBlank()) {
                 Column(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xCC11060C)).padding(16.dp),
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xE6070B14)).padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(error, color = DiagFail, fontSize = 12.sp)
@@ -365,7 +369,7 @@ private fun SmartChannelPlayerDialog(title: String, streamUrl: String, onDismiss
                     Button(
                         onClick = { attempt++ },
                         modifier = Modifier.padding(top = 8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = DiagCyan, contentColor = Color(0xFF1E0915)),
+                        colors = ButtonDefaults.buttonColors(containerColor = DiagCyan, contentColor = Color(0xFF070B14)),
                         shape = RoundedCornerShape(14.dp)
                     ) { Text("RÉESSAYER", fontWeight = FontWeight.Bold, fontSize = 11.sp) }
                 }

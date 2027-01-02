@@ -278,7 +278,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         mutableIntStateOf(context.getSharedPreferences("zizo_playback_history", Context.MODE_PRIVATE)
             .all.keys.count { it.startsWith("position_") })
     }
-    val homeBackgroundImages = remember { zizoHomeBackgroundImages() }
+    val homeBackgroundImages = remember { ZizoWallpapers.gallery }
     var selectedBackground by remember { mutableIntStateOf(context.getSharedPreferences("zizo_appearance", Context.MODE_PRIVATE).getInt("background_index", 0).coerceIn(0, (homeBackgroundImages.size - 1).coerceAtLeast(0))) }
     var language by remember { mutableStateOf(context.getSharedPreferences("zizo_ui", Context.MODE_PRIVATE).getString("language", "fr").orEmpty()) }
     var playbackSpeed by remember { mutableFloatStateOf(context.getSharedPreferences("zizo_player", Context.MODE_PRIVATE).getFloat("speed", 1f).coerceIn(0.5f, 2f)) }
@@ -503,20 +503,18 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             ) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     ZizoBrandEmblem(size = 44.dp, ringWidth = 1.5.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("Zizo Cinéma  •  ESPACE PREMIUM", color = SettingsGold, fontFamily = ZizoFonts.Display, fontSize = 9.sp, letterSpacing = 2.2.sp)
-                        Text("PARAMÈTRES", color = ZizoColors.ChampagneBright, fontFamily = ZizoFonts.Display, fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black, letterSpacing = 1.2.sp)
-                        Text("Personnalisez votre expérience", color = ZizoColors.MutedSlate, fontSize = 11.sp)
-                    }
-                    TextButton(onClick = onBack) {
-                        Text("‹ RETOUR", color = SettingsGold, fontFamily = ZizoFonts.Display, fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                    }
+                    ZizoScreenTitle(
+                        eyebrow = "Zizo Cinéma · Espace premium",
+                        title = settingsCopy(language, "PARAMÈTRES"),
+                        subtitle = settingsCopy(language, "Personnalisez votre expérience"),
+                        modifier = Modifier.weight(1f)
+                    )
+                    ZizoBackPill(onClick = onBack)
                 }
-                Text("Choisissez une rubrique pour accéder directement à ses réglages.", color = ZizoColors.SilverText.copy(alpha = .75f), fontSize = 11.sp)
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ZizoColors.GlassSurface).border(1.dp, ZizoColors.GlassBorder, RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     settingsTabs.forEach { (key, frenchLabel) ->
                         var tabFocused by remember(key) { mutableStateOf(false) }
@@ -581,7 +579,7 @@ fun SubscriptionScreen(onBack: () -> Unit) {
             listOf("M3U", "M3U8", "XTREAM", "STALKER").forEach { option ->
                 Surface(color = if (type == option) SettingsRoyalBlue else Color(0xFF1B2638),
                     shape = RoundedCornerShape(20.dp), modifier = Modifier.clickable { type = option }) {
-                    Text(option, color = if (type == option) Color(0xFFFFFFFF) else SettingsWhite, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp), fontSize = 12.sp)
+                    Text(option, color = if (type == option) ZizoColors.Obsidian else SettingsWhite, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp), fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 }
             }
         }
@@ -697,11 +695,18 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         }
         if (message.isNotBlank()) Text(message, color = if (message.startsWith("Échec")) Color(0xFFFF8A8A) else SettingsBlue, fontSize = 12.sp)
         importSummary?.let { result ->
-            Column(Modifier.fillMaxWidth().background(Color(0xFFFFFFFF), RoundedCornerShape(10.dp)).padding(12.dp)) {
-                Text(settingsCopy(language, "PLAYLIST ANALYSÉE"), color = SettingsWhite, fontSize = 13.sp)
-                Text("${result.channels.size} flux au total", color = SettingsBlue, fontSize = 12.sp)
-                Text("Live : ${result.liveCount}  •  Films : ${result.movieCount}  •  Séries : ${result.seriesCount}", color = SettingsWhite, fontSize = 11.sp)
-                Text(settingsCopy(language, "Les catégories sont estimées à partir des noms et groupes M3U."), color = SettingsWhite.copy(alpha = .55f), fontSize = 10.sp)
+            Column(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(ZizoColors.GlassSurface.copy(alpha = 0.94f))
+                    .border(1.dp, ZizoColors.ChampagneGold.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(settingsCopy(language, "PLAYLIST ANALYSÉE"), color = ZizoColors.ChampagneGold, fontFamily = ZizoFonts.Display, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.0.sp)
+                Text("${result.channels.size} flux au total", color = SettingsWhite, fontFamily = ZizoFonts.Display, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 15.sp)
+                Text("Live : ${result.liveCount}  •  Films : ${result.movieCount}  •  Séries : ${result.seriesCount}", color = ZizoColors.EmeraldLive, fontSize = 11.sp)
+                Text(settingsCopy(language, "Les catégories sont estimées à partir des noms et groupes M3U."), color = SettingsWhite.copy(alpha = .6f), fontSize = 10.sp)
             }
         }
                     }
@@ -713,33 +718,40 @@ fun SubscriptionScreen(onBack: () -> Unit) {
         Text(settingsCopy(language, "Choisissez l'ambiance de départ. Le fond continue de changer automatiquement chaque minute."), color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
             items(homeBackgroundImages.indices.toList()) { index ->
+                val isSelectedWallpaper = selectedBackground == index
                 Column(
-                    Modifier.width(116.dp).clickable {
+                    Modifier.width(124.dp).clickable {
                         selectedBackground = index
                         context.getSharedPreferences("zizo_appearance", Context.MODE_PRIVATE)
                             .edit().putInt("background_index", index).apply()
                     },
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     AsyncImage(
                         model = homeBackgroundImages[index],
                         contentDescription = "Fond cinéma ${index + 1}",
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxWidth().height(64.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                        modifier = Modifier.fillMaxWidth().height(70.dp)
+                            .clip(RoundedCornerShape(14.dp))
                             .border(
-                                if (selectedBackground == index) 2.dp else 1.dp,
-                                if (selectedBackground == index) SettingsBlue else Color(0xFF42516A),
-                                RoundedCornerShape(8.dp)
+                                if (isSelectedWallpaper) 2.dp else 1.dp,
+                                if (isSelectedWallpaper) SettingsBlue else ZizoColors.GlassSubtleBorder,
+                                RoundedCornerShape(14.dp)
                             )
                     )
-                    Text("CINÉMA ${index + 1}", color = SettingsWhite, fontSize = 9.sp)
-                    if (selectedBackground == index) Text(settingsCopy(language, "SÉLECTIONNÉ"), color = SettingsBlue, fontSize = 8.sp)
+                    Text(
+                        "AMBIANCE ${index + 1}",
+                        color = if (isSelectedWallpaper) ZizoColors.IvoryText else ZizoColors.MutedSlate,
+                        fontFamily = ZizoFonts.Display,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        letterSpacing = 1.0.sp,
+                        fontSize = 9.sp
+                    )
+                    if (isSelectedWallpaper) Text(settingsCopy(language, "SÉLECTIONNÉ"), color = SettingsBlue, fontSize = 8.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 }
             }
         }
-        HorizontalDivider(color = Color(0xFF42516A))
-        HorizontalDivider(color = Color(0xFF42516A))
+        HorizontalDivider(color = ZizoColors.GlassSubtleBorder)
         SettingsSectionHeader(settingsCopy(language, "LANGUE ET AFFICHAGE"), SettingsGold)
         Text(settingsCopy(language, "Langue préférée"), color = SettingsWhite.copy(alpha = .7f), fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -996,19 +1008,36 @@ fun SubscriptionScreen(onBack: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingsSectionHeader("MES ABONNEMENTS (${subscriptions.size})", SettingsRoyalBlue)
         if (subscriptionStorageWarning.isNotBlank()) {
-            Text(settingsCopy(language, subscriptionStorageWarning), color = Color(0xFFC83D52), fontSize = 11.sp,
-                modifier = Modifier.fillMaxWidth().background(Color(0xFFFFF1F1), RoundedCornerShape(8.dp)).padding(10.dp))
+            Text(settingsCopy(language, subscriptionStorageWarning), color = ZizoColors.CrimsonError, fontSize = 11.sp,
+                modifier = Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(ZizoColors.CrimsonError.copy(alpha = 0.14f))
+                    .border(1.dp, ZizoColors.CrimsonError.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                    .padding(10.dp))
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (subscriptions.isEmpty()) {
-                Column(Modifier.fillMaxWidth().background(Color(0xFFFFFFFF), RoundedCornerShape(10.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(settingsCopy(language, "AUCUN ABONNEMENT ENREGISTRÉ"), color = SettingsWhite, fontSize = 13.sp)
+                Column(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(ZizoColors.GlassSurface)
+                        .border(1.dp, ZizoColors.GlassSubtleBorder, RoundedCornerShape(16.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(settingsCopy(language, "AUCUN ABONNEMENT ENREGISTRÉ"), color = SettingsWhite, fontFamily = ZizoFonts.Display, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 13.sp)
                     Text("Ajoutez une source M3U, Xtream ou Stalker avec le formulaire ci-dessus. Elle apparaîtra ici après son enregistrement.", color = SettingsWhite.copy(alpha = .65f), fontSize = 11.sp)
                 }
             }
             subscriptions.forEach { item ->
-                Row(Modifier.fillMaxWidth().background(Color(0xFFFFFFFF), RoundedCornerShape(10.dp)).padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(ZizoColors.GlassSurface)
+                        .border(1.dp, ZizoColors.GlassSubtleBorder, RoundedCornerShape(16.dp))
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                     Column(Modifier.weight(1f)) {
                         Text(item.name, color = SettingsWhite, fontSize = 14.sp)
                         Text(item.type + " • " + item.server, color = SettingsWhite.copy(alpha = .65f), fontSize = 10.sp, maxLines = 1)

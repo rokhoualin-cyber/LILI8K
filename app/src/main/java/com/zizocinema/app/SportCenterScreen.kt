@@ -1,5 +1,9 @@
 package com.zizocinema.app
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -110,40 +114,46 @@ fun SportCenterScreen(onBack:()->Unit, onOpenSportDocs:()->Unit = {}) {
     }
     LaunchedEffect(league,tab){refresh()}
     LaunchedEffect(league,tab){while(true){delay(300000);refresh()}}
-    ZizoBackdrop(drawableRes = R.drawable.img_bg_3d_emerald, imageAlpha = 0.68f) {
+    ZizoBackdrop(drawableRes = R.drawable.img_bg_3d_emerald, imageAlpha = 0.46f) {
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(22.dp)) {
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            Text("‹ RETOUR",color=SportAccent,fontFamily=ZizoFonts.Display,fontSize=12.sp,fontWeight=FontWeight.Bold,modifier=Modifier.clickable{onBack()}.padding(8.dp))
-            Spacer(Modifier.width(12.dp))
-            ZizoBrandEmblem(size=32.dp,ringWidth=1.dp)
-            Spacer(Modifier.width(10.dp))
-            Text("CENTRE SPORTIF",color=SportText,fontFamily=ZizoFonts.Display,fontSize=19.sp,fontWeight=FontWeight.Black,letterSpacing=1.sp)
-            Spacer(Modifier.weight(1f))
-            Text("DOC. SPORT",color=SportAccent,fontFamily=ZizoFonts.Display,fontSize=9.sp,fontWeight=FontWeight.Bold,
-                modifier=Modifier.clickable{onOpenSportDocs()}.padding(7.dp))
-            Text("↻",color=SportAccent,fontSize=24.sp,modifier=Modifier.clickable{refresh()}.padding(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ZizoBackPill(onClick = onBack)
+            ZizoBrandEmblem(size = 36.dp, ringWidth = 1.2.dp)
+            ZizoScreenTitle(
+                eyebrow = "ZIZO CINÉMA · SPORT",
+                title = "Centre Sportif",
+                subtitle = "Scores, calendrier et actualités du football",
+                accent = SportAccent,
+                modifier = Modifier.weight(1f)
+            )
+            Text("DOC. SPORT", color = SportAccent, fontFamily = ZizoFonts.Display, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(ZizoColors.GlassSurface).border(1.dp, ZizoColors.GlassSubtleBorder, RoundedCornerShape(50)).clickable { onOpenSportDocs() }.padding(horizontal = 11.dp, vertical = 8.dp))
+            Text("↻", color = SportAccent, fontSize = 24.sp, modifier = Modifier.clip(CircleShape).background(ZizoColors.GlassSurface).clickable { refresh() }.padding(horizontal = 10.dp, vertical = 4.dp))
         }
-        Text("Scores, calendrier et actualités du football",color=ZizoColors.MutedSlate,fontSize=12.sp)
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            listOf("MATCHS","ACTUALITÉS").forEach { v ->
-                val active=tab==v
-                Box(Modifier.clip(RoundedCornerShape(18.dp)).background(if(active)SportAccent.copy(alpha=.18f) else Color.White.copy(alpha=.05f))
-                    .border(1.dp,if(active)SportAccent else Color.White.copy(alpha=.15f),RoundedCornerShape(18.dp))
-                    .clickable{tab=v}.padding(horizontal=15.dp,vertical=9.dp)) {
-                    Text(v,color=if(active)SportAccent else SportText,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("MATCHS", "ACTUALITÉS").forEach { v ->
+                ZizoFilterPill(
+                    text = v,
+                    selected = tab == v,
+                    accent = SportAccent,
+                    leadingDot = tab == v,
+                    onClick = { tab = v }
+                )
             }
         }
         Spacer(Modifier.height(9.dp))
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-            leagues.forEach { (id,name) ->
-                val active=league==id
-                Box(Modifier.clip(RoundedCornerShape(12.dp)).background(if(active)SportAccent.copy(alpha=.15f) else Color.White.copy(alpha=.04f))
-                    .border(1.dp,if(active)SportAccent else Color.White.copy(alpha=.12f),RoundedCornerShape(12.dp))
-                    .clickable{league=id}.padding(horizontal=8.dp,vertical=8.dp)) {
-                    Text(name,color=if(active)SportAccent else SportText.copy(alpha=.8f),fontSize=8.sp,fontWeight=FontWeight.Bold)
-                }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            leagues.forEach { (id, name) ->
+                ZizoFilterPill(
+                    text = name,
+                    selected = league == id,
+                    accent = SportAccent,
+                    onClick = { league = id }
+                )
             }
         }
         Text(if(updated.isBlank())"Données ESPN" else "Mis à jour à $updated · Actualisation automatique toutes les 5 min",color=SportText.copy(alpha=.5f),fontSize=9.sp)

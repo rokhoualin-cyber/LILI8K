@@ -86,6 +86,9 @@ private val SoftWhite = ZizoColors.IvoryText
 
 private data class ZizoUpdateInfo(val version: String, val downloadUrl: String)
 
+internal const val ZIZO_UPDATE_API_URL =
+    "https://api.github.com/repos/rokhoualin-cyber/LILI8K/releases/latest"
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -139,27 +142,12 @@ private fun ZizoHome() {
         updateInfo = withContext(Dispatchers.IO) { fetchLatestZizoUpdate(BuildConfig.VERSION_NAME) }
     }
 
-    var backgroundImages by remember { mutableStateOf<List<String>>(emptyList()) }
     var wallpaperIndex by remember {
         mutableIntStateOf(appearancePrefs.getInt("background_index", 0))
     }
     val backgrounds = remember { zizoBackgroundPalettes() }
     val localWallpapers = ZizoWallpapers.gallery
 
-    LaunchedEffect(Unit) {
-        backgroundImages = withContext(Dispatchers.IO) {
-            val subscribedArtwork = runCatching {
-                (loadHomeCatalog(context, "FILMS") + loadHomeCatalog(context, "SERIES"))
-                    .mapNotNull { channel -> channel.logo.takeIf { it.startsWith("http", ignoreCase = true) } }
-            }.getOrDefault(emptyList())
-            val seriesArtwork = runCatching {
-                loadWorldEpisodes().mapNotNull { it.imageUrl }
-            }.getOrDefault(emptyList())
-            (subscribedArtwork + seriesArtwork)
-                .filter { it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true) }
-                .distinct()
-        }
-    }
     LaunchedEffect(Unit) {
         delay(3800)
         intro = false
@@ -251,15 +239,27 @@ private fun ZizoHome() {
                     modifier = Modifier.fillMaxSize().alpha(0.88f)
                 )
             }
-            // Subtle subscribed artwork whisper overlay if available
-            backgroundImages.getOrNull(wallpaperIndex.mod(backgroundImages.size.coerceAtLeast(1)))?.let { artworkUrl ->
-                AsyncImage(
-                    model = artworkUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().alpha(0.18f)
+            // Streaming-grade scrim: keeps wallpapers atmospheric while text and rows stay crisp.
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0f to ZizoColors.Obsidian.copy(alpha = 0.84f),
+                        0.24f to ZizoColors.Obsidian.copy(alpha = 0.46f),
+                        0.62f to ZizoColors.Obsidian.copy(alpha = 0.58f),
+                        1f to ZizoColors.ObsidianDeep.copy(alpha = 0.96f)
+                    )
                 )
-            }
+            )
+            // Soft amber glow anchor in the top-right corner.
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0f to ZizoColors.ChampagneGold.copy(alpha = 0.10f),
+                        0.22f to Color.Transparent,
+                        1f to Color.Transparent
+                    )
+                )
+            )
 
             if (intro) {
                 IntroCinemaScreen()
@@ -323,55 +323,67 @@ private fun ZizoHome() {
 }
 
 /**
- * Frameless minimalist floating nav item — zero heavy boxes or harsh borders.
+ * Streaming-style top navigation pill. Active and focused states are unmistakable and
+ * remain readable from a TV viewing distance.
  */
 @Composable
 private fun ZizoTopNavItem(
     icon: ImageVector,
     label: String,
     section: String,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
     onSelectSection: (String) -> Unit
 ) {
     var focused by remember(section) { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        targetValue = if (focused) 1.08f else 1f,
+        targetValue = if (focused) 1.06f else 1f,
         animationSpec = spring(),
         label = "nav-scale"
     )
-    Column(
+    Row(
         modifier = Modifier
+            .then(modifier)
             .minimumInteractiveComponentSize()
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (focused) ZizoColors.ChampagneGold.copy(alpha = 0.16f) else Color.Transparent)
+            .clip(RoundedCornerShape(50))
+            .background(
+                when {
+                    focused -> ZizoColors.ChampagneGold.copy(alpha = 0.24f)
+                    active -> ZizoColors.ChampagneGold.copy(alpha = 0.16f)
+                    else -> Color.Transparent
+                }
+            )
+            .border(
+                1.dp,
+                when {
+                    focused -> ZizoColors.ChampagneGold
+                    active -> ZizoColors.ChampagneGold.copy(alpha = 0.55f)
+                    else -> Color.Transparent
+                },
+                RoundedCornerShape(50)
+            )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
             .clickable { onSelectSection(section) }
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+            .padding(horizontal = 13.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         Icon(
             icon,
             contentDescription = label,
-            tint = if (focused) ZizoColors.ChampagneBright else SoftWhite.copy(alpha = 0.86f),
-            modifier = Modifier.size(19.dp)
+            tint = if (focused || active) ZizoColors.ChampagneGold else ZizoColors.SilverText.copy(alpha = 0.88f),
+            modifier = Modifier.size(17.dp)
         )
         Text(
             label,
-            color = if (focused) ZizoColors.ChampagneBright else SoftWhite.copy(alpha = 0.78f),
+            color = if (focused || active) ZizoColors.IvoryText else ZizoColors.SilverText.copy(alpha = 0.88f),
             fontFamily = ZizoFonts.Display,
-            fontSize = 8.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.8.sp,
+            fontSize = 11.sp,
+            fontWeight = if (focused || active) FontWeight.Bold else FontWeight.SemiBold,
+            letterSpacing = 1.0.sp,
             maxLines = 1
-        )
-        Box(
-            Modifier
-                .width(if (focused) 18.dp else 0.dp)
-                .height(1.5.dp)
-                .clip(RoundedCornerShape(50))
-                .background(ZizoColors.ChampagneGold)
         )
     }
 }
@@ -409,288 +421,306 @@ private fun ZizoCinemaHome(
         "SETTINGS" to "Réglages"
     )
     Box(Modifier.fillMaxSize()) {
-        // Ultra-subtle atmospheric vignette so 4K 3D wallpapers breathe fully
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to ZizoColors.Obsidian.copy(alpha = 0.62f),
-                    0.35f to Color.Transparent,
-                    0.65f to ZizoColors.Obsidian.copy(alpha = 0.25f),
-                    1f to ZizoColors.Obsidian.copy(alpha = 0.88f)
-                )
-            )
-        )
-
         Column(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 24.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
-            // Minimalist Floating Top Header — Zero Cluttered Boxes
+            // ── Top bar ─────────────────────────────────────────────────────
             Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 26.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                ZizoBrandEmblem(size = 44.dp, ringWidth = 1.5.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(verticalArrangement = Arrangement.Center) {
-                    Text(
-                        "Zizo Cinéma",
-                        color = ZizoColors.ChampagneBright,
-                        fontFamily = ZizoFonts.Display,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 2.2.sp,
-                        maxLines = 1
-                    )
-                    Text(
-                        "L'ART DU CINÉMA",
-                        color = ZizoColors.ChampagneGold.copy(alpha = 0.85f),
-                        fontFamily = ZizoFonts.Body,
-                        fontSize = 8.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 3.4.sp,
-                        maxLines = 1
-                    )
-                }
-
-                Spacer(Modifier.weight(1f))
-
                 Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    ZizoTopNavItem(Icons.Filled.LiveTv, "LIVE", "LIVE TV", onSelectSection)
-                    ZizoTopNavItem(Icons.Filled.Movie, "FILMS", "FILMS", onSelectSection)
-                    ZizoTopNavItem(Icons.Filled.Tv, "SÉRIES", "SERIES", onSelectSection)
-                    ZizoTopNavItem(Icons.Filled.ChildCare, "KIDS", "KIDS", onSelectSection)
-                    ZizoTopNavItem(Icons.Filled.SportsSoccer, "SPORT", "SPORT", onSelectSection)
-                    ZizoTopNavItem(Icons.Filled.MovieFilter, "WORLD", "WORLD", onSelectSection)
-                    ZizoTopNavItem(Icons.Filled.MenuBook, "ISLAMIC", "ISLAM", onSelectSection)
+                    ZizoBrandEmblem(size = 38.dp, ringWidth = 1.2.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(
+                            "ZIZO",
+                            color = ZizoColors.IvoryText,
+                            fontFamily = ZizoFonts.Display,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 3.2.sp,
+                            maxLines = 1
+                        )
+                        Text(
+                            "CINÉMA",
+                            color = ZizoColors.ChampagneGold,
+                            fontFamily = ZizoFonts.Display,
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 4.0.sp,
+                            maxLines = 1
+                        )
+                    }
                 }
 
-                Spacer(Modifier.width(8.dp))
-
-                Icon(
-                    Icons.Filled.Wifi,
-                    contentDescription = "Wi-Fi",
-                    tint = if (networkConnected) ZizoColors.EmeraldLive else Silver.copy(alpha = 0.45f),
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    currentTime,
-                    color = SoftWhite.copy(alpha = 0.88f),
-                    fontFamily = ZizoFonts.Display,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = 0.6.sp
-                )
                 Spacer(Modifier.width(4.dp))
 
-                // One-tap 4K 3D wallpaper switcher
-                Box(
+                Row(
                     Modifier
-                        .minimumInteractiveComponentSize()
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .testTag("home_wallpaper_button")
-                        .clickable { onNextWallpaper() },
-                    contentAlignment = Alignment.Center
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Icon(
-                        Icons.Filled.AutoAwesome,
-                        contentDescription = "Changer le fond 3D",
-                        tint = ZizoColors.ChampagneGold,
-                        modifier = Modifier.size(19.dp)
-                    )
+                    ZizoTopNavItem(Icons.Filled.LiveTv, "LIVE", "LIVE TV", onSelectSection = onSelectSection)
+                    ZizoTopNavItem(Icons.Filled.Movie, "FILMS", "FILMS", onSelectSection = onSelectSection)
+                    ZizoTopNavItem(Icons.Filled.Tv, "SÉRIES", "SERIES", onSelectSection = onSelectSection)
+                    ZizoTopNavItem(Icons.Filled.ChildCare, "KIDS", "KIDS", onSelectSection = onSelectSection)
+                    ZizoTopNavItem(Icons.Filled.SportsSoccer, "SPORT", "SPORT", onSelectSection = onSelectSection)
+                    ZizoTopNavItem(Icons.Filled.MovieFilter, "MONDE", "WORLD", onSelectSection = onSelectSection)
+                    ZizoTopNavItem(Icons.Filled.MenuBook, "ISLAM", "ISLAM", onSelectSection = onSelectSection)
+                    ZizoTopNavItem(Icons.Filled.Menu, "PLUS", "MORE", modifier = Modifier.testTag("home_menu_button"), onSelectSection = { showSections = true })
                 }
-                Box(
-                    Modifier
-                        .minimumInteractiveComponentSize()
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .testTag("home_menu_button")
-                        .clickable { showSections = !showSections },
-                    contentAlignment = Alignment.Center
+
+                // Compact status + quick actions
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        Icons.Filled.Menu,
-                        contentDescription = "Rubriques",
-                        tint = SoftWhite,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
-                Box(
-                    Modifier
-                        .minimumInteractiveComponentSize()
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .testTag("home_settings_button")
-                        .clickable { onSelectSection("SETTINGS") },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Filled.Settings,
-                        contentDescription = "Réglages",
-                        tint = SoftWhite.copy(alpha = 0.90f),
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(ZizoColors.GlassSurface)
+                            .border(1.dp, ZizoColors.GlassSubtleBorder, RoundedCornerShape(50))
+                            .padding(horizontal = 11.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Box(
+                            Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(if (networkConnected) ZizoColors.EmeraldLive else ZizoColors.CrimsonError)
+                        )
+                        Text(
+                            currentTime,
+                            color = ZizoColors.IvoryText,
+                            fontFamily = ZizoFonts.Display,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(ZizoColors.GlassSurface)
+                            .border(1.dp, ZizoColors.GlassSubtleBorder, CircleShape)
+                            .testTag("home_wallpaper_button")
+                            .clickable { onNextWallpaper() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Filled.AutoAwesome,
+                            contentDescription = "Changer le fond",
+                            tint = ZizoColors.ChampagneGold,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(ZizoColors.GlassSurface)
+                            .border(1.dp, ZizoColors.GlassSubtleBorder, CircleShape)
+                            .testTag("home_settings_button")
+                            .clickable { onSelectSection("SETTINGS") },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Filled.Settings,
+                            contentDescription = "Réglages",
+                            tint = ZizoColors.IvoryText.copy(alpha = 0.92f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
 
-            // Spacious Minimalist Body — Lets the 4K 3D Art Shine
+            // ── Scrollable streaming catalog ─────────────────────────────────
             Column(
                 Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(26.dp)
             ) {
-                Spacer(Modifier.height(2.dp))
+                // Hero spotlight
+                ZizoCinemaHero(
+                    onOpenFilms = { onSelectSection("FILMS") },
+                    onOpenLive = { onSelectSection("LIVE TV") },
+                    onMore = { showSections = true }
+                )
 
-                // Cinematic spotlight hero — velvet noir, projector light & champagne typography
-                ZizoCinemaHero()
-
-                // Frameless Floating Platforms Strip
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        "PLATEFORMES",
-                        color = ZizoColors.ChampagneGold.copy(alpha = 0.90f),
-                        fontFamily = ZizoFonts.Display,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.6.sp
+                // Quick section rail: mirrors Netflix/Prime category rails and makes every
+                // destination visible without hunting through a hidden menu.
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ZizoSectionHeader(
+                        title = "Explorer",
+                        eyebrow = "CATÉGORIES",
+                        subtitle = "Chaînes, films, séries, sport et bien plus",
+                        modifier = Modifier.padding(horizontal = 26.dp)
                     )
                     LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(22.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        contentPadding = PaddingValues(horizontal = 26.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        items(platforms) { platform ->
-                            var platformFocused by remember(platform) { mutableStateOf(false) }
-                            val scale by animateFloatAsState(
-                                targetValue = if (platformFocused) 1.12f else 1f,
-                                animationSpec = spring(),
-                                label = "platform-scale"
+                        items(quickCategories) { (section, label, symbol) ->
+                            ZizoTopCategoryChip(
+                                label = label,
+                                symbol = symbol,
+                                onClick = { onSelectSection(section) }
                             )
-                            Box(
-                                Modifier
-                                    .width(92.dp)
-                                    .height(50.dp)
-                                    .graphicsLayer { scaleX = scale; scaleY = scale }
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(
-                                        if (platformFocused) ZizoColors.ChampagneGold.copy(alpha = 0.16f)
-                                        else Color.White.copy(alpha = 0.05f)
-                                    )
-                                    .onFocusChanged { platformFocused = it.isFocused }
-                                    .focusable()
-                                    .clickable { onSelectPlatform(platform) }
-                                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                AsyncImage(
-                                    model = streamingLogoUrl(platform),
-                                    contentDescription = platform,
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
                         }
                     }
                 }
 
+                // Premium platforms strip
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ZizoSectionHeader(
+                        title = "Plateformes",
+                        eyebrow = "COLLECTIONS",
+                        subtitle = "Accédez directement aux catalogues par plateforme",
+                        modifier = Modifier.padding(horizontal = 26.dp)
+                    )
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 26.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(platforms) { platform ->
+                            ZizoPlatformCard(platform = platform, onClick = { onSelectPlatform(platform) })
+                        }
+                    }
+                }
+
+                // Content rows — large landscape cards, strong headers, per-row identity.
                 HomeContentRow(
-                    title = "FILMS",
+                    title = "Films à la une",
+                    eyebrow = "CINÉMA",
+                    subtitle = "Les derniers films de vos abonnements",
                     section = "FILMS",
+                    accent = ZizoColors.ChampagneGold,
                     onOpen = { onSelectSection("FILMS") }
                 )
                 HomeContentRow(
-                    title = "SÉRIES",
+                    title = "Séries à binge-watcher",
+                    eyebrow = "SÉRIES",
+                    subtitle = "Saisons complètes et épisodes à la demande",
                     section = "SERIES",
+                    accent = ZizoColors.VioletGlow,
                     onOpen = { onSelectSection("SERIES") }
                 )
-                Spacer(Modifier.height(10.dp))
+                HomeContentRow(
+                    title = "En direct maintenant",
+                    eyebrow = "LIVE",
+                    subtitle = "Des centaines de chaînes en temps réel",
+                    section = "LIVE TV",
+                    accent = ZizoColors.EmeraldLive,
+                    live = true,
+                    onOpen = { onSelectSection("LIVE TV") }
+                )
             }
         }
 
-        // Sleek Frameless Obsidian Glass Drawer
+        // ── Full sections sheet ──────────────────────────────────────────────
         if (showSections) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(ZizoColors.Obsidian.copy(alpha = 0.65f))
+                    .background(Color.Black.copy(alpha = 0.66f))
                     .clickable { showSections = false }
             )
-            Column(
+            Row(
                 Modifier
-                    .align(Alignment.TopEnd)
-                    .fillMaxHeight()
-                    .widthIn(min = 250.dp, max = 330.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                ZizoColors.ObsidianDeep.copy(alpha = 0.94f),
-                                ZizoColors.Obsidian.copy(alpha = 0.97f)
-                            )
-                        )
-                    )
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(horizontal = 24.dp, vertical = 20.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight(0.92f)
+                    .width(360.dp)
+                    .padding(end = 14.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(ZizoColors.ObsidianSurface.copy(alpha = 0.98f))
+                    .border(1.dp, ZizoColors.GlassBorder, RoundedCornerShape(28.dp))
+                    .clickable(enabled = false) {}
+                    .padding(horizontal = 22.dp, vertical = 20.dp)
             ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(bottom = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ZizoBrandEmblem(size = 32.dp, ringWidth = 1.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        "MENU",
-                        color = ZizoColors.ChampagneBright,
-                        fontFamily = ZizoFonts.Display,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.8.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Box(
-                        Modifier
-                            .minimumInteractiveComponentSize()
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .clickable { showSections = false },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Filled.Close, contentDescription = "Fermer", tint = Silver, modifier = Modifier.size(20.dp))
-                    }
-                }
-                sections.forEach { (key, label) ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable {
-                                showSections = false
-                                onSelectSection(key)
-                            }
-                            .padding(vertical = 13.dp, horizontal = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            label,
-                            color = SoftWhite.copy(alpha = 0.92f),
-                            fontFamily = ZizoFonts.Display,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                            letterSpacing = 0.4.sp
-                        )
-                        Spacer(Modifier.weight(1f))
-                        Text("›", color = BlueGlow.copy(alpha = 0.78f), fontSize = 18.sp)
+                        Column {
+                            Text(
+                                "TOUTES LES SECTIONS",
+                                color = ZizoColors.ChampagneGold,
+                                fontFamily = ZizoFonts.Display,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 2.2.sp
+                            )
+                            Text(
+                                "Explorer Zizo",
+                                color = SoftWhite,
+                                fontFamily = ZizoFonts.Display,
+                                fontSize = 23.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        Box(
+                            Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(ZizoColors.GlassSurface)
+                                .clickable { showSections = false },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Filled.Close, contentDescription = "Fermer", tint = Silver, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Column(
+                        Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        sections.forEach { (key, label) ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        showSections = false
+                                        onSelectSection(key)
+                                    }
+                                    .padding(vertical = 12.dp, horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(ZizoColors.ChampagneGold.copy(alpha = 0.85f))
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Text(
+                                    label,
+                                    color = SoftWhite.copy(alpha = 0.94f),
+                                    fontFamily = ZizoFonts.Display,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Spacer(Modifier.weight(1f))
+                                Text("›", color = ZizoColors.ChampagneGold.copy(alpha = 0.9f), fontSize = 18.sp)
+                            }
+                        }
                     }
                 }
             }
@@ -698,6 +728,156 @@ private fun ZizoCinemaHome(
     }
 }
 
+/** Quick category destinations shown as bold chips under the hero. */
+private val quickCategories = listOf(
+    Triple("LIVE TV", "Live TV", "●"),
+    Triple("FILMS", "Films", "▶"),
+    Triple("SERIES", "Séries", "◆"),
+    Triple("SPORT", "Sport", "⚽"),
+    Triple("KIDS", "Kids", "★"),
+    Triple("CINÉMA", "Cinéma", "✦"),
+    Triple("DOCS", "Docs", "◉"),
+    Triple("ISLAM", "Islam", "☪"),
+    Triple("REPLAY", "Replay", "↺"),
+    Triple("CHAÎNES OUVERTES", "Ouvertes", "⊕")
+)
+
+@Composable
+private fun ZizoTopCategoryChip(
+    label: String,
+    symbol: String,
+    onClick: () -> Unit
+) {
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (focused) 1.05f else 1f, spring(), label = "chip-scale")
+    Row(
+        modifier = Modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                if (focused) ZizoColors.ChampagneGold.copy(alpha = 0.22f)
+                else ZizoColors.GlassSurface
+            )
+            .border(
+                1.dp,
+                if (focused) ZizoColors.ChampagneGold else ZizoColors.GlassSubtleBorder,
+                RoundedCornerShape(16.dp)
+            )
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 15.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            symbol,
+            color = if (focused) ZizoColors.ChampagneGold else ZizoColors.ChampagneBright,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            label,
+            color = ZizoColors.IvoryText,
+            fontFamily = ZizoFonts.Display,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.4.sp,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun ZizoPlatformCard(
+    platform: String,
+    onClick: () -> Unit
+) {
+    var focused by remember(platform) { mutableStateOf(false) }
+    val brand = streamingBrandColor(platform)
+    val scale by animateFloatAsState(if (focused) 1.06f else 1f, spring(), label = "platform-scale")
+    Column(
+        modifier = Modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .width(148.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        brand.copy(alpha = if (focused) 0.30f else 0.14f),
+                        ZizoColors.ObsidianSurface
+                    )
+                )
+            )
+            .border(
+                1.5.dp,
+                if (focused) brand else ZizoColors.GlassSubtleBorder,
+                RoundedCornerShape(18.dp)
+            )
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Box(
+                Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(brand.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center
+            ) {
+                val logo = streamingLogoUrl(platform)
+                if (logo.isNotBlank()) {
+                    AsyncImage(
+                        model = logo,
+                        contentDescription = platform,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(22.dp)
+                    )
+                } else {
+                    Text(
+                        platform.take(1),
+                        color = brand,
+                        fontFamily = ZizoFonts.Display,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+            }
+            Text(
+                "›",
+                color = if (focused) brand else ZizoColors.MutedSlate,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                platform,
+                color = ZizoColors.IvoryText,
+                fontFamily = ZizoFonts.Display,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.5.sp,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+            Text(
+                "Catalogue",
+                color = ZizoColors.MutedSlate,
+                fontFamily = ZizoFonts.Body,
+                fontSize = 10.sp,
+                maxLines = 1
+            )
+        }
+    }
+}
 private fun streamingLogoUrl(name: String): String {
     val slug = when (name) {
         "NETFLIX" -> "netflix"
@@ -747,7 +927,11 @@ internal fun streamingBrandColor(name: String): Color = when (name.uppercase()) 
 @Composable
 private fun HomeContentRow(
     title: String,
+    eyebrow: String,
+    subtitle: String,
     section: String,
+    accent: Color,
+    live: Boolean = false,
     onOpen: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -765,87 +949,252 @@ private fun HomeContentRow(
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            Modifier.fillMaxWidth().clickable(onClick = onOpen),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                title,
-                color = SoftWhite,
-                fontFamily = ZizoFonts.Display,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.4.sp
-            )
-            Text(
-                "TOUT  ›",
-                color = BlueGlow,
-                fontFamily = ZizoFonts.Display,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.2.sp
-            )
-        }
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("home_row_${section.lowercase().replace(' ', '_')}"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ZizoSectionHeader(
+            title = title,
+            eyebrow = eyebrow,
+            subtitle = subtitle,
+            accent = accent,
+            actionLabel = "Tout voir",
+            onAction = onOpen,
+            modifier = Modifier.padding(horizontal = 26.dp)
+        )
         when {
-            loading -> Text(
-                "…",
-                color = ZizoColors.MutedSlate,
-                fontSize = 14.sp
-            )
-            channels.isEmpty() -> Text(
-                "Aucun contenu",
-                color = SoftWhite.copy(alpha = 0.45f),
-                fontSize = 12.sp
-            )
-            else -> LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                items(channels.take(18), key = { it.streamUrl }) { channel ->
-                    val isLive = section.equals("LIVE TV", ignoreCase = true) || section.equals("LIVE", ignoreCase = true)
-                    val artworkShape = if (isLive) CircleShape else RoundedCornerShape(14.dp)
-                    val artworkHeight = if (isLive) 92.dp else 156.dp
-                    Column(
-                        Modifier
-                            .width(if (isLive) 92.dp else 110.dp)
-                            .clickable(onClick = onOpen),
-                        horizontalAlignment = if (isLive) Alignment.CenterHorizontally else Alignment.Start,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+            loading -> LazyRow(
+                contentPadding = PaddingValues(horizontal = 26.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                items(4) { index ->
+                    ZizoHomeSkeletonCard(accent = accent, index = index)
+                }
+            }
+            channels.isEmpty() -> Box(Modifier.padding(horizontal = 26.dp)) {
+                ZizoGlassPanel(
+                    modifier = Modifier.fillMaxWidth().height(92.dp),
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxSize().padding(horizontal = 20.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(artworkHeight)
-                                .clip(artworkShape)
-                                .background(Color.White.copy(alpha = 0.06f)),
+                            Modifier.size(42.dp).clip(CircleShape).background(accent.copy(alpha = 0.16f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (channel.logo.isNotBlank()) {
-                                AsyncImage(
-                                    model = channel.logo,
-                                    contentDescription = channel.name,
-                                    contentScale = if (isLive) ContentScale.Fit else ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize().clip(artworkShape).padding(if (isLive) 10.dp else 0.dp)
-                                )
-                            } else {
-                                Text(
-                                    channel.name.take(1).uppercase(),
-                                    color = BlueGlow.copy(alpha = 0.85f),
-                                    fontFamily = ZizoFonts.Display,
-                                    fontSize = 30.sp,
-                                    fontWeight = FontWeight.Black
-                                )
-                            }
+                            Text("＋", color = accent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         }
-                        Text(
-                            channel.name,
-                            color = SoftWhite.copy(alpha = 0.88f),
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            fontWeight = FontWeight.Medium
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                "Ajoutez votre abonnement pour remplir cette rangée",
+                                color = ZizoColors.IvoryText,
+                                fontFamily = ZizoFonts.Display,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                            Text(
+                                "Vos contenus $title apparaîtront ici automatiquement.",
+                                color = ZizoColors.MutedSlate,
+                                fontFamily = ZizoFonts.Body,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        }
+                        ZizoFilterPill(
+                            text = "Réglages",
+                            selected = false,
+                            onClick = { onOpen() },
+                            accent = accent
                         )
                     }
                 }
             }
+            else -> LazyRow(
+                contentPadding = PaddingValues(horizontal = 26.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                items(channels.take(14)) { channel ->
+                    ZizoHomeContentCard(channel = channel, accent = accent, live = live, onClick = onOpen)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ZizoHomeSkeletonCard(accent: Color, index: Int) {
+    val alpha = 0.055f + (index % 3) * 0.018f
+    Box(
+        Modifier
+            .width(248.dp)
+            .height(140.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(ZizoColors.ObsidianSurface.copy(alpha = 0.88f))
+            .border(1.dp, ZizoColors.GlassSubtleBorder, RoundedCornerShape(20.dp))
+    ) {
+        Box(
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth(0.62f)
+                .height(14.dp)
+                .padding(start = 14.dp)
+                .background(accent.copy(alpha = alpha + 0.05f), RoundedCornerShape(50))
+        )
+    }
+}
+
+@Composable
+private fun ZizoHomeContentCard(
+    channel: M3uChannel,
+    accent: Color,
+    live: Boolean,
+    onClick: () -> Unit
+) {
+    var focused by remember(channel.streamUrl) { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (focused) 1.055f else 1f, spring(), label = "home-card-scale")
+    val groupLabel = channel.group.takeIf { it.isNotBlank() }?.take(22)
+    Box(
+        modifier = Modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .width(248.dp)
+            .height(140.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(ZizoColors.ObsidianSurface)
+            .border(
+                width = if (focused) 2.dp else 1.dp,
+                color = if (focused) accent else ZizoColors.GlassSubtleBorder,
+                shape = RoundedCornerShape(20.dp)
+            )
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .clickable(onClick = onClick)
+            .testTag("home_card_${channel.streamUrl.hashCode()}")
+    ) {
+        val art = channel.logo.takeIf { it.startsWith("http", ignoreCase = true) }
+        if (art != null) {
+            AsyncImage(
+                model = art,
+                contentDescription = channel.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                accent.copy(alpha = 0.42f),
+                                ZizoColors.ObsidianElevated,
+                                ZizoColors.Obsidian
+                            )
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    channel.name.trim().take(2).uppercase().ifBlank { "Z" },
+                    color = Color.White.copy(alpha = 0.20f),
+                    fontFamily = ZizoFonts.Display,
+                    fontSize = 46.sp,
+                    fontWeight = FontWeight.Black
+                )
+            }
+        }
+        // Cinematic legibility scrim
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to Color.Black.copy(alpha = 0.34f),
+                    0.45f to Color.Transparent,
+                    1f to Color.Black.copy(alpha = 0.88f)
+                )
+            )
+        )
+        // Badge
+        if (live) {
+            Row(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(12.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.Black.copy(alpha = 0.62f))
+                    .border(1.dp, ZizoColors.EmeraldLive.copy(alpha = 0.7f), RoundedCornerShape(50))
+                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(ZizoColors.EmeraldLive))
+                Text(
+                    "EN DIRECT",
+                    color = ZizoColors.IvoryText,
+                    fontFamily = ZizoFonts.Display,
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.0.sp
+                )
+            }
+        } else if (!groupLabel.isNullOrBlank()) {
+            Text(
+                groupLabel.uppercase(),
+                color = ZizoColors.IvoryText.copy(alpha = 0.92f),
+                fontFamily = ZizoFonts.Display,
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.0.sp,
+                maxLines = 1,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(12.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.Black.copy(alpha = 0.56f))
+                    .padding(horizontal = 9.dp, vertical = 5.dp)
+            )
+        }
+        // Play affordance on focus
+        if (focused) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp)
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(accent),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("▶", color = ZizoColors.Obsidian, fontSize = 11.sp, fontWeight = FontWeight.Black)
+            }
+        }
+        Column(
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                channel.name,
+                color = Color.White,
+                fontFamily = ZizoFonts.Display,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+            Text(
+                if (live) "Chaîne en direct" else "Appuyez pour ouvrir la sélection",
+                color = Color.White.copy(alpha = 0.72f),
+                fontFamily = ZizoFonts.Body,
+                fontSize = 10.sp,
+                maxLines = 1
+            )
         }
     }
 }
@@ -881,33 +1230,31 @@ internal fun isSupportedNetworkConnected(
     hasVpn: Boolean = false
 ): Boolean = hasWifi || hasEthernet || hasMobileData || hasVpn
 
-internal fun zizoHomeBackgroundImages(): List<String> = listOf(
-    "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=1920&q=85",
-    "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1920&q=85",
-    "https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=1920&q=85",
-    "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=1920&q=85",
-    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1920&q=85",
-    "https://images.unsplash.com/photo-1500534623283-312aade485b7?w=1920&q=85"
-)
-
 internal fun zizoBackgroundPalettes(): List<List<Color>> = listOf(
-    listOf(Color(0xFF00030A), Color(0xFF08142B), Color(0xFF0E2A47)),
-    listOf(Color(0xFF00030A), Color(0xFF100A28), Color(0xFF1E1348)),
-    listOf(Color(0xFF020610), Color(0xFF061B29), Color(0xFF0C3B4E)),
-    listOf(Color(0xFF03040E), Color(0xFF0E112A), Color(0xFF1E1D4A)),
-    listOf(Color(0xFF00030A), Color(0xFF071B2B), Color(0xFF16133B)),
-    listOf(Color(0xFF02060F), Color(0xFF0D182F), Color(0xFF1A294B)),
-    listOf(Color(0xFF00030A), Color(0xFF0A1228), Color(0xFF1F163E))
+    // Sapphire broadcast — deep cobalt glass
+    listOf(Color(0xFF04070E), Color(0xFF081426), Color(0xFF0D2244)),
+    // Violet nebula — electric indigo
+    listOf(Color(0xFF05060F), Color(0xFF0D0B28), Color(0xFF241750)),
+    // Browse teal — midnight ocean
+    listOf(Color(0xFF03080B), Color(0xFF061C22), Color(0xFF0B3A46)),
+    // Emerald live — premium jade
+    listOf(Color(0xFF03090B), Color(0xFF071D1A), Color(0xFF0E3D32)),
+    // Hero cinema — amber projector & ruby haze
+    listOf(Color(0xFF06070E), Color(0xFF141225), Color(0xFF3B2414)),
+    // Intro premiere — burnished gold & violet
+    listOf(Color(0xFF08060E), Color(0xFF171128), Color(0xFF33203D)),
+    // Gold stage — warm amber glass
+    listOf(Color(0xFF07060C), Color(0xFF1A1220), Color(0xFF3A2415))
 )
 
 private fun fetchLatestZizoUpdate(currentVersion: String): ZizoUpdateInfo? {
-    val connection = (URL("https://api.github.com/repos/rokhoualin-cyber/Zizo Cinéma/releases/latest")
+    val connection = (URL(ZIZO_UPDATE_API_URL)
         .openConnection() as HttpURLConnection).apply {
         connectTimeout = 7000
         readTimeout = 7000
         requestMethod = "GET"
         setRequestProperty("Accept", "application/vnd.github+json")
-        setRequestProperty("User-Agent", "Zizo Cinéma-Android")
+        setRequestProperty("User-Agent", "LILI8K-Android")
     }
     return try {
         if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
@@ -929,11 +1276,15 @@ private fun fetchLatestZizoUpdate(currentVersion: String): ZizoUpdateInfo? {
 }
 
 /**
- * Modern cinematic hero card: a dark velvet auditorium washed in warm projector light,
- * framed with an art-deco gold border and champagne typography.
+ * Modern cinematic hero card: a dark auditorium washed in warm projector light,
+ * framed with a glass amber border and electric typography.
  */
 @Composable
-private fun ZizoCinemaHero() {
+private fun ZizoCinemaHero(
+    onOpenFilms: () -> Unit,
+    onOpenLive: () -> Unit,
+    onMore: () -> Unit
+) {
     val previewPainter = if (LocalInspectionMode.current) {
         painterResource(R.drawable.img_hero_cinema)
     } else {
@@ -942,20 +1293,21 @@ private fun ZizoCinemaHero() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(168.dp)
+            .padding(horizontal = 26.dp)
+            .height(310.dp)
             .testTag("home_cinema_hero")
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(ZizoColors.ObsidianSurface)
             .border(
                 width = 1.dp,
                 brush = Brush.linearGradient(
                     listOf(
-                        ZizoColors.ChampagneGold.copy(alpha = 0.75f),
-                        ZizoColors.ChampagneGold.copy(alpha = 0.14f),
-                        ZizoColors.SapphireGlow.copy(alpha = 0.45f)
+                        ZizoColors.ChampagneGold.copy(alpha = 0.80f),
+                        Color.White.copy(alpha = 0.12f),
+                        ZizoColors.ChampagneGold.copy(alpha = 0.35f)
                     )
                 ),
-                shape = RoundedCornerShape(24.dp)
+                shape = RoundedCornerShape(28.dp)
             )
     ) {
         AsyncImage(
@@ -966,91 +1318,135 @@ private fun ZizoCinemaHero() {
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
+        // Cinematic left-to-right scrim so copy remains ultra legible over the artwork.
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        0f to ZizoColors.Obsidian.copy(alpha = 0.92f),
-                        0.52f to ZizoColors.Obsidian.copy(alpha = 0.55f),
-                        1f to ZizoColors.Obsidian.copy(alpha = 0.10f)
-                    )
+            Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(
+                    0f to Color(0xF2030710),
+                    0.46f to Color(0xB8030710),
+                    1f to Color(0x1A030710)
                 )
+            )
         )
-        Column(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(horizontal = 26.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    0.55f to Color.Transparent,
+                    1f to Color(0xCC030710)
+                )
+            )
+        )
+        // Floating "featured" label
+        Row(
+            Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 28.dp, top = 24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(ZizoColors.ChampagneGold)
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            ) {
+                Text(
+                    "À LA UNE",
+                    color = ZizoColors.Obsidian,
+                    fontFamily = ZizoFonts.Display,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.4.sp
+                )
+            }
             Text(
-                "ZIZO CINÉMA",
-                color = ZizoColors.ChampagneGold,
+                "ZIZO CINÉMA · STREAMING PREMIUM",
+                color = Color.White.copy(alpha = 0.86f),
                 fontFamily = ZizoFonts.Display,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 3.6.sp
+                letterSpacing = 1.8.sp
             )
+        }
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(start = 28.dp, end = 28.dp, bottom = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Text(
-                "L'écran vous appartient.",
-                color = ZizoColors.ChampagneBright,
+                "Tout votre cinéma.\nUne seule application.",
+                color = Color.White,
                 fontFamily = ZizoFonts.Display,
-                fontSize = 24.sp,
+                fontSize = 31.sp,
                 fontWeight = FontWeight.Black,
-                letterSpacing = 0.2.sp,
-                maxLines = 1
-            )
-            Text(
-                "Films, séries et direct en qualité cinéma, partout sur votre canapé.",
-                color = ZizoColors.IvoryText.copy(alpha = 0.82f),
-                fontFamily = ZizoFonts.Body,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
+                lineHeight = 36.sp,
                 maxLines = 2
             )
-            Spacer(Modifier.height(2.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("4K UHD", "LIVE TV", "SANS LIMITE").forEach { label ->
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(ZizoColors.Obsidian.copy(alpha = 0.62f))
-                            .border(1.dp, ZizoColors.ChampagneGold.copy(alpha = 0.45f), RoundedCornerShape(50))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            label,
-                            color = ZizoColors.ChampagneBright,
-                            fontFamily = ZizoFonts.Display,
-                            fontSize = 8.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.4.sp
-                        )
-                    }
-                }
-            }
-        }
-        // Decorative art-deco corner arches
-        Canvas(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 14.dp)
-                .size(120.dp)
-        ) {
-            val center = androidx.compose.ui.geometry.Offset(size.width * 0.85f, size.height * 0.5f)
-            for (i in 0..3) {
-                val r = size.minDimension * (0.28f + i * 0.17f)
-                drawArc(
-                    color = ZizoColors.ChampagneGold.copy(alpha = 0.36f - i * 0.07f),
-                    startAngle = 130f,
-                    sweepAngle = 100f,
-                    useCenter = false,
-                    topLeft = androidx.compose.ui.geometry.Offset(center.x - r, center.y - r),
-                    size = androidx.compose.ui.geometry.Size(r * 2, r * 2),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.4f)
+            Text(
+                "Films, séries, live TV et sport réunis dans une expérience pensée pour le grand écran.",
+                color = ZizoColors.SilverText.copy(alpha = 0.94f),
+                fontFamily = ZizoFonts.Body,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                maxLines = 2,
+                modifier = Modifier.fillMaxWidth(0.62f)
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ZizoCtaButton(
+                    text = "Voir les films",
+                    onClick = onOpenFilms,
+                    leadingSymbol = "▶"
+                )
+                ZizoGlassPillButton(
+                    text = "● Live TV",
+                    onClick = onOpenLive,
+                    accent = ZizoColors.EmeraldLive
+                )
+                ZizoGlassPillButton(
+                    text = "Explorer",
+                    onClick = onMore,
+                    accent = ZizoColors.ChampagneGold
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ZizoGlassPillButton(
+    text: String,
+    onClick: () -> Unit,
+    accent: Color = ZizoColors.ChampagneGold
+) {
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (focused) 1.06f else 1f, spring(), label = "glass-pill-scale")
+    Row(
+        modifier = Modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(RoundedCornerShape(50))
+            .background(if (focused) accent.copy(alpha = 0.26f) else Color(0x99101827))
+            .border(1.dp, if (focused) accent else Color.White.copy(alpha = 0.35f), RoundedCornerShape(50))
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text.uppercase(),
+            color = Color.White,
+            fontFamily = ZizoFonts.Display,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.0.sp,
+            maxLines = 1
+        )
     }
 }
 

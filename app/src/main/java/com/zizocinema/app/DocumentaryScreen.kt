@@ -1,5 +1,8 @@
 package com.zizocinema.app
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -130,39 +133,40 @@ fun DocumentaryScreen(onBack: () -> Unit, sportOnly: Boolean = false) {
         }
     }
 
-    ZizoBackdrop(drawableRes = R.drawable.img_bg_3d_nebula, imageAlpha = 0.72f) {
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹ RETOUR", color = DocumentaryAccent, fontFamily = ZizoFonts.Display, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable { onBack() }.padding(8.dp))
-            Spacer(Modifier.width(10.dp))
-            ZizoBrandEmblem(size = 30.dp, ringWidth = 1.dp)
-            Spacer(Modifier.width(10.dp))
-            Text(if (sportOnly) "DOCUMENTAIRES SPORT" else "DOCUMENTAIRES",
-                color = DocumentaryText, fontFamily = ZizoFonts.Display, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+    ZizoBackdrop(drawableRes = R.drawable.img_bg_3d_nebula, imageAlpha = 0.46f) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(22.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ZizoBackPill(onClick = onBack)
+            ZizoBrandEmblem(size = 36.dp, ringWidth = 1.2.dp)
+            ZizoScreenTitle(
+                eyebrow = "ZIZO CINÉMA · DOCUMENTAIRES",
+                title = if (sportOnly) "Documentaires Sport" else "Documentaires",
+                subtitle = if (sportOnly) "Histoires de joueurs, clubs, compétitions et grands moments."
+                    else "Nature · Histoire · Sciences · Espace · Exploration",
+                accent = DocumentaryAccent,
+                modifier = Modifier.weight(1f)
+            )
         }
-        Text(
-            if (sportOnly) "Histoires de joueurs, clubs, compétitions et grands moments."
-            else "Nature · Histoire · Sciences · Espace · Exploration",
-            color = ZizoColors.MutedSlate, fontSize = 11.sp
-        )
         Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             categories.forEach { item ->
                 val active = category == item
-                Box(Modifier.clip(RoundedCornerShape(14.dp))
-                    .background(if (active) DocumentaryAccent.copy(alpha = .16f) else Color.White.copy(alpha = .05f))
-                    .border(1.dp, if (active) DocumentaryAccent else Color.White.copy(alpha = .12f), RoundedCornerShape(14.dp))
-                    .clickable {
+                ZizoFilterPill(
+                    text = item,
+                    selected = active,
+                    accent = DocumentaryAccent,
+                    leadingDot = active,
+                    onClick = {
                         category = item
                         query = queries[item] ?: item.lowercase()
                         results = emptyList()
                         searched = false
                         error = ""
-                    }.padding(horizontal = 9.dp, vertical = 8.dp)) {
-                    Text(item, color = if (active) DocumentaryAccent else DocumentaryText,
-                        fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                }
+                    }
+                )
             }
         }
         Spacer(Modifier.height(10.dp))

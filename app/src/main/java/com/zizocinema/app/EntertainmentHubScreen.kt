@@ -1,5 +1,8 @@
 package com.zizocinema.app
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -148,38 +151,37 @@ fun EntertainmentHubScreen(onBack: () -> Unit, initialTab: String = "CULTURE") {
 
     androidx.activity.compose.BackHandler(onBack = onBack)
 
-    ZizoBackdrop(drawableRes = R.drawable.img_bg_3d_gold, imageAlpha = 0.66f) {
+    ZizoBackdrop(drawableRes = R.drawable.img_bg_3d_gold, imageAlpha = 0.46f) {
     Column(
         Modifier.fillMaxSize().windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing).padding(horizontal = 22.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹  RETOUR", color = HubAccent, fontFamily = ZizoFonts.Display, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable { onBack() }.padding(vertical = 8.dp))
-            Spacer(Modifier.width(12.dp))
-            ZizoBrandEmblem(size = 30.dp, ringWidth = 1.dp)
-            Spacer(Modifier.width(10.dp))
-            Text("CULTURE & LOISIRS", color = HubText, fontFamily = ZizoFonts.Display, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ZizoBackPill(onClick = onBack)
+            ZizoBrandEmblem(size = 36.dp, ringWidth = 1.2.dp)
+            ZizoScreenTitle(
+                eyebrow = "ZIZO CINÉMA · DIVERTISSEMENT",
+                title = "Culture & Loisirs",
+                subtitle = "Apprendre, lire, écouter et jouer — un espace de découverte pour toute la famille.",
+                accent = HubAccent,
+                modifier = Modifier.weight(1f)
+            )
         }
-        Text("Apprendre, lire, écouter et jouer — un espace de découverte pour toute la famille.",
-            color = HubMuted, fontSize = 11.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             tabs.forEach { item ->
-                Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                        .background(if (tab == item) HubAccent else ZizoColors.GlassSurface)
-                        .clickable {
-                            tab = item
-                            entries = emptyList()
-                            error = ""
-                            query = ""
-                            if (item == "QUIZ") resetQuiz()
-                        }.padding(vertical = 11.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(item, color = if (tab == item) ZizoColors.Obsidian else HubMuted,
-                        fontFamily = ZizoFonts.Display, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                }
+                ZizoFilterPill(
+                    text = item,
+                    selected = tab == item,
+                    accent = HubAccent,
+                    leadingDot = tab == item,
+                    onClick = {
+                        tab = item
+                        entries = emptyList()
+                        error = ""
+                        query = ""
+                        if (item == "QUIZ") resetQuiz()
+                    }
+                )
             }
         }
 

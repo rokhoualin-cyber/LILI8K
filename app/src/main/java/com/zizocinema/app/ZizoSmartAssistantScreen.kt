@@ -18,10 +18,10 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val SmartBlue = Color(0xFF5CDCBE)
-private val SmartSurface = Color(0xE6BF4071)
-private val SmartText = Color(0xFFE2C1D4)
-private val SmartMuted = Color(0xFFD2BCC7)
+private val SmartBlue = ZizoColors.ChampagneGold
+private val SmartSurface = ZizoColors.GlassSurface
+private val SmartText = ZizoColors.IvoryText
+private val SmartMuted = ZizoColors.SilverText
 
 @Composable
 fun ZizoSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String, String?) -> Unit, onOpenDiagnostics: () -> Unit = {}) {
@@ -59,14 +59,30 @@ fun ZizoSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String, String?) -
     var intent by remember { mutableStateOf<SmartIntent?>(null) }
     var diagnostic by remember { mutableStateOf<SmartDiagnostic?>(null) }
     BackHandler(onBack = onBack)
-    Column(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF39142B), Color(0xFFC33C70), Color(0xFF36132A)))).padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row {
-            Text("‹  RETOUR", color = SmartBlue, modifier = Modifier.clickable { onBack() }.padding(end = 18.dp))
-            Text("Zizo AI", color = SmartText, fontSize = 22.sp, fontWeight = FontWeight.Black)
+    ZizoBackdrop(drawableRes = R.drawable.img_bg_3d_nebula, imageAlpha = 0.42f) {
+    Column(
+        Modifier.fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = 22.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ZizoBackPill(onClick = onBack)
+            ZizoScreenTitle(
+                eyebrow = "ASSISTANT INTELLIGENT · AR / FR / EN · MODE LOCAL",
+                title = "Zizo AI",
+                subtitle = "Posez une question sur vos abonnements, chaînes, films, séries ou la lecture.",
+                accent = SmartBlue,
+                modifier = Modifier.weight(1f)
+            )
         }
-        Text("ASSISTANT INTELLIGENT • AR / FR / EN • MODE LOCAL", color = SmartBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        Button(onClick = onOpenDiagnostics, modifier = Modifier.fillMaxWidth()) {
-            Text("DIAGNOSTIC DES ABONNEMENTS ET TEST DE TOUTES LES CHAÎNES")
+        Button(
+            onClick = onOpenDiagnostics,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = ZizoColors.ChampagneGold, contentColor = ZizoColors.Obsidian),
+            shape = RoundedCornerShape(50)
+        ) {
+            Text("DIAGNOSTIC DES ABONNEMENTS ET TEST DE TOUTES LES CHAÎNES", fontFamily = ZizoFonts.Display, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         }
         Surface(color = SmartSurface, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().weight(1f)) {
             LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -190,5 +206,6 @@ fun ZizoSmartAssistantScreen(onBack: () -> Unit, onNavigate: (String, String?) -
                 prompt = ""
             }, modifier = Modifier.weight(1f)) { Text("Diagnostiquer") }
         }
+    }
     }
 }

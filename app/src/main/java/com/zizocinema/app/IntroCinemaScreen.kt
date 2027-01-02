@@ -105,7 +105,7 @@ fun IntroCinemaScreen() {
             placeholder = previewPainter,
             error = previewPainter,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().alpha(0.84f)
+            modifier = Modifier.fillMaxSize().alpha(0.72f)
         )
 
         // Subtle atmospheric vignette for razor-sharp center focus

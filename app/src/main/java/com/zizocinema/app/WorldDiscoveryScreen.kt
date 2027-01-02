@@ -234,62 +234,60 @@ fun WorldDiscoveryScreen(onBack: () -> Unit, initialTab: String = "CHAÎNES") {
         if (tab == "FAVORIS") entries = updated
     }
 
-    ZizoBackdrop(drawableRes = R.drawable.img_bg_3d_sapphire, imageAlpha = 0.68f) {
+    ZizoBackdrop(drawableRes = R.drawable.img_bg_3d_sapphire, imageAlpha = 0.46f) {
         Column(
             Modifier.fillMaxSize()
                 .padding(horizontal = 24.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("‹  RETOUR", color = WorldAccent, fontFamily = ZizoFonts.Display, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable { onBack() }.padding(vertical = 8.dp))
-                Spacer(Modifier.width(12.dp))
-                ZizoBrandEmblem(size = 32.dp, ringWidth = 1.dp)
-                Spacer(Modifier.width(10.dp))
-                Text("ZIZO CINÉMA WORLD", color = ZizoColors.ChampagneBright, fontFamily = ZizoFonts.Display, fontSize = 20.sp,
-                    fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Spacer(Modifier.weight(1f))
-                Text(status, color = ZizoColors.MutedSlate, fontSize = 9.sp, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ZizoBackPill(onClick = onBack)
+                ZizoBrandEmblem(size = 36.dp, ringWidth = 1.2.dp)
+                ZizoScreenTitle(
+                    eyebrow = "ZIZO CINÉMA WORLD",
+                    title = "Découverte",
+                    subtitle = "Télévision, cinéma, séries et épisodes réunis par catégories.",
+                    accent = WorldAccent,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    status,
+                    color = if (status.contains("impossible", ignoreCase = true) || status.contains("indisponible", ignoreCase = true)) ZizoColors.CrimsonError else ZizoColors.MutedSlate,
+                    fontSize = 9.sp,
+                    maxLines = 1
+                )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("VOTRE ESPACE DE DÉCOUVERTE", color = WorldText, fontFamily = ZizoFonts.Display, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
-                Text("Télévision, cinéma, séries et épisodes réunis par catégories.", color = ZizoColors.MutedSlate, fontSize = 10.sp)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     worldPrimaryTabs.forEach { item ->
                         val selected = worldPrimaryTab(tab) == item
-                        Box(
-                            Modifier.clip(RoundedCornerShape(12.dp))
-                                .background(if (selected) WorldAccent else ZizoColors.GlassSurface)
-                                .border(1.dp, if (selected) WorldAccent else ZizoColors.GlassSubtleBorder, RoundedCornerShape(12.dp))
-                                .clickable { tab = when (item) {
+                        ZizoFilterPill(
+                            text = item,
+                            selected = selected,
+                            accent = WorldAccent,
+                            leadingDot = selected,
+                            onClick = {
+                                tab = when (item) {
                                     "CHAÎNES" -> "CHAÎNES"
                                     "FILMS" -> "FILMS GRATUITS"
                                     "SÉRIES" -> "SÉRIES GRATUITES"
                                     else -> item
-                                } }
-                                .padding(horizontal = 14.dp, vertical = 10.dp)
-                        ) {
-                            Text(item, color = if (selected) ZizoColors.Obsidian else WorldText.copy(alpha = .88f),
-                                fontFamily = ZizoFonts.Display, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        }
+                                }
+                            }
+                        )
                     }
                 }
                 val activePrimary = worldPrimaryTab(tab)
                 val subTabs = worldSubTabs(activePrimary)
                 if (subTabs.isNotEmpty()) {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         subTabs.forEach { (key, label) ->
-                            val selected = tab == key
-                            Box(
-                                Modifier.clip(RoundedCornerShape(18.dp))
-                                    .background(if (selected) WorldAccent.copy(alpha = .18f) else Color.Transparent)
-                                    .border(1.dp, if (selected) WorldAccent.copy(alpha = .75f) else Color.White.copy(alpha = .12f), RoundedCornerShape(18.dp))
-                                    .clickable { tab = key }
-                                    .padding(horizontal = 11.dp, vertical = 7.dp)
-                            ) {
-                                Text(label, color = if (selected) WorldAccent else WorldText.copy(alpha = .74f),
-                                    fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
-                            }
+                            ZizoFilterPill(
+                                text = label,
+                                selected = tab == key,
+                                accent = WorldAccent,
+                                onClick = { tab = key }
+                            )
                         }
                     }
                 }
